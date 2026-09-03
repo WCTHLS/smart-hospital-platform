@@ -34,7 +34,21 @@ export default function DoctorQueue({ onSelectPatient }: DoctorQueueProps) {
     retry: false,
   });
 
-  const reportReviewCount = queue?.filter((enc: any) => enc.is_reconsult).length || 0;
+  const isReconsultEncounter = (e: any) => {
+    if (!e) return false;
+    return Boolean(
+      e.is_reconsult ||
+      e.visit_type === "REVISIT" ||
+      e.visit_type === "FOLLOWUP" ||
+      e.visit_type === "FOLLOW_UP" ||
+      e.visit_type === "E_CONSULT" ||
+      e.appointment_type === "FOLLOWUP" ||
+      e.appointment_type === "REVISIT" ||
+      (e.triage?.chief_complaint && (e.triage.chief_complaint.toLowerCase().includes("follow-up") || e.triage.chief_complaint.toLowerCase().includes("follow up")))
+    );
+  };
+
+  const reportReviewCount = queue?.filter((enc: any) => isReconsultEncounter(enc)).length || 0;
   const [showReportReviewNotice, setShowReportReviewNotice] = useState(false);
   const notifiedDoctorRef = useRef("");
 
@@ -261,7 +275,7 @@ export default function DoctorQueue({ onSelectPatient }: DoctorQueueProps) {
                     queueTab === "first" ? "bg-white/10 text-white" : "text-[var(--muted)] hover:text-white border border-transparent hover:border-white/10"
                   }`}
                 >
-                  First Consult ({queue?.filter((e: any) => !e.is_reconsult && e.status !== "COMPLETED" && e.status !== "DISCHARGED").length || 0})
+                  First Consult ({queue?.filter((e: any) => !isReconsultEncounter(e) && e.status !== "COMPLETED" && e.status !== "DISCHARGED").length || 0})
                 </button>
                 <button
                   onClick={() => setQueueTab("reconsult")}
@@ -269,8 +283,8 @@ export default function DoctorQueue({ onSelectPatient }: DoctorQueueProps) {
                     queueTab === "reconsult" ? "bg-white/10 text-white" : "text-[var(--muted)] hover:text-white border border-transparent hover:border-white/10"
                   }`}
                 >
-                  Report Review ({queue?.filter((e: any) => e.is_reconsult && e.status !== "COMPLETED" && e.status !== "DISCHARGED").length || 0})
-                  {queue?.some((e: any) => e.is_reconsult && e.status !== "COMPLETED" && e.status !== "DISCHARGED") && (
+                  Report Review ({queue?.filter((e: any) => isReconsultEncounter(e) && e.status !== "COMPLETED" && e.status !== "DISCHARGED").length || 0})
+                  {queue?.some((e: any) => isReconsultEncounter(e) && e.status !== "COMPLETED" && e.status !== "DISCHARGED") && (
                     <span className="w-1.5 h-1.5 rounded-full bg-[var(--cyan)] animate-pulse" />
                   )}
                 </button>
@@ -323,9 +337,9 @@ export default function DoctorQueue({ onSelectPatient }: DoctorQueueProps) {
                 if (queueTab === "completed") {
                   return isFinished;
                 } else if (queueTab === "reconsult") {
-                  return enc.is_reconsult && !isFinished;
+                  return isReconsultEncounter(enc) && !isFinished;
                 } else {
-                  return !enc.is_reconsult && !isFinished;
+                  return !isReconsultEncounter(enc) && !isFinished;
                 }
               }) || [];
               

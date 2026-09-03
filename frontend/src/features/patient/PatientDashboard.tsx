@@ -600,10 +600,18 @@ export default function PatientDashboard() {
     return 1;
   }, [activeEncounterStatus]);
 
-  // Group slots by doctor for selection
+  // Group slots by doctor for selection (Strictly locked to parent appointment doctor if free follow-up)
   const doctorSlotGroups = useMemo(() => {
+    let filtered = availableSlots;
+    if (isFollowUpBooking && (followUpDoctorId || followUpDoctorName)) {
+      filtered = availableSlots.filter(
+        (s) =>
+          (followUpDoctorId && s.doctor_id === followUpDoctorId) ||
+          (followUpDoctorName && s.doctor_name && s.doctor_name.toLowerCase().includes(followUpDoctorName.toLowerCase().replace("dr.", "").trim()))
+      );
+    }
     const grouped: Record<string, { doctor: any; slots: any[] }> = {};
-    for (const slot of availableSlots) {
+    for (const slot of filtered) {
       if (!grouped[slot.doctor_id]) {
         grouped[slot.doctor_id] = { doctor: slot, slots: [slot] };
       } else {
@@ -611,7 +619,7 @@ export default function PatientDashboard() {
       }
     }
     return Object.values(grouped);
-  }, [availableSlots]);
+  }, [availableSlots, isFollowUpBooking, followUpDoctorId, followUpDoctorName]);
 
   // Live Database bindings
   const clinicalSummary = p360?.clinical_summary || p360?.patient?.summary || p360?.ai_summary?.result?.summary || (p360?.recent_notes && p360?.recent_notes[0]?.text);
@@ -971,9 +979,9 @@ export default function PatientDashboard() {
 
     for (const test of allTests) {
       const gKey = test.appointment?.appointment_id || test.encounter_id || test.doctor?.name || "consultation";
-      const docName = test.doctor?.name || (careTeam?.[0]?.name) || "Attending Doctor";
-      const docSpec = test.doctor?.specialty || (careTeam?.[0]?.specialty) || "Specialist";
-      const docId = (test.doctor as any)?.doctor_id || (careTeam?.[0]?.staff_id);
+      const docName = test.doctor?.name || (test.appointment as any)?.doctor_name || (careTeam?.[0]?.name) || "Attending Doctor";
+      const docSpec = test.doctor?.specialty || (test.appointment as any)?.department || (careTeam?.[0]?.specialty) || "Specialist";
+      const docId = (test.doctor as any)?.doctor_id || (test.appointment as any)?.doctor_id || (test as any)?.doctor_id || (careTeam?.[0]?.staff_id);
 
       if (!groups[gKey]) {
         groups[gKey] = {
@@ -1434,16 +1442,21 @@ export default function PatientDashboard() {
   };
 
   // Appointment Booking Handlers (Live Doctor Slots + Razorpay Payment + DB Sync)
-  const handleFindSlots = async (e?: React.FormEvent) => {
+  const handleFindSlots = async (e?: React.FormEvent, overrideDate?: string) => {
     if (e) e.preventDefault();
     setFindingSlots(true);
     setBookingError("");
     setSelectedSlot(null);
+    const dateToQuery = overrideDate || bookingDate;
     try {
       const result = await api.appointmentSlots({
         patient_id: portalPatientId,
-        appointment_date: bookingDate,
+        appointment_date: dateToQuery,
         reason: bookingReason,
+        doctor_id: isFollowUpBooking ? (followUpDoctorId || undefined) : undefined,
+        encounter_id: isFollowUpBooking ? (followUpEncounterId || undefined) : undefined,
+        appointment_type: isFollowUpBooking ? "FOLLOWUP" : "OPD",
+        is_followup: isFollowUpBooking,
       });
       setBookingSpecialty(result.specialty || "General Medicine");
       setAvailableSlots(result.slots ?? []);
@@ -1471,7 +1484,7 @@ export default function PatientDashboard() {
 
     const spec = specialty || "General Medicine";
     const todayStr = new Date().toISOString().slice(0, 10);
-    const reasonText = `Follow-Up Consultation to review test results${testNames ? ` (${testNames})` : ""}`;
+    const reasonText = `Follow-Up Consultation with ${doctorName || "Attending Doctor"} to review test results${testNames ? ` (${testNames})` : ""}`;
 
     setBookingDate(todayStr);
     setBookingSpecialty(spec);
@@ -1487,6 +1500,10 @@ export default function PatientDashboard() {
         patient_id: portalPatientId,
         appointment_date: todayStr,
         reason: reasonText,
+        doctor_id: doctorId || undefined,
+        encounter_id: encounterId || undefined,
+        appointment_type: "FOLLOWUP",
+        is_followup: true,
       });
       setAvailableSlots(result.slots ?? []);
     } catch (err: any) {
@@ -3258,7 +3275,15 @@ export default function PatientDashboard() {
 
                       <div className="flex items-center justify-between">
                         <span className="text-[12.5px] font-bold text-slate-700">
-                          Available Specialist Slots ({bookingSpecialty}) on {bookingDate}
+                          {isFollowUpBooking ? (
+                            <>
+                              Available Follow-Up Slots with <b className="text-[#0078d4]">{followUpDoctorName || "Parent Doctor"}</b> on {bookingDate}
+                            </>
+                          ) : (
+                            <>
+                              Available Specialist Slots ({bookingSpecialty}) on {bookingDate}
+                            </>
+                          )}
                         </span>
                         <button
                           type="button"
@@ -3269,9 +3294,11 @@ export default function PatientDashboard() {
                         </button>
                       </div>
 
-                      {availableSlots.length === 0 ? (
+                      {doctorSlotGroups.length === 0 ? (
                         <div className="py-8 text-center text-slate-400 text-[12.5px] bg-slate-50 rounded-xl border border-dashed border-slate-200">
-                          No open slots available for this specialty on {bookingDate}. Please try another date.
+                          {isFollowUpBooking
+                            ? `No open follow-up slots available with ${followUpDoctorName || "this doctor"} on ${bookingDate}. Please choose another date.`
+                            : `No open slots available for this specialty on ${bookingDate}. Please try another date.`}
                         </div>
                       ) : (
                         <div className="space-y-3 max-h-96 overflow-y-auto pr-1">
@@ -3555,8 +3582,8 @@ export default function PatientDashboard() {
               {tab === "Doctor Notes" && (
                 <DoctorNotesSection
                   notesByAppointment={p360?.doctor_notes_by_appointment || []}
-                  onBookFollowUp={(docName, spec) => {
-                    handleOpenFollowUpBooking(docName, spec);
+                  onBookFollowUp={(docName, spec, docId, encId) => {
+                    handleOpenFollowUpBooking(docName, spec, docId, undefined, encId);
                   }}
                 />
               )}

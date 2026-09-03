@@ -43,11 +43,11 @@ class ModelGateway:
         if settings.openai_api_key:
             return settings.azure_openai_model
         if settings.gemini_api_key:
-            return "gemini-flash-latest"
+            return "gemini-3.6-flash"
         gkey = settings.grok_api_key or settings.grok_api
         if gkey:
             if gkey.startswith("gsk_"):
-                return "llama-3.3-70b-versatile"
+                return "openai/gpt-oss-120b"
             return "grok-beta"
         return settings.ollama_model
 
@@ -61,7 +61,7 @@ class ModelGateway:
     ) -> str | None:
         if api_key.startswith("gsk_"):
             url = "https://api.groq.com/openai/v1/chat/completions"
-            model = "llama-3.3-70b-versatile"
+            model = "openai/gpt-oss-120b"
         else:
             url = "https://api.x.ai/v1/chat/completions"
             model = "grok-beta"
@@ -151,39 +151,40 @@ class ModelGateway:
 
         # --- Google Gemini Integration ---
         if settings.gemini_api_key:
-            # Use gemini-flash-latest (points to Google's current active stable Flash model)
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key={settings.gemini_api_key}"
-            payload = {
-                "contents": [
-                    {
-                        "parts": [{"text": prompt}]
+            gemini_models_to_try = ["gemini-3.6-flash", "gemini-flash-latest", "gemini-2.5-flash-lite"]
+            for g_model in gemini_models_to_try:
+                url = f"https://generativelanguage.googleapis.com/v1beta/models/{g_model}:generateContent?key={settings.gemini_api_key}"
+                payload = {
+                    "contents": [
+                        {
+                            "parts": [{"text": prompt}]
+                        }
+                    ],
+                    "generationConfig": {
+                        "temperature": temperature
                     }
-                ],
-                "generationConfig": {
-                    "temperature": temperature
                 }
-            }
-            if system:
-                payload["systemInstruction"] = {
-                    "parts": [{"text": system}]
-                }
-            if json_mode:
-                payload["generationConfig"]["responseMimeType"] = "application/json"
+                if system:
+                    payload["systemInstruction"] = {
+                        "parts": [{"text": system}]
+                    }
+                if json_mode:
+                    payload["generationConfig"]["responseMimeType"] = "application/json"
 
-            try:
-                resp = httpx.post(url, json=payload, timeout=self._timeout)
-                resp.raise_for_status()
-                data = resp.json()
-                candidates = data.get("candidates") or []
-                if candidates:
-                    text = candidates[0].get("content", {}).get("parts", [{}])[0].get("text")
-                    if text:
-                        print(f"\033[92m[ModelGateway] Gemini API call success (model=gemini-flash-latest). Prompt: ~{len(prompt)//4} tokens, Response: {len(text)} chars\033[0m")
-                        logger.info("Gemini API call success")
-                        return text.strip()
-            except Exception as e:
-                logger.warning("Gemini API call failed: %s; trying Grok fallback...", str(e))
-                # Fall through to Grok check
+                try:
+                    resp = httpx.post(url, json=payload, timeout=min(self._timeout, 12.0))
+                    resp.raise_for_status()
+                    data = resp.json()
+                    candidates = data.get("candidates") or []
+                    if candidates:
+                        text = candidates[0].get("content", {}).get("parts", [{}])[0].get("text")
+                        if text:
+                            print(f"\033[92m[ModelGateway] Gemini API call success (model={g_model}). Prompt: ~{len(prompt)//4} tokens, Response: {len(text)} chars\033[0m")
+                            logger.info("Gemini API call success (%s)", g_model)
+                            return text.strip()
+                except Exception as e:
+                    logger.warning("Gemini API call failed for model %s: %s; trying next fallback...", g_model, str(e))
+                    continue
 
         # --- xAI Grok Fallback (if Gemini fails or is not set) ---
         grok_key = settings.grok_api_key or settings.grok_api

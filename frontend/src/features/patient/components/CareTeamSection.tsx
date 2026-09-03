@@ -201,11 +201,11 @@ export default function CareTeamSection({
                 My Healthcare &amp; Clinical Care Team
               </h2>
               <span className="rounded-full bg-blue-100 text-[#0078d4] border border-blue-200 px-2.5 py-0.5 text-[10.5px] font-extrabold">
-                {careTeam.length} Professionals Involved
+                {careTeam.length} Professional{careTeam.length === 1 ? "" : "s"} Involved
               </span>
             </div>
             <p className="text-[12.5px] text-slate-600 max-w-2xl leading-relaxed">
-              All healthcare practitioners, triage nurses, front desk coordinators, and diagnostic specialists who have interacted with you during your hospital appointments.
+              Healthcare practitioners, triage nurses, front desk coordinators, and diagnostic specialists who have interacted with you during your hospital appointments.
             </p>
           </div>
 
@@ -213,15 +213,15 @@ export default function CareTeamSection({
           <div className="flex items-center gap-2.5 flex-wrap">
             <div className="bg-white/90 border border-slate-200 rounded-xl px-3.5 py-2 shadow-2xs text-center min-w-[85px]">
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Doctors</span>
-              <span className="text-[16px] font-black text-blue-700">{doctorCount || 1}</span>
+              <span className="text-[16px] font-black text-blue-700">{doctorCount}</span>
             </div>
             <div className="bg-white/90 border border-slate-200 rounded-xl px-3.5 py-2 shadow-2xs text-center min-w-[85px]">
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Triage Nurses</span>
-              <span className="text-[16px] font-black text-emerald-700">{nurseCount || 1}</span>
+              <span className="text-[16px] font-black text-emerald-700">{nurseCount}</span>
             </div>
             <div className="bg-white/90 border border-slate-200 rounded-xl px-3.5 py-2 shadow-2xs text-center min-w-[85px]">
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Support Staff</span>
-              <span className="text-[16px] font-black text-purple-700">{supportCount || 3}</span>
+              <span className="text-[16px] font-black text-purple-700">{supportCount}</span>
             </div>
           </div>
         </div>
@@ -296,6 +296,7 @@ export default function CareTeamSection({
               const isStatusCompleted = statusPillText === "COMPLETED" || statusPillText === "DISCHARGED" || statusPillText === "CLOSED";
               const isStatusTriaged = statusPillText === "TRIAGED" || statusPillText === "TRIAGE_COMPLETED";
               const isStatusInConsult = statusPillText === "IN_CONSULT" || statusPillText === "IN_CONSULTATION" || statusPillText === "CONSULTING";
+              const isStatusBooked = statusPillText === "BOOKED" || statusPillText === "SCHEDULED" || statusPillText === "CONFIRMED";
 
               return (
                 <div
@@ -319,9 +320,11 @@ export default function CareTeamSection({
                               ? "bg-purple-100 text-purple-800 border-purple-200"
                               : isStatusInConsult
                                 ? "bg-blue-100 text-[#0078d4] border-blue-200"
-                                : "bg-teal-100 text-teal-800 border-teal-200"
+                                : isStatusBooked
+                                  ? "bg-amber-100 text-amber-800 border-amber-200"
+                                  : "bg-teal-100 text-teal-800 border-teal-200"
                           }`}>
-                          ● {isStatusCompleted ? "Completed" : isStatusTriaged ? "Triaged" : isStatusInConsult ? "In Consultation" : "Checked In"}
+                          ● {isStatusCompleted ? "Completed" : isStatusTriaged ? "Triaged" : isStatusInConsult ? "In Consultation" : isStatusBooked ? "Scheduled" : "Checked In"}
                         </span>
                       </div>
 

@@ -346,6 +346,31 @@ def _default_schedules_for_specialty(db: Session, specialty: str, day_of_week: i
     db.flush()
 
 
+def _default_schedules_for_doctor(db: Session, doctor_id: str, day_of_week: int) -> None:
+    doctor = db.get(models.Staff, doctor_id)
+    if not doctor:
+        return
+    existing = db.scalar(
+        select(models.DoctorSchedule)
+        .where(models.DoctorSchedule.doctor_id == doctor_id)
+        .where(models.DoctorSchedule.day_of_week == day_of_week)
+        .where(models.DoctorSchedule.active.is_(True))
+    )
+    if not existing:
+        db.add(models.DoctorSchedule(
+            doctor_id=doctor.staff_id,
+            day_of_week=day_of_week,
+            start_time="09:00",
+            end_time="17:00",
+            slot_duration_minutes=15,
+            department=doctor.department or doctor.specialty,
+            location="OPD Block",
+            room=doctor.room or "Room 101",
+            active=True,
+        ))
+        db.flush()
+
+
 def _generate_unique_mrn(db: Session) -> str:
     """Generate a unique, sequential Medical Record Number (MRN)."""
     total = db.scalar(select(func.count()).select_from(models.Patient)) or 0
@@ -392,10 +417,10 @@ def check_in(body: CheckInRequest, db: Session = Depends(get_db)) -> dict:
         if appointment.status == "CHECKED_IN" and appointment.encounter_id:
             existing_encounter = db.get(models.Encounter, appointment.encounter_id)
             if existing_encounter:
-                if existing_encounter.visit_type == "REVISIT":
+                if existing_encounter.visit_type in ["REVISIT", "FOLLOWUP", "FOLLOW_UP", "E_CONSULT"] or (appointment and appointment.appointment_type in ["REVISIT", "FOLLOWUP", "FOLLOW_UP", "E_CONSULT"]):
                     doctor = db.get(models.Staff, existing_encounter.doctor_id or appointment.doctor_id)
                     if not doctor or doctor.role != "DOCTOR":
-                        raise HTTPException(409, "Re-visit has no valid doctor assignment")
+                        raise HTTPException(409, "Follow-up / re-visit has no valid doctor assignment")
                     existing_encounter.status = "TRIAGED"
                     doctor_token = _issue_doctor_token(db, existing_encounter, doctor)
                     db.commit()
@@ -485,12 +510,12 @@ def check_in(body: CheckInRequest, db: Session = Depends(get_db)) -> dict:
         appointment.encounter_id = encounter.encounter_id
         appointment.status = "CHECKED_IN"
 
-    # Re-visits are already assigned to the original doctor. They bypass
+    # Re-visits and Follow-ups are already assigned to the original doctor. They bypass
     # nurse triage entirely and enter that doctor's consultation queue.
-    if encounter.visit_type == "REVISIT":
+    if encounter.visit_type in ["REVISIT", "FOLLOWUP", "FOLLOW_UP", "E_CONSULT"] or (appointment and appointment.appointment_type in ["REVISIT", "FOLLOWUP", "FOLLOW_UP", "E_CONSULT"]):
         doctor = db.get(models.Staff, encounter.doctor_id)
         if not doctor or doctor.role != "DOCTOR":
-            raise HTTPException(409, "Re-visit has no valid doctor assignment")
+            raise HTTPException(409, "Follow-up / re-visit has no valid doctor assignment")
         encounter.status = "TRIAGED"
         doctor_token = _issue_doctor_token(db, encounter, doctor)
         audit(
@@ -874,19 +899,37 @@ def appointment_slots(body: AppointmentSlotsRequest, db: Session = Depends(get_d
     encounter = _get_encounter(db, body.encounter_id) if body.encounter_id else None
     if body.patient_id:
         _get_patient(db, body.patient_id)
-    specialty = route_specialty(body.reason)
-    schedules = db.scalars(
-        select(models.DoctorSchedule)
-        .join(models.Staff, models.DoctorSchedule.doctor_id == models.Staff.staff_id)
-        .where(models.DoctorSchedule.active.is_(True))
-        .where(models.DoctorSchedule.day_of_week == body.appointment_date.weekday())
-        .where(models.Staff.role == "DOCTOR")
-        .where(models.Staff.available.is_(True))
-        .where(models.Staff.specialty == specialty)
-        .order_by(models.DoctorSchedule.start_time)
-    ).all()
-    if not schedules:
-        _default_schedules_for_specialty(db, specialty, body.appointment_date.weekday())
+
+    target_doctor_id = body.doctor_id
+    if not target_doctor_id and encounter and (getattr(body, "appointment_type", None) == "FOLLOWUP" or getattr(body, "is_followup", False)):
+        target_doctor_id = encounter.doctor_id
+
+    is_followup = (getattr(body, "appointment_type", None) == "FOLLOWUP") or bool(getattr(body, "is_followup", False)) or (body.reason and "follow-up" in body.reason.lower())
+
+    if target_doctor_id:
+        target_doctor = db.get(models.Staff, target_doctor_id)
+        specialty = (target_doctor.specialty or target_doctor.department) if target_doctor else route_specialty(body.reason)
+
+        schedules = db.scalars(
+            select(models.DoctorSchedule)
+            .join(models.Staff, models.DoctorSchedule.doctor_id == models.Staff.staff_id)
+            .where(models.DoctorSchedule.active.is_(True))
+            .where(models.DoctorSchedule.day_of_week == body.appointment_date.weekday())
+            .where(models.Staff.staff_id == target_doctor_id)
+            .order_by(models.DoctorSchedule.start_time)
+        ).all()
+        if not schedules:
+            _default_schedules_for_doctor(db, target_doctor_id, body.appointment_date.weekday())
+            schedules = db.scalars(
+                select(models.DoctorSchedule)
+                .join(models.Staff, models.DoctorSchedule.doctor_id == models.Staff.staff_id)
+                .where(models.DoctorSchedule.active.is_(True))
+                .where(models.DoctorSchedule.day_of_week == body.appointment_date.weekday())
+                .where(models.Staff.staff_id == target_doctor_id)
+                .order_by(models.DoctorSchedule.start_time)
+            ).all()
+    else:
+        specialty = body.specialty if body.specialty else route_specialty(body.reason)
         schedules = db.scalars(
             select(models.DoctorSchedule)
             .join(models.Staff, models.DoctorSchedule.doctor_id == models.Staff.staff_id)
@@ -897,6 +940,18 @@ def appointment_slots(body: AppointmentSlotsRequest, db: Session = Depends(get_d
             .where(models.Staff.specialty == specialty)
             .order_by(models.DoctorSchedule.start_time)
         ).all()
+        if not schedules:
+            _default_schedules_for_specialty(db, specialty, body.appointment_date.weekday())
+            schedules = db.scalars(
+                select(models.DoctorSchedule)
+                .join(models.Staff, models.DoctorSchedule.doctor_id == models.Staff.staff_id)
+                .where(models.DoctorSchedule.active.is_(True))
+                .where(models.DoctorSchedule.day_of_week == body.appointment_date.weekday())
+                .where(models.Staff.role == "DOCTOR")
+                .where(models.Staff.available.is_(True))
+                .where(models.Staff.specialty == specialty)
+                .order_by(models.DoctorSchedule.start_time)
+            ).all()
 
     booked = db.scalars(
         select(models.Appointment)
@@ -932,8 +987,9 @@ def appointment_slots(body: AppointmentSlotsRequest, db: Session = Depends(get_d
                     "department": schedule.department or doctor.department,
                     "specialty": doctor.specialty,
                     "location": schedule.location,
-                    "room": schedule.room,
-                    "opd_fee": doctor.opd_fee,
+                    "room": schedule.room or doctor.room,
+                    "opd_fee": 0 if is_followup else (doctor.opd_fee or 500),
+                    "is_followup": is_followup,
                     "scheduled_start": slot_start_utc.isoformat(),
                     "scheduled_end": slot_end_utc.isoformat(),
                 })
@@ -942,6 +998,8 @@ def appointment_slots(body: AppointmentSlotsRequest, db: Session = Depends(get_d
     return {
         "encounter_id": encounter.encounter_id if encounter else None,
         "specialty": specialty,
+        "doctor_id": target_doctor_id,
+        "is_followup": is_followup,
         "appointment_date": body.appointment_date.isoformat(),
         "slots": slots,
     }
@@ -1312,73 +1370,73 @@ def patient_360(patient_id: str, db: Session = Depends(get_db)) -> dict:
         .order_by(models.Appointment.scheduled_start.desc())
     ).all()
 
-    # Track unique care team members
-    care_team_unique_map = {}
-    care_team_by_appointment = []
-
-    # Pre-fetch triage, labs, and rx for linking
+    # Pre-fetch triage, lab orders, prescriptions, and staff for linking
     triages_for_encs = db.scalars(
         select(models.Triage).where(models.Triage.encounter_id.in_(enc_ids or [""]))
     ).all()
     triage_by_enc = {t.encounter_id: t for t in triages_for_encs}
 
-    # Default staff profiles for key roles
-    front_desk_staff = {
-        "staff_id": "STAFF-REC-01",
-        "name": "Rahul Sharma",
-        "role": "RECEPTION",
-        "role_title": "Front Desk & Patient Coordinator",
-        "department": "Registration & Front Desk",
-        "specialty": "Patient Onboarding & Queue Token Management",
-        "room": "Desk 1 (Main Lobby)",
-        "floor": "Ground Floor",
-        "badge": "Front Desk Executive",
-        "contact_email": "reception@hospital.com",
-        "contact_ext": "1001",
-    }
+    all_lab_orders = db.scalars(
+        select(models.LabOrder)
+        .where(models.LabOrder.patient_id == patient_id)
+        .order_by(models.LabOrder.ordered_ts.desc())
+    ).all()
+    lab_orders_by_enc = {}
+    for lo in all_lab_orders:
+        if lo.encounter_id:
+            lab_orders_by_enc.setdefault(lo.encounter_id, []).append(lo)
 
-    triage_nurse_staff = {
-        "staff_id": "STAFF-NURSE-01",
-        "name": "Nurse Priya Sharma",
-        "role": "NURSE",
-        "role_title": "OPD Triage Nurse",
-        "department": "Triage & Nursing Care",
-        "specialty": "Clinical Intake & Vital Signs Assessment",
-        "room": "Triage Room 1",
-        "floor": "Ground Floor",
-        "badge": "Primary Triage Nurse",
-        "contact_email": "triage.opd@hospital.com",
-        "contact_ext": "1012",
-    }
+    all_prescriptions = db.scalars(
+        select(models.Prescription)
+        .where(models.Prescription.patient_id == patient_id)
+        .order_by(models.Prescription.created_ts.desc())
+    ).all()
+    prescription_by_enc = {rx.encounter_id: rx for rx in all_prescriptions if rx.encounter_id}
 
-    lab_tech_staff = {
-        "staff_id": "STAFF-LAB-01",
-        "name": "Sunil Verma",
-        "role": "LAB_TECH",
-        "role_title": "Diagnostic Laboratory Technologist",
-        "department": "Clinical Pathology & Diagnostic Centre",
-        "specialty": "Biochemistry, Serology & Blood Analysis",
-        "room": "Phlebotomy / Lab 1",
-        "floor": "Ground Floor",
-        "badge": "Diagnostic Specialist",
-        "contact_email": "lab.diagnostics@hospital.com",
-        "contact_ext": "1080",
-    }
+    all_rx_items = db.scalars(
+        select(models.PrescriptionItem)
+        .where(models.PrescriptionItem.rx_id.in_([rx.rx_id for rx in all_prescriptions] or [""]))
+    ).all()
+    rx_items_by_rx = {}
+    for item in all_rx_items:
+        rx_items_by_rx.setdefault(item.rx_id, []).append(item)
 
-    pharmacist_staff = {
-        "staff_id": "STAFF-PHARM-01",
-        "name": "Vikram Seth",
-        "role": "PHARMACIST",
-        "role_title": "Registered Hospital Pharmacist",
-        "department": "Main OPD Pharmacy",
-        "specialty": "Medication Dispensation & Drug Counseling",
-        "room": "Pharmacy Counter 2",
-        "floor": "Ground Floor",
-        "badge": "Clinical Pharmacist",
-        "contact_email": "pharmacy@hospital.com",
-        "contact_ext": "1050",
-    }
+    # Real Staff categorisation from database
+    staff_objs = db.scalars(select(models.Staff)).all()
+    staff_by_id = {s.staff_id: s for s in staff_objs}
+    staff_by_name = {s.name.lower().strip(): s for s in staff_objs}
+    nurses_in_db = [s for s in staff_objs if s.role == "NURSE"]
+    receptionists_in_db = [s for s in staff_objs if s.role in ("RECEPTION", "OPS", "ADMIN", "RECEPTIONIST")]
+    lab_techs_in_db = [s for s in staff_objs if s.role in ("LAB", "LAB_TECH", "PATHOLOGY")]
+    pharmacists_in_db = [s for s in staff_objs if s.role == "PHARMACIST"]
 
+    default_nurse = nurses_in_db[0] if nurses_in_db else None
+    default_receptionist = receptionists_in_db[0] if receptionists_in_db else None
+    default_lab_tech = lab_techs_in_db[0] if lab_techs_in_db else None
+    default_pharmacist = pharmacists_in_db[0] if pharmacists_in_db else None
+
+    # Pre-fetch audit logs for all patient encounters to accurately resolve actors
+    all_audit_logs = db.scalars(
+        select(models.AuditLog)
+        .where(models.AuditLog.entity_id.in_(enc_ids or [""]))
+        .order_by(models.AuditLog.event_ts.desc())
+    ).all()
+    audits_by_enc = {}
+    for au in all_audit_logs:
+        audits_by_enc.setdefault(au.entity_id, []).append(au)
+
+    all_enc_audit_logs = db.scalars(
+        select(models.EncounterAuditLog)
+        .where(models.EncounterAuditLog.encounter_id.in_(enc_ids or [""]))
+        .order_by(models.EncounterAuditLog.created_ts.desc())
+    ).all()
+    enc_audits_by_enc = {}
+    for eau in all_enc_audit_logs:
+        enc_audits_by_enc.setdefault(eau.encounter_id, []).append(eau)
+
+    # Track unique care team members and appointment groups
+    care_team_unique_map = {}
+    care_team_by_appointment = []
     processed_enc_ids = set()
     processed_appt_ids = set()
 
@@ -1398,118 +1456,262 @@ def patient_360(patient_id: str, db: Session = Depends(get_db)) -> dict:
                 appt.status = linked_enc.status
 
         appt_date_str = appt.scheduled_start.strftime("%d %b %Y, %I:%M %p") if appt.scheduled_start else "Recent"
+        enc_id = linked_enc.encounter_id if linked_enc else None
+
+        # 1. Attending Doctor lookup
         doc_staff = staff_by_id.get(appt.doctor_id) if appt.doctor_id else None
         if not doc_staff and linked_enc and linked_enc.doctor_id:
             doc_staff = staff_by_id.get(linked_enc.doctor_id)
 
-        doc_name = doc_staff.name if doc_staff else "Dr. Ananya Mehta"
-        if not doc_name.startswith("Dr."):
-            doc_name = f"Dr. {doc_name}"
-        doc_spec = doc_staff.specialty if doc_staff else (appt.department or appt.specialty or "General Medicine")
-        doc_room = doc_staff.room if doc_staff else "OPD Room 101"
-        doc_floor = doc_staff.floor if doc_staff else "1st Floor"
+        doc_name = "Not Assigned"
+        doc_spec = appt.specialty or appt.department or "General Medicine"
 
         staff_list_for_appt = []
+        has_checked_in = bool(linked_enc) or appt.status in ("CHECKED_IN", "TRIAGED", "IN_CONSULTATION", "COMPLETED", "DISCHARGED")
 
-        # 1. Front Desk Staff
-        rec_interaction = {
-            **front_desk_staff,
-            "action_performed": "Appointment Registration, Walk-in Check-in & Queue Token Issuance",
-            "interaction_stage": "1. Check-In & Reception",
-            "status": "Completed",
-        }
-        staff_list_for_appt.append(rec_interaction)
-        care_team_unique_map["STAFF-REC-01"] = {
-            **front_desk_staff,
-            "last_date": appt_date_str,
-            "interaction_count": care_team_unique_map.get("STAFF-REC-01", {}).get("interaction_count", 0) + 1,
-            "last_appointment_reason": appt.reason or "Doctor Consultation",
-        }
+        # 2. Check-in & Reception: Only if an actual front desk staff member assisted with check-in or registration
+        resolved_rec = None
+        if enc_id:
+            for a in audits_by_enc.get(enc_id, []):
+                # Ensure check-in was assisted by staff, not self-service by patient
+                if a.actor_role in ("RECEPTION", "RECEPTIONIST", "OPS", "ADMIN", "STAFF") or (a.action in ("CHECK_IN", "WALK_IN_CHECK_IN") and a.actor_role != "PATIENT"):
+                    if a.actor_id in staff_by_id and staff_by_id[a.actor_id].role in ("RECEPTION", "RECEPTIONIST", "OPS", "ADMIN", "STAFF"):
+                        resolved_rec = staff_by_id[a.actor_id]
+                        break
+                    elif a.actor_id and a.actor_id.lower().strip() in staff_by_name:
+                        cand = staff_by_name[a.actor_id.lower().strip()]
+                        if cand.role in ("RECEPTION", "RECEPTIONIST", "OPS", "ADMIN", "STAFF"):
+                            resolved_rec = cand
+                            break
 
-        # 2. Triage Nurse
-        nurse_interaction = {
-            **triage_nurse_staff,
-            "action_performed": "Recorded Vital Signs (BP, Pulse, SpO2, Temp) & Nurse Triage Assessment",
-            "interaction_stage": "2. Triage & Intake",
-            "status": "Completed",
-        }
-        staff_list_for_appt.append(nurse_interaction)
-        care_team_unique_map["STAFF-NURSE-01"] = {
-            **triage_nurse_staff,
-            "last_date": appt_date_str,
-            "interaction_count": care_team_unique_map.get("STAFF-NURSE-01", {}).get("interaction_count", 0) + 1,
-            "last_appointment_reason": appt.reason or "Doctor Consultation",
-        }
+        if resolved_rec:
+            rec_id = resolved_rec.staff_id
+            rec_name = resolved_rec.name
+            rec_staff_entry = {
+                "staff_id": rec_id,
+                "name": rec_name,
+                "role": "RECEPTION",
+                "role_title": "Front Desk & Patient Coordinator",
+                "department": resolved_rec.department or "Registration & Front Desk",
+                "specialty": resolved_rec.specialty or "Patient Onboarding & Queue Token Management",
+                "room": resolved_rec.room or "Main Lobby Desk 1",
+                "floor": resolved_rec.floor or "Ground Floor",
+                "badge": "Front Desk Executive",
+                "action_performed": "Appointment Check-In, Verification & Queue Token Issuance",
+                "interaction_stage": "1. Check-In & Reception",
+                "status": "Completed",
+                "contact_email": "reception@hospital.com",
+                "contact_ext": "1001",
+            }
+            staff_list_for_appt.append(rec_staff_entry)
+            if rec_id not in care_team_unique_map:
+                care_team_unique_map[rec_id] = {**rec_staff_entry, "last_date": appt_date_str, "interaction_count": 1, "last_appointment_reason": appt.reason or "Doctor Consultation"}
+            else:
+                care_team_unique_map[rec_id]["interaction_count"] += 1
+                care_team_unique_map[rec_id]["last_date"] = appt_date_str
 
-        # 3. Attending Doctor
-        doc_id = doc_staff.staff_id if doc_staff else f"DOC-{doc_name.replace(' ', '_')}"
-        doc_interaction = {
-            "staff_id": doc_id,
-            "name": doc_name,
-            "role": "DOCTOR",
-            "role_title": f"Attending {doc_spec} Physician",
-            "department": doc_staff.department if doc_staff else doc_spec,
-            "specialty": doc_spec,
-            "action_performed": "Clinical Consultation, Physical Examination, Lab Ordering & Treatment Plan",
-            "room": doc_room,
-            "floor": doc_floor,
-            "badge": "Attending Physician",
-            "interaction_stage": "3. Clinical Consultation",
-            "status": "Completed" if (appt.status in ["COMPLETED", "DISCHARGED"] or (linked_enc and linked_enc.status in ["COMPLETED", "DISCHARGED"])) else "In Consultation",
-            "contact_email": f"{doc_name.lower().replace(' ', '.').replace('dr.', '')}@hospital.com",
-            "contact_ext": "2045",
-        }
-        staff_list_for_appt.append(doc_interaction)
-        care_team_unique_map[doc_id] = {
-            "staff_id": doc_id,
-            "name": doc_name,
-            "role": "DOCTOR",
-            "role_title": f"Attending {doc_spec} Physician",
-            "department": doc_staff.department if doc_staff else doc_spec,
-            "specialty": doc_spec,
-            "room": doc_room,
-            "floor": doc_floor,
-            "badge": "Attending Physician",
-            "last_date": appt_date_str,
-            "interaction_count": care_team_unique_map.get(doc_id, {}).get("interaction_count", 0) + 1,
-            "last_appointment_reason": appt.reason or "Doctor Consultation",
-            "contact_email": f"{doc_name.lower().replace(' ', '.').replace('dr.', '')}@hospital.com",
-            "contact_ext": "2045",
-        }
+        # 3. Triage Nurse: Only if triage assessment was performed or vitals captured for this encounter
+        enc_triage = triage_by_enc.get(enc_id) if enc_id else None
+        enc_vitals = [v for v in all_vitals_rows if enc_id and v.encounter_id == enc_id]
+        has_triage = bool(enc_triage) or len(enc_vitals) > 0 or (linked_enc and linked_enc.status in ("TRIAGED", "TRIAGE_COMPLETED", "IN_CONSULTATION", "COMPLETED", "DISCHARGED"))
+        if has_triage:
+            resolved_nurse = None
+            if enc_id:
+                for a in audits_by_enc.get(enc_id, []):
+                    if a.actor_role == "NURSE" or a.action in ("TRIAGE_OVERRIDDEN", "TRIAGED", "VITALS_RECORDED"):
+                        if a.actor_id in staff_by_id and staff_by_id[a.actor_id].role == "NURSE":
+                            resolved_nurse = staff_by_id[a.actor_id]
+                            break
+                        elif a.actor_id and a.actor_id.lower().strip() in staff_by_name:
+                            cand = staff_by_name[a.actor_id.lower().strip()]
+                            if cand.role == "NURSE":
+                                resolved_nurse = cand
+                                break
+                if not resolved_nurse:
+                    for ea in enc_audits_by_enc.get(enc_id, []):
+                        if ea.edited_by_role == "NURSE":
+                            if ea.edited_by_user in staff_by_id and staff_by_id[ea.edited_by_user].role == "NURSE":
+                                resolved_nurse = staff_by_id[ea.edited_by_user]
+                                break
+                            elif ea.edited_by_user and ea.edited_by_user.lower().strip() in staff_by_name:
+                                cand = staff_by_name[ea.edited_by_user.lower().strip()]
+                                if cand.role == "NURSE":
+                                    resolved_nurse = cand
+                                    break
+            if not resolved_nurse:
+                resolved_nurse = default_nurse
 
-        # 4. Laboratory Technologist
-        lab_interaction = {
-            **lab_tech_staff,
-            "action_performed": "Specimen Collection (Blood/Serum) & Diagnostic Investigation Processing",
-            "interaction_stage": "4. Laboratory Diagnostics",
-            "status": "Completed",
-        }
-        staff_list_for_appt.append(lab_interaction)
-        care_team_unique_map["STAFF-LAB-01"] = {
-            **lab_tech_staff,
-            "last_date": appt_date_str,
-            "interaction_count": care_team_unique_map.get("STAFF-LAB-01", {}).get("interaction_count", 0) + 1,
-            "last_appointment_reason": appt.reason or "Doctor Consultation",
-        }
+            nurse_id = resolved_nurse.staff_id if resolved_nurse else "STAFF-NURSE-01"
+            nurse_name = resolved_nurse.name if resolved_nurse else "OPD Triage Nurse"
+            if not nurse_name.startswith("Nurse ") and not nurse_name.startswith("Dr."):
+                nurse_name = f"Nurse {nurse_name}"
+            vital_summary = "Vital Signs"
+            if enc_vitals:
+                v = enc_vitals[0]
+                parts = []
+                if v.bp_systolic and v.bp_diastolic:
+                    parts.append(f"BP {v.bp_systolic}/{v.bp_diastolic}")
+                if v.heart_rate:
+                    parts.append(f"HR {v.heart_rate} bpm")
+                if v.spo2:
+                    parts.append(f"SpO2 {v.spo2}%")
+                if parts:
+                    vital_summary = ", ".join(parts)
 
-        # 5. Pharmacist
-        pharm_interaction = {
-            **pharmacist_staff,
-            "action_performed": "Prescription Safety Audit, Medication Dispensation & Drug Usage Guidance",
-            "interaction_stage": "5. Pharmacy Dispensation",
-            "status": "Completed",
-        }
-        staff_list_for_appt.append(pharm_interaction)
-        care_team_unique_map["STAFF-PHARM-01"] = {
-            **pharmacist_staff,
-            "last_date": appt_date_str,
-            "interaction_count": care_team_unique_map.get("STAFF-PHARM-01", {}).get("interaction_count", 0) + 1,
-            "last_appointment_reason": appt.reason or "Doctor Consultation",
-        }
+            nurse_staff_entry = {
+                "staff_id": nurse_id,
+                "name": nurse_name,
+                "role": "NURSE",
+                "role_title": "OPD Triage Nurse",
+                "department": resolved_nurse.department if resolved_nurse else "Triage & Nursing Care",
+                "specialty": resolved_nurse.specialty if resolved_nurse else "Clinical Intake & Vital Signs Assessment",
+                "room": resolved_nurse.room if resolved_nurse else "Triage Room 1",
+                "floor": resolved_nurse.floor if resolved_nurse else "Ground Floor",
+                "badge": "Primary Triage Nurse",
+                "action_performed": f"Recorded Clinical Intake & Vitals ({vital_summary})",
+                "interaction_stage": "2. Triage & Intake",
+                "status": "Completed",
+                "contact_email": "triage.opd@hospital.com",
+                "contact_ext": "1012",
+            }
+            staff_list_for_appt.append(nurse_staff_entry)
+            if nurse_id not in care_team_unique_map:
+                care_team_unique_map[nurse_id] = {**nurse_staff_entry, "last_date": appt_date_str, "interaction_count": 1, "last_appointment_reason": appt.reason or "Doctor Consultation"}
+            else:
+                care_team_unique_map[nurse_id]["interaction_count"] += 1
+                care_team_unique_map[nurse_id]["last_date"] = appt_date_str
+
+        # 4. Attending Doctor (Added only when assigned)
+        if doc_staff:
+            doc_name = doc_staff.name if (doc_staff.name.startswith("Dr.") or doc_staff.name.startswith("dr.")) else f"Dr. {doc_staff.name}"
+            doc_spec = doc_staff.specialty or doc_staff.department or appt.department or "General Medicine"
+            doc_room = doc_staff.room or "OPD Room 101"
+            doc_floor = doc_staff.floor or "1st Floor"
+            doc_id = doc_staff.staff_id
+
+            is_doc_completed = (appt.status in ["COMPLETED", "DISCHARGED"]) or (linked_enc and linked_enc.status in ["COMPLETED", "DISCHARGED"])
+            doc_interaction_status = "Completed" if is_doc_completed else ("In Consultation" if (linked_enc and linked_enc.status in ["IN_CONSULTATION", "IN_PROGRESS", "TRIAGED"]) else "Scheduled")
+            doc_action = "Clinical Consultation, Physical Examination, Lab Ordering & Treatment Plan" if has_checked_in else "Scheduled Attending Consultation & Clinical Review"
+
+            doc_interaction = {
+                "staff_id": doc_id,
+                "name": doc_name,
+                "role": "DOCTOR",
+                "role_title": f"Attending {doc_spec} Physician",
+                "department": doc_staff.department or doc_spec,
+                "specialty": doc_spec,
+                "action_performed": doc_action,
+                "room": doc_room,
+                "floor": doc_floor,
+                "badge": "Attending Physician",
+                "interaction_stage": "3. Clinical Consultation",
+                "status": doc_interaction_status,
+                "contact_email": f"{doc_name.lower().replace(' ', '.').replace('dr.', '')}@hospital.com",
+                "contact_ext": str(2000 + (doc_staff.experience_years or 10)),
+            }
+            staff_list_for_appt.append(doc_interaction)
+            if doc_id not in care_team_unique_map:
+                care_team_unique_map[doc_id] = {
+                    "staff_id": doc_id,
+                    "name": doc_name,
+                    "role": "DOCTOR",
+                    "role_title": f"Attending {doc_spec} Physician",
+                    "department": doc_staff.department or doc_spec,
+                    "specialty": doc_spec,
+                    "room": doc_room,
+                    "floor": doc_floor,
+                    "badge": "Attending Physician",
+                    "last_date": appt_date_str,
+                    "interaction_count": 1,
+                    "last_appointment_reason": appt.reason or "Doctor Consultation",
+                    "contact_email": f"{doc_name.lower().replace(' ', '.').replace('dr.', '')}@hospital.com",
+                    "contact_ext": str(2000 + (doc_staff.experience_years or 10)),
+                }
+            else:
+                care_team_unique_map[doc_id]["interaction_count"] += 1
+                care_team_unique_map[doc_id]["last_date"] = appt_date_str
+
+        # 5. Laboratory Technologist: ONLY if lab / scan orders actually exist for this encounter
+        enc_labs = lab_orders_by_enc.get(enc_id, [])
+        if enc_labs:
+            resolved_lab_tech = None
+            for lo in enc_labs:
+                if lo.ordered_by in staff_by_id and staff_by_id[lo.ordered_by].role in ("LAB", "LAB_TECH", "PATHOLOGY"):
+                    resolved_lab_tech = staff_by_id[lo.ordered_by]
+                    break
+            if not resolved_lab_tech:
+                resolved_lab_tech = default_lab_tech
+
+            lab_id = resolved_lab_tech.staff_id if resolved_lab_tech else "STAFF-LAB-01"
+            lab_name = resolved_lab_tech.name if resolved_lab_tech else "Diagnostic Technologist"
+            test_names = [o.test_name for o in enc_labs if o.test_name]
+            tests_str = ", ".join(test_names[:2]) + (f" (+{len(test_names)-2} more)" if len(test_names) > 2 else "")
+            all_resulted = all(o.status in ("RESULTED", "COMPLETED") for o in enc_labs)
+
+            lab_staff_entry = {
+                "staff_id": lab_id,
+                "name": lab_name,
+                "role": "LAB_TECH",
+                "role_title": "Diagnostic Laboratory Technologist",
+                "department": resolved_lab_tech.department if resolved_lab_tech else "Clinical Pathology & Diagnostic Centre",
+                "specialty": resolved_lab_tech.specialty if resolved_lab_tech else "Biochemistry, Serology & Blood Analysis",
+                "room": resolved_lab_tech.room if resolved_lab_tech else "Phlebotomy / Lab 1",
+                "floor": resolved_lab_tech.floor if resolved_lab_tech else "Ground Floor",
+                "badge": "Diagnostic Specialist",
+                "action_performed": f"Processed Diagnostic Investigations: {tests_str}" if tests_str else "Specimen Collection & Diagnostic Investigation Processing",
+                "interaction_stage": "4. Laboratory Diagnostics",
+                "status": "Completed" if all_resulted else "Sample Collected / In Analysis",
+                "contact_email": "lab.diagnostics@hospital.com",
+                "contact_ext": "1080",
+            }
+            staff_list_for_appt.append(lab_staff_entry)
+            if lab_id not in care_team_unique_map:
+                care_team_unique_map[lab_id] = {**lab_staff_entry, "last_date": appt_date_str, "interaction_count": 1, "last_appointment_reason": appt.reason or "Diagnostic Testing"}
+            else:
+                care_team_unique_map[lab_id]["interaction_count"] += 1
+                care_team_unique_map[lab_id]["last_date"] = appt_date_str
+
+        # 6. Pharmacist: ONLY if prescription exists for this encounter
+        enc_rx = prescription_by_enc.get(enc_id)
+        if enc_rx:
+            resolved_pharm = None
+            if enc_rx.prescribed_by in staff_by_id and staff_by_id[enc_rx.prescribed_by].role == "PHARMACIST":
+                resolved_pharm = staff_by_id[enc_rx.prescribed_by]
+            if not resolved_pharm:
+                resolved_pharm = default_pharmacist
+
+            pharm_id = resolved_pharm.staff_id if resolved_pharm else "STAFF-PHARM-01"
+            pharm_name = resolved_pharm.name if resolved_pharm else "Hospital Pharmacist"
+            rx_items = rx_items_by_rx.get(enc_rx.rx_id, [])
+            drug_names = [i.drug_name.strip() for i in rx_items if i.drug_name and i.drug_name.strip() and not i.drug_name.lower().startswith("no response")]
+            drugs_str = (", ".join(drug_names[:2]) + (f" (+{len(drug_names)-2} more)" if len(drug_names) > 2 else "")) if drug_names else ""
+
+            pharm_staff_entry = {
+                "staff_id": pharm_id,
+                "name": pharm_name,
+                "role": "PHARMACIST",
+                "role_title": "Registered Hospital Pharmacist",
+                "department": resolved_pharm.department if resolved_pharm else "Main OPD Pharmacy",
+                "specialty": resolved_pharm.specialty if resolved_pharm else "Medication Dispensation & Drug Counseling",
+                "room": resolved_pharm.room if resolved_pharm else "Pharmacy Counter 2",
+                "floor": resolved_pharm.floor if resolved_pharm else "Ground Floor",
+                "badge": "Clinical Pharmacist",
+                "action_performed": f"Prescription Dispensation & Counseling: {drugs_str}" if drugs_str else "Prescription Safety Audit & Medication Dispensation",
+                "interaction_stage": "5. Pharmacy Dispensation",
+                "status": "Completed" if enc_rx.status in ("DISPENSED", "COMPLETED") else "Prescription Ready",
+                "contact_email": "pharmacy@hospital.com",
+                "contact_ext": "1050",
+            }
+            staff_list_for_appt.append(pharm_staff_entry)
+            if pharm_id not in care_team_unique_map:
+                care_team_unique_map[pharm_id] = {**pharm_staff_entry, "last_date": appt_date_str, "interaction_count": 1, "last_appointment_reason": appt.reason or "Medication Dispensation"}
+            else:
+                care_team_unique_map[pharm_id]["interaction_count"] += 1
+                care_team_unique_map[pharm_id]["last_date"] = appt_date_str
 
         care_team_by_appointment.append({
             "appointment_id": appt.appointment_id,
-            "encounter_id": linked_enc.encounter_id if linked_enc else None,
+            "encounter_id": enc_id,
             "date": appt_date_str,
             "department": appt.department or doc_spec,
             "doctor_name": doc_name,
@@ -1519,43 +1721,140 @@ def patient_360(patient_id: str, db: Session = Depends(get_db)) -> dict:
             "staff_members": staff_list_for_appt,
         })
 
-    # Also handle standalone primary encounters
+    # Also handle standalone primary encounters (e.g. walk-ins without prior booking)
     for enc in primary_encs:
         if enc.encounter_id not in processed_enc_ids:
             enc_date_str = enc.arrival_ts.strftime("%d %b %Y, %I:%M %p") if enc.arrival_ts else "Recent"
+            enc_id = enc.encounter_id
             doc_staff = staff_by_id.get(enc.doctor_id) if enc.doctor_id else None
-            doc_name = doc_staff.name if doc_staff else "Dr. Ananya Mehta"
-            if not doc_name.startswith("Dr."):
-                doc_name = f"Dr. {doc_name}"
-            doc_spec = doc_staff.specialty if doc_staff else (enc.department or "General Medicine")
-            doc_room = doc_staff.room if doc_staff else "OPD Room 101"
-            doc_floor = doc_staff.floor if doc_staff else "1st Floor"
+            
+            doc_name = "Not Assigned"
+            doc_spec = enc.department or "General Medicine"
 
-            doc_id = doc_staff.staff_id if doc_staff else f"DOC-{doc_name.replace(' ', '_')}"
-            care_team_unique_map[doc_id] = {
-                "staff_id": doc_id,
-                "name": doc_name,
-                "role": "DOCTOR",
-                "role_title": f"Attending {doc_spec} Physician",
-                "department": doc_staff.department if doc_staff else doc_spec,
-                "specialty": doc_spec,
-                "room": doc_room,
-                "floor": doc_floor,
-                "badge": "Attending Physician",
-                "last_date": enc_date_str,
-                "interaction_count": care_team_unique_map.get(doc_id, {}).get("interaction_count", 0) + 1,
-                "last_appointment_reason": enc.notes or "Clinical Consultation",
-            }
+            enc_staff_list = []
 
-            enc_staff_list = [
-                {**front_desk_staff, "action_performed": "Walk-in Registration & Intake", "interaction_stage": "1. Check-In & Reception", "status": "Completed"},
-                {**triage_nurse_staff, "action_performed": "Recorded Vital Signs & Intake Assessment", "interaction_stage": "2. Triage & Intake", "status": "Completed"},
-                {
+            # Front desk (active encounter) - Only if an actual front desk staff member assisted with check-in
+            resolved_rec = None
+            for a in audits_by_enc.get(enc_id, []):
+                if a.actor_role in ("RECEPTION", "RECEPTIONIST", "OPS", "ADMIN", "STAFF") or (a.action in ("CHECK_IN", "WALK_IN_CHECK_IN") and a.actor_role != "PATIENT"):
+                    if a.actor_id in staff_by_id and staff_by_id[a.actor_id].role in ("RECEPTION", "RECEPTIONIST", "OPS", "ADMIN", "STAFF"):
+                        resolved_rec = staff_by_id[a.actor_id]
+                        break
+                    elif a.actor_id and a.actor_id.lower().strip() in staff_by_name:
+                        cand = staff_by_name[a.actor_id.lower().strip()]
+                        if cand.role in ("RECEPTION", "RECEPTIONIST", "OPS", "ADMIN", "STAFF"):
+                            resolved_rec = cand
+                            break
+
+            if resolved_rec:
+                rec_id = resolved_rec.staff_id
+                rec_name = resolved_rec.name
+                rec_staff_entry = {
+                    "staff_id": rec_id,
+                    "name": rec_name,
+                    "role": "RECEPTION",
+                    "role_title": "Front Desk & Patient Coordinator",
+                    "department": resolved_rec.department or "Registration & Front Desk",
+                    "specialty": resolved_rec.specialty or "Patient Onboarding & Queue Token Management",
+                    "room": resolved_rec.room or "Main Lobby Desk 1",
+                    "floor": resolved_rec.floor or "Ground Floor",
+                    "badge": "Front Desk Executive",
+                    "action_performed": "Walk-in Registration, Intake & Queue Token Issuance",
+                    "interaction_stage": "1. Check-In & Reception",
+                    "status": "Completed",
+                    "contact_email": "reception@hospital.com",
+                    "contact_ext": "1001",
+                }
+                enc_staff_list.append(rec_staff_entry)
+                if rec_id not in care_team_unique_map:
+                    care_team_unique_map[rec_id] = {**rec_staff_entry, "last_date": enc_date_str, "interaction_count": 1, "last_appointment_reason": enc.notes or "Clinical Consultation"}
+                else:
+                    care_team_unique_map[rec_id]["interaction_count"] += 1
+                    care_team_unique_map[rec_id]["last_date"] = enc_date_str
+
+            # Triage nurse
+            enc_triage = triage_by_enc.get(enc_id)
+            enc_vitals = [v for v in all_vitals_rows if v.encounter_id == enc_id]
+            if enc_triage or enc_vitals or enc.status in ("TRIAGED", "TRIAGE_COMPLETED", "IN_CONSULTATION", "COMPLETED", "DISCHARGED"):
+                resolved_nurse = None
+                for a in audits_by_enc.get(enc_id, []):
+                    if a.actor_role == "NURSE" or a.action in ("TRIAGE_OVERRIDDEN", "TRIAGED", "VITALS_RECORDED"):
+                        if a.actor_id in staff_by_id and staff_by_id[a.actor_id].role == "NURSE":
+                            resolved_nurse = staff_by_id[a.actor_id]
+                            break
+                        elif a.actor_id and a.actor_id.lower().strip() in staff_by_name:
+                            cand = staff_by_name[a.actor_id.lower().strip()]
+                            if cand.role == "NURSE":
+                                resolved_nurse = cand
+                                break
+                if not resolved_nurse:
+                    for ea in enc_audits_by_enc.get(enc_id, []):
+                        if ea.edited_by_role == "NURSE":
+                            if ea.edited_by_user in staff_by_id and staff_by_id[ea.edited_by_user].role == "NURSE":
+                                resolved_nurse = staff_by_id[ea.edited_by_user]
+                                break
+                            elif ea.edited_by_user and ea.edited_by_user.lower().strip() in staff_by_name:
+                                cand = staff_by_name[ea.edited_by_user.lower().strip()]
+                                if cand.role == "NURSE":
+                                    resolved_nurse = cand
+                                    break
+                if not resolved_nurse:
+                    resolved_nurse = default_nurse
+
+                nurse_id = resolved_nurse.staff_id if resolved_nurse else "STAFF-NURSE-01"
+                nurse_name = resolved_nurse.name if resolved_nurse else "OPD Triage Nurse"
+                if not nurse_name.startswith("Nurse ") and not nurse_name.startswith("Dr."):
+                    nurse_name = f"Nurse {nurse_name}"
+                vital_summary = "Vital Signs"
+                if enc_vitals:
+                    v = enc_vitals[0]
+                    parts = []
+                    if v.bp_systolic and v.bp_diastolic:
+                        parts.append(f"BP {v.bp_systolic}/{v.bp_diastolic}")
+                    if v.heart_rate:
+                        parts.append(f"HR {v.heart_rate} bpm")
+                    if v.spo2:
+                        parts.append(f"SpO2 {v.spo2}%")
+                    if parts:
+                        vital_summary = ", ".join(parts)
+
+                nurse_staff_entry = {
+                    "staff_id": nurse_id,
+                    "name": nurse_name,
+                    "role": "NURSE",
+                    "role_title": "OPD Triage Nurse",
+                    "department": resolved_nurse.department if resolved_nurse else "Triage & Nursing Care",
+                    "specialty": resolved_nurse.specialty if resolved_nurse else "Clinical Intake & Vital Signs Assessment",
+                    "room": resolved_nurse.room if resolved_nurse else "Triage Room 1",
+                    "floor": resolved_nurse.floor if resolved_nurse else "Ground Floor",
+                    "badge": "Primary Triage Nurse",
+                    "action_performed": f"Recorded Clinical Intake & Vitals ({vital_summary})",
+                    "interaction_stage": "2. Triage & Intake",
+                    "status": "Completed",
+                    "contact_email": "triage.opd@hospital.com",
+                    "contact_ext": "1012",
+                }
+                enc_staff_list.append(nurse_staff_entry)
+                if nurse_id not in care_team_unique_map:
+                    care_team_unique_map[nurse_id] = {**nurse_staff_entry, "last_date": enc_date_str, "interaction_count": 1, "last_appointment_reason": enc.notes or "Clinical Consultation"}
+                else:
+                    care_team_unique_map[nurse_id]["interaction_count"] += 1
+                    care_team_unique_map[nurse_id]["last_date"] = enc_date_str
+
+            # Attending Doctor
+            if doc_staff:
+                doc_name = doc_staff.name if (doc_staff.name.startswith("Dr.") or doc_staff.name.startswith("dr.")) else f"Dr. {doc_staff.name}"
+                doc_spec = doc_staff.specialty or doc_staff.department or enc.department or "General Medicine"
+                doc_room = doc_staff.room or "OPD Room 101"
+                doc_floor = doc_staff.floor or "1st Floor"
+                doc_id = doc_staff.staff_id
+
+                doc_interaction = {
                     "staff_id": doc_id,
                     "name": doc_name,
                     "role": "DOCTOR",
                     "role_title": f"Attending {doc_spec} Physician",
-                    "department": doc_spec,
+                    "department": doc_staff.department or doc_spec,
                     "specialty": doc_spec,
                     "action_performed": "Clinical Consultation & Clinical Assessment",
                     "room": doc_room,
@@ -1563,8 +1862,108 @@ def patient_360(patient_id: str, db: Session = Depends(get_db)) -> dict:
                     "badge": "Attending Physician",
                     "interaction_stage": "3. Clinical Consultation",
                     "status": "Completed" if enc.status in ["COMPLETED", "DISCHARGED"] else "In Consultation",
-                },
-            ]
+                    "contact_email": f"{doc_name.lower().replace(' ', '.').replace('dr.', '')}@hospital.com",
+                    "contact_ext": str(2000 + (doc_staff.experience_years or 10)),
+                }
+                enc_staff_list.append(doc_interaction)
+                if doc_id not in care_team_unique_map:
+                    care_team_unique_map[doc_id] = {
+                        "staff_id": doc_id,
+                        "name": doc_name,
+                        "role": "DOCTOR",
+                        "role_title": f"Attending {doc_spec} Physician",
+                        "department": doc_staff.department or doc_spec,
+                        "specialty": doc_spec,
+                        "room": doc_room,
+                        "floor": doc_floor,
+                        "badge": "Attending Physician",
+                        "last_date": enc_date_str,
+                        "interaction_count": 1,
+                        "last_appointment_reason": enc.notes or "Clinical Consultation",
+                        "contact_email": f"{doc_name.lower().replace(' ', '.').replace('dr.', '')}@hospital.com",
+                        "contact_ext": str(2000 + (doc_staff.experience_years or 10)),
+                    }
+                else:
+                    care_team_unique_map[doc_id]["interaction_count"] += 1
+                    care_team_unique_map[doc_id]["last_date"] = enc_date_str
+
+            # Labs
+            enc_labs = lab_orders_by_enc.get(enc_id, [])
+            if enc_labs:
+                resolved_lab_tech = None
+                for lo in enc_labs:
+                    if lo.ordered_by in staff_by_id and staff_by_id[lo.ordered_by].role in ("LAB", "LAB_TECH", "PATHOLOGY"):
+                        resolved_lab_tech = staff_by_id[lo.ordered_by]
+                        break
+                if not resolved_lab_tech:
+                    resolved_lab_tech = default_lab_tech
+
+                lab_id = resolved_lab_tech.staff_id if resolved_lab_tech else "STAFF-LAB-01"
+                lab_name = resolved_lab_tech.name if resolved_lab_tech else "Diagnostic Technologist"
+                test_names = [o.test_name for o in enc_labs if o.test_name]
+                tests_str = ", ".join(test_names[:2]) + (f" (+{len(test_names)-2} more)" if len(test_names) > 2 else "")
+                all_resulted = all(o.status in ("RESULTED", "COMPLETED") for o in enc_labs)
+
+                lab_staff_entry = {
+                    "staff_id": lab_id,
+                    "name": lab_name,
+                    "role": "LAB_TECH",
+                    "role_title": "Diagnostic Laboratory Technologist",
+                    "department": resolved_lab_tech.department if resolved_lab_tech else "Clinical Pathology & Diagnostic Centre",
+                    "specialty": resolved_lab_tech.specialty if resolved_lab_tech else "Biochemistry, Serology & Blood Analysis",
+                    "room": resolved_lab_tech.room if resolved_lab_tech else "Phlebotomy / Lab 1",
+                    "floor": resolved_lab_tech.floor if resolved_lab_tech else "Ground Floor",
+                    "badge": "Diagnostic Specialist",
+                    "action_performed": f"Processed Diagnostic Investigations: {tests_str}" if tests_str else "Specimen Collection & Diagnostic Investigation Processing",
+                    "interaction_stage": "4. Laboratory Diagnostics",
+                    "status": "Completed" if all_resulted else "Sample Collected / In Analysis",
+                    "contact_email": "lab.diagnostics@hospital.com",
+                    "contact_ext": "1080",
+                }
+                enc_staff_list.append(lab_staff_entry)
+                if lab_id not in care_team_unique_map:
+                    care_team_unique_map[lab_id] = {**lab_staff_entry, "last_date": enc_date_str, "interaction_count": 1, "last_appointment_reason": enc.notes or "Diagnostic Testing"}
+                else:
+                    care_team_unique_map[lab_id]["interaction_count"] += 1
+                    care_team_unique_map[lab_id]["last_date"] = enc_date_str
+
+            # Pharmacy
+            enc_rx = prescription_by_enc.get(enc_id)
+            if enc_rx:
+                resolved_pharm = None
+                if enc_rx.prescribed_by in staff_by_id and staff_by_id[enc_rx.prescribed_by].role == "PHARMACIST":
+                    resolved_pharm = staff_by_id[enc_rx.prescribed_by]
+                if not resolved_pharm:
+                    resolved_pharm = default_pharmacist
+
+                pharm_id = resolved_pharm.staff_id if resolved_pharm else "STAFF-PHARM-01"
+                pharm_name = resolved_pharm.name if resolved_pharm else "Hospital Pharmacist"
+                rx_items = rx_items_by_rx.get(enc_rx.rx_id, [])
+                drug_names = [i.drug_name.strip() for i in rx_items if i.drug_name and i.drug_name.strip() and not i.drug_name.lower().startswith("no response")]
+                drugs_str = (", ".join(drug_names[:2]) + (f" (+{len(drug_names)-2} more)" if len(drug_names) > 2 else "")) if drug_names else ""
+
+                pharm_staff_entry = {
+                    "staff_id": pharm_id,
+                    "name": pharm_name,
+                    "role": "PHARMACIST",
+                    "role_title": "Registered Hospital Pharmacist",
+                    "department": resolved_pharm.department if resolved_pharm else "Main OPD Pharmacy",
+                    "specialty": resolved_pharm.specialty if resolved_pharm else "Medication Dispensation & Drug Counseling",
+                    "room": resolved_pharm.room if resolved_pharm else "Pharmacy Counter 2",
+                    "floor": resolved_pharm.floor if resolved_pharm else "Ground Floor",
+                    "badge": "Clinical Pharmacist",
+                    "action_performed": f"Prescription Dispensation & Counseling: {drugs_str}" if drugs_str else "Prescription Safety Audit & Medication Dispensation",
+                    "interaction_stage": "5. Pharmacy Dispensation",
+                    "status": "Completed" if enc_rx.status in ("DISPENSED", "COMPLETED") else "Prescription Ready",
+                    "contact_email": "pharmacy@hospital.com",
+                    "contact_ext": "1050",
+                }
+                enc_staff_list.append(pharm_staff_entry)
+                if pharm_id not in care_team_unique_map:
+                    care_team_unique_map[pharm_id] = {**pharm_staff_entry, "last_date": enc_date_str, "interaction_count": 1, "last_appointment_reason": enc.notes or "Medication Dispensation"}
+                else:
+                    care_team_unique_map[pharm_id]["interaction_count"] += 1
+                    care_team_unique_map[pharm_id]["last_date"] = enc_date_str
 
             care_team_by_appointment.append({
                 "appointment_id": f"ENC-{enc.encounter_id[:8]}",
@@ -2401,9 +2800,13 @@ def patient_360(patient_id: str, db: Session = Depends(get_db)) -> dict:
             None
         )
 
+        doc_staff = next((s for s in appt_group.get("staff_members", []) if s.get("role") == "DOCTOR"), None)
+        doc_id = doc_staff.get("staff_id") if doc_staff else (enc_obj.doctor_id if enc_obj else None)
+
         doctor_notes_by_appointment.append({
             "appointment_id": appt_id,
             "encounter_id": enc_id,
+            "doctor_id": doc_id,
             "date": appt_date,
             "doctor_name": doc_name,
             "department": dept,
@@ -3849,12 +4252,20 @@ def list_doctor_encounters(doctor_id: str, db: Session = Depends(get_db)) -> lis
             .limit(1)
         ) is not None
 
+        is_reconsult_val = (
+            e.visit_type in ["REVISIT", "E_CONSULT", "FOLLOWUP", "FOLLOW_UP"]
+            or (appt and appt.appointment_type in ["REVISIT", "E_CONSULT", "FOLLOWUP", "FOLLOW_UP"])
+            or bool(e.notes and "parent:" in e.notes)
+            or bool(appt and appt.reason and ("follow-up" in appt.reason.lower() or "follow up" in appt.reason.lower()))
+            or bool(e.notes and ("follow-up" in e.notes.lower() or "follow up" in e.notes.lower()))
+        )
+
         out.append({
             "encounter_id": e.encounter_id,
             "status": e.status,
             "visit_type": e.visit_type,
             "arrival": e.arrival_ts.isoformat(),
-            "is_reconsult": e.visit_type in ["REVISIT", "E_CONSULT"],
+            "is_reconsult": is_reconsult_val,
             "patient": {
                 "patient_id": p.patient_id,
                 "name": p.full_name,

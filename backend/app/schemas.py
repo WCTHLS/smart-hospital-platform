@@ -204,6 +204,10 @@ class AppointmentSlotsRequest(BaseModel):
     patient_id: str | None = None
     appointment_date: date
     reason: str
+    doctor_id: str | None = None
+    specialty: str | None = None
+    appointment_type: str | None = None
+    is_followup: bool | None = None
 
 
 class BookAppointmentRequest(BaseModel):

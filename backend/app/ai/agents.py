@@ -618,9 +618,8 @@ def refine_notes_agent(notes_text: str, chief_complaint: str) -> str:
     )
     try:
         refined = gateway.generate(prompt, temperature=0.2)
-        refined_clean = refined.strip()
-        if refined_clean:
-            return refined_clean
+        if refined and isinstance(refined, str) and refined.strip():
+            return refined.strip()
     except Exception as e:
         print(f"Error in refine_notes_agent: {e}")
     return notes_text

@@ -58,7 +58,7 @@ export interface AppointmentDoctorNote {
 
 interface DoctorNotesSectionProps {
   notesByAppointment?: AppointmentDoctorNote[];
-  onBookFollowUp?: (doctorName: string, specialty?: string) => void;
+  onBookFollowUp?: (doctorName: string, specialty?: string, doctorId?: string, encounterId?: string) => void;
 }
 
 export default function DoctorNotesSection({
@@ -74,128 +74,100 @@ export default function DoctorNotesSection({
     return (
       (n.doctor_name || "").toLowerCase().includes(q) ||
       (n.department || "").toLowerCase().includes(q) ||
-      (n.reason || "").toLowerCase().includes(q) ||
       (n.assessment || "").toLowerCase().includes(q) ||
-      (n.clinical_note_raw || "").toLowerCase().includes(q)
+      (n.reason || "").toLowerCase().includes(q) ||
+      (n.advice || []).some((a) => a.toLowerCase().includes(q))
     );
   });
 
   return (
-    <div className="space-y-4 text-left animate-in fade-in duration-200">
-      {/* Header Banner */}
-      <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
-          <div>
-            <h2 className="text-[19px] font-black text-slate-900 flex items-center gap-2">
-              <FileText className="text-[#0078d4]" size={22} /> Doctor Consultation Notes &amp; Clinical Advice
-            </h2>
-            <p className="text-[12.5px] text-slate-500 mt-0.5">
-              Verified clinical diagnoses, treatment plans, home care instructions, and doctor advice recorded in the hospital database.
-            </p>
-          </div>
-
+    <div className="space-y-4">
+      {/* 1. Header with Search and Stats */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
+        <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11.5px] font-bold transition shadow-2xs cursor-pointer"
-            >
-              <Printer size={13} className="text-slate-500" /> Print Notes
-            </button>
-            <span className="rounded-full bg-blue-50 text-[#0078d4] border border-blue-200/80 px-3 py-1 text-[11.5px] font-extrabold">
-              {filteredNotes.length} Consultation{filteredNotes.length === 1 ? "" : "s"}
+            <div className="grid h-8 w-8 place-items-center rounded-xl bg-blue-100 text-[#0078d4]">
+              <FileText size={16} />
+            </div>
+            <h3 className="font-extrabold text-[15px] text-slate-900 tracking-tight">
+              Clinical Doctor Notes &amp; Consultation Advice
+            </h3>
+            <span className="px-2 py-0.5 rounded-full bg-blue-50 text-[#0078d4] border border-blue-200 text-[10.5px] font-extrabold">
+              {notesByAppointment.length} Visit Notes
             </span>
           </div>
+          <p className="text-[12px] text-slate-500">
+            Official EMR documentation, doctor clinical impressions, active prescriptions, and discharge advice for each consultation.
+          </p>
         </div>
 
-        {/* Live Search Bar */}
-        <div className="relative">
-          <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+        <div className="relative w-full md:w-72">
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by doctor name, department, diagnosis, advice, or health concern..."
-            className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-[12.5px] text-slate-800 placeholder:text-slate-400 outline-none focus:bg-white focus:border-[#0078d4] focus:ring-2 focus:ring-blue-500/15 transition shadow-2xs"
+            placeholder="Search notes, advice, diagnosis..."
+            className="w-full pl-8.5 pr-3 py-1.5 rounded-xl border border-slate-200 text-[12px] text-slate-800 placeholder-slate-400 bg-slate-50/70 focus:bg-white focus:outline-none focus:border-[#0078d4] focus:ring-1 focus:ring-[#0078d4] transition"
           />
         </div>
       </div>
 
-      {/* Appointment Notes List */}
+      {/* 2. Doctor Notes List Grouped per Appointment */}
       <div className="space-y-4">
         {filteredNotes.length === 0 ? (
-          <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center space-y-2">
-            <FileText size={36} className="mx-auto text-slate-300" />
-            <h4 className="font-extrabold text-[14px] text-slate-700">No doctor consultation notes found</h4>
-            <p className="text-[12px] text-slate-400">
-              {notesByAppointment.length === 0
-                ? "No completed clinical consultations are currently on record."
-                : "No notes match your search criteria."}
+          <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center space-y-2">
+            <FileText size={32} className="mx-auto text-slate-300" />
+            <h4 className="font-bold text-[14px] text-slate-700">No Doctor Notes Found</h4>
+            <p className="text-[12px] text-slate-400 max-w-sm mx-auto">
+              No consultation notes match your search. Clinical notes written by your attending doctors will automatically appear here.
             </p>
           </div>
         ) : (
           filteredNotes.map((note, idx) => {
-            const cardKey = note.appointment_id || note.encounter_id || `appt-${idx}`;
-            const isCompleted =
-              (note.status || "").toUpperCase() === "COMPLETED" ||
-              (note.status || "").toUpperCase() === "DISCHARGED" ||
-              (note.status || "").toUpperCase() === "CLOSED";
-
-            const hasSoap = Boolean(note.clinical_note_raw);
-            const isSoapExpanded = expandedSoapId === cardKey;
-
+            const isSoapExpanded = expandedSoapId === (note.appointment_id || String(idx));
             return (
               <div
-                key={cardKey}
-                className="rounded-2xl border border-slate-200/90 bg-white shadow-sm overflow-hidden transition hover:border-slate-300"
+                key={note.appointment_id || idx}
+                className="rounded-2xl border border-slate-200/90 bg-white shadow-2xs overflow-hidden transition hover:border-slate-300"
               >
-                {/* 1. Appointment Card Header */}
-                <div className="p-4 sm:p-5 bg-gradient-to-r from-blue-50/70 via-slate-50 to-white border-b border-slate-200/80 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                  <div className="flex items-start gap-3.5 min-w-0">
-                    <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#0078d4] text-white font-black text-[15px] shadow-sm">
-                      <Stethoscope size={22} />
+                {/* 1. Appointment Header Banner */}
+                <div className="p-4 bg-slate-50/80 border-b border-slate-200/70 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="inline-flex items-center gap-1.5 font-black text-[14px] text-slate-900">
+                        <Calendar size={14} className="text-[#0078d4]" />
+                        {note.date || "Recent Consultation"}
+                      </span>
+                      <span className="rounded-lg bg-blue-50 text-[#0078d4] border border-blue-200/70 px-2.5 py-0.5 text-[10.5px] font-bold">
+                        {note.department}
+                      </span>
+                      <span className="rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 px-2 py-0.2 text-[10px] font-bold">
+                        ● Signed &amp; Completed
+                      </span>
                     </div>
-                    <div className="min-w-0 space-y-0.5">
-                      <div className="flex items-center gap-2.5 flex-wrap">
-                        <span className="font-black text-[15.5px] text-slate-900">
-                          {note.doctor_name}
-                        </span>
-                        <span className="rounded-lg bg-blue-100/70 text-[#0078d4] border border-blue-200 px-2.5 py-0.5 text-[11px] font-bold">
-                          {note.department || "Consultation"}
-                        </span>
-                        <span
-                          className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-bold border ${isCompleted
-                              ? "bg-emerald-100 text-emerald-800 border-emerald-200"
-                              : "bg-teal-100 text-teal-800 border-teal-200"
-                            }`}
-                        >
-                          ● {isCompleted ? "Completed Consultation" : "In Progress"}
-                        </span>
-                      </div>
 
-                      <div className="text-[12px] text-slate-500 flex items-center gap-2 flex-wrap pt-0.5">
-                        <span className="flex items-center gap-1 font-semibold text-slate-700">
-                          <Calendar size={13} className="text-[#0078d4]" /> {note.date || "Recent Visit"}
-                        </span>
-                        {note.reason && (
-                          <>
-                            <span>·</span>
-                            <span>
-                              Reason: <b className="text-slate-800 font-semibold">{note.reason}</b>
-                            </span>
-                          </>
-                        )}
-                      </div>
+                    <div className="text-[12px] text-slate-600 flex items-center gap-2 flex-wrap">
+                      <span className="font-bold text-slate-800">Attending Physician:</span>
+                      <span className="text-[#0078d4] font-extrabold">{note.doctor_name}</span>
+                      {note.reason && (
+                        <>
+                          <span className="text-slate-300">·</span>
+                          <span className="text-slate-500">Reason: {note.reason}</span>
+                        </>
+                      )}
                     </div>
                   </div>
 
-                  {/* Top Right Actions */}
-                  <div className="flex items-center gap-2 shrink-0">
-                    {hasSoap && (
+                  {/* Actions (View SOAP Note + Book Follow-Up) */}
+                  <div className="flex items-center gap-2 self-start md:self-auto flex-wrap">
+                    {note.clinical_note_raw && (
                       <button
                         type="button"
-                        onClick={() => setExpandedSoapId(isSoapExpanded ? null : cardKey)}
-                        className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[11.5px] font-bold flex items-center gap-1 shadow-2xs transition cursor-pointer"
+                        onClick={() =>
+                          setExpandedSoapId(isSoapExpanded ? null : (note.appointment_id || String(idx)))
+                        }
+                        className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[11.5px] font-bold flex items-center gap-1.5 shadow-2xs transition cursor-pointer"
                       >
                         <FileText size={13} className="text-[#0078d4]" />
                         <span>{isSoapExpanded ? "Hide SOAP Note" : "View Full SOAP Note"}</span>
@@ -206,7 +178,7 @@ export default function DoctorNotesSection({
                     {onBookFollowUp && (
                       <button
                         type="button"
-                        onClick={() => onBookFollowUp(note.doctor_name, note.department)}
+                        onClick={() => onBookFollowUp(note.doctor_name, note.specialty || note.department, (note as any).doctor_id, note.encounter_id)}
                         className="px-3 py-1.5 rounded-xl bg-[#0078d4] hover:bg-[#0a6ec2] text-white text-[11.5px] font-bold flex items-center gap-1.5 shadow-2xs transition cursor-pointer"
                       >
                         <CalendarPlus size={13} /> Book Follow-Up
