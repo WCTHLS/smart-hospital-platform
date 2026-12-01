@@ -1,150 +1,182 @@
-# ClinIQ — Smart Hospital Patient Journey Platform
+# ClinIQ — Smart Hospital Platform
 
-> A futuristic, **100% open-source**, ABDM/ABHA-ready, agentic-AI platform that orchestrates the
-> full outpatient (OPD) journey — from **queue-free digital check-in** to **digital discharge** —
-> with a **clinician-in-the-loop** safety model. Built so patients never struggle.
+> An AI-assisted, ABDM/ABHA-ready outpatient (OPD) and inpatient clinical operating system orchestrating the complete hospital journey — from **digital registration & triage** to **Doctor Copilot, CPOE diagnostics, local PyTorch imaging AI, pharmacy dispensing, billing, and discharge**.
 
 <p align="center">
-  <b>Check-in → Identity → Consent → Patient 360 → AI Triage → Doctor Copilot (Ambient SOAP) →
-  Smart Orders → Lab AI → Rx CDS → Pharmacy → Billing → Discharge → Command Center</b>
+  <b>Reception / Patient Check-In → AI Triage → Doctor Copilot (First Consult) → Labs & Imaging / External Uploads → 1-Click E-Consult → Report Review → Pharmacy → Billing & Discharge</b>
 </p>
 
 ---
 
-## Why this is different
+## 1. Quick Start with Docker (Recommended for Team)
 
-- **Agentic AI mesh** — Intake, Triage, Ambient-Docs, Lab-Intelligence, Rx-CDS, Compliance and
-  Command-Center agents, each with an **always-on guardrail layer** and a **human-approval gate**.
-  Agents *draft and advise*; a clinician *approves every* note, order and prescription.
-- **Runs anywhere, needs no GPU to demo** — the AI Model Gateway talks to **self-hosted Ollama**
-  when available and **falls back to a deterministic clinical engine** so every feature works out
-  of the box.
-- **Interoperable by design** — FHIR R4 canonical model, LOINC/SNOMED/ICD-10 coding, ABDM connector
-  stubs (ABHA / Consent / HIP / HIU / PHR).
-- **Consent-first & auditable** — no PHI read without a valid, time-bound, revocable consent
-  artifact; every action written to an immutable audit log (DPDP-aligned).
-- **A UI from the future** — glass/HUD design language, live telemetry, holographic panels,
-  ambient waveform capture, ESI acuity rings.
+### Prerequisites
+- **Git**
+- **Docker Desktop** (or Docker Engine + Docker Compose v2) running on Windows, macOS, or Linux
 
-## Architecture at a glance
-
-A **modular monolith** whose modules map 1:1 to the microservices catalog in the Solution
-Architecture. Each domain owns its data; modules talk via an in-process **event bus** (drop-in
-replaceable with Kafka). This is runnable *today* and extractable to true microservices later.
-
-```
-frontend (React + Vite + Tailwind, HUD design system)
-   │  REST / JSON
-backend (FastAPI)
-   ├─ api/            journey · clinical · billing · command · ai routers
-   ├─ ai/             model gateway (Ollama + fallback) · agents · guardrails · knowledge (RAG)
-   ├─ core/           config · database · event bus · security/audit
-   └─ models/         FHIR-aligned domain model (PostgreSQL / SQLite)
-```
-
-## Tech stack (all open source)
-
-| Layer        | Technology |
-|--------------|-----------|
-| Frontend     | React 18, TypeScript, Vite, TailwindCSS, Framer Motion, TanStack Query, Recharts, lucide-react |
-| Backend      | Python 3.11+, FastAPI, SQLAlchemy 2.0, Pydantic v2, Uvicorn |
-| AI & Deep Learning | PyTorch, TorchXRayVision (DenseNet-121), MONAI 3D, Pydicom, Ollama / Gemini / Grok Gateway |
-| Data         | PostgreSQL (prod) / SQLite (zero-setup dev), Redis (cache/queue), event bus (→ Kafka) |
-| Interop      | FHIR R4, LOINC / SNOMED CT / ICD-10, ABDM connector stubs |
-| Platform     | Docker Compose, GitOps-ready |
-
-## Quick start (zero-setup dev — no Docker, no GPU)
-
+### Step 1: Pull the Latest Code
 ```bash
-# 1) Backend Setup
-cd backend
-python -m venv .venv
-# On Windows PowerShell:
-.venv\Scripts\Activate.ps1
-# On Linux/Mac:
-source .venv/bin/activate
-
-# Install all dependencies (including PyTorch vision, MONAI, and DICOM parsers)
-pip install -r requirements.txt
-
-python -m uvicorn app.main:app --reload # http://localhost:8000 (docs at /docs)
-
-# 2) Frontend Setup (new terminal)
-cd frontend
-npm install
-npm run dev                   # http://localhost:5173
+git clone https://github.com/WCTHLS/smart-hospital-platform.git
+cd smart-hospital-platform
+git checkout feature/cliniq-ui-upgrade
+git pull origin feature/cliniq-ui-upgrade
 ```
 
-Open **http://localhost:5173** and walk the full patient journey.
+### Step 2: Optional `.env` Configuration (AI & Payments)
+Docker Compose works **out of the box** with deterministic clinical fallbacks even without any API keys.
 
-### 🧬 Local PyTorch Diagnostic AI & DICOM Vision Pipeline
+If you want cloud LLM features (**Azure OpenAI `gpt-4.1-mini`** for Copilot chat, Ambient SOAP notes, and smart lab/Rx suggestions), create a `.env` file in the repository root:
 
-The platform includes a local deep-learning computer vision & pathology engine for instant, privacy-first diagnostic evaluation:
+```env
+AI_ENABLED=true
+OPENAI_API_KEY=<your-azure-openai-or-openai-key>
+AZURE_OPENAI_ENDPOINT=https://cliniqapi.openai.azure.com/openai/v1
+AZURE_OPENAI_MODEL=gpt-4.1-mini
 
-- **Radiology (X-Ray)**: Evaluated by PyTorch **TorchXRayVision** (DenseNet-121 trained on NIH ChestX-ray14 & CheXpert) for pneumothorax, opacity, effusion, and fractures.
-- **CT / MRI Scans & DICOM Files**: Native DICOM medical image parsing (`pydicom`) fed into **MONAI 3D Volumetric Tensor Engine** for nodule, hemorrhage, and soft tissue analysis.
-- **Pathology & Blood Reports**: Evaluated by **Biological Reference Range Engine** for numeric threshold validation (CBC, CRP, HbA1c, Glucose, LFT, RFT).
-- **Doctor-Only AI Privacy**: Local PyTorch AI outputs are saved in a dedicated `ai_analysis_summary` database field visible **exclusively in the Doctor Workspace** and stripped from patient-facing views.
+# Optional Razorpay test checkout (false = instant direct mock payment completion)
+RAZORPAY_ENABLED=false
+```
 
-### Razorpay test cards
-
-Use these cards only with Razorpay **Test Mode** keys. No real money is charged. For every card,
-enter any random CVV and any future expiry date.
-
-| Network | Card number | CVV and expiry date |
-|---------|-------------|---------------------|
-| Visa | `4100 2800 0000 1007` | Random CVV and any future date |
-| Mastercard | `5500 6700 0000 1002` | Random CVV and any future date |
-| RuPay | `6527 6589 0000 1005` | Random CVV and any future date |
-| Diners | `3608 280009 1007` | Random CVV and any future date |
-| Amex | `3402 560004 01007` | Random CVV and any future date |
-
-### Optional — real self-hosted LLM
-
+### Step 3: Build & Start All Services
 ```bash
-# Install Ollama from https://ollama.com then:
-ollama pull llama3.2
-# backend picks it up automatically via OLLAMA_BASE_URL / OLLAMA_MODEL
+docker compose up -d --build
 ```
 
-### Full stack with Docker (Postgres + Redis + Ollama + app)
+What this starts automatically:
+- **`db`** — PostgreSQL 16 (exposed on host port `55432`)
+- **`redis`** — Redis 7 cache & event broker (`6379`)
+- **`backend`** — FastAPI API + PyTorch / Whisper ML pipeline (`8000`); automatically runs `python -m app.seed` on boot to create doctors, nurses, and pharmacy inventory
+- **`frontend`** — React/Vite production bundle served via Nginx (`5173`), proxying `/api/`, `/ws/`, and `/uploads/` directly to `backend`
+- **`pgadmin`** — PostgreSQL web UI (`5050`)
+- **`ollama`** — Optional local LLM container (`11434`)
 
+*(Note: The first backend build downloads Python ML dependencies such as `torch`, `torchvision`, `torchxrayvision`, `monai`, `faster-whisper`, and `speechbrain`, which can take a few minutes.)*
+
+### Step 4: (Optional) Seed Demo Patients
+To populate sample patients with visits, vitals, and lab histories for quick testing:
 ```bash
-docker compose up --build
-# frontend :5173 · backend :8000 · postgres :5432 · redis :6379 · ollama :11434
+docker compose exec backend python seed_demo_patients.py
 ```
 
-## The seven AI agents
-
-| Agent | Function | Human gate |
-|-------|----------|-----------|
-| Intake | Conversational symptom capture, red-flag detection | Nurse/doctor reviews |
-| Triage | ESI acuity, specialty & doctor match, queueing | Nurse can override |
-| Ambient Docs | Transcribe encounter → draft SOAP + ICD-10 | Doctor approves before commit |
-| Lab Intelligence | Local PyTorch DICOM/X-ray vision & pathology report analyzer | Doctor verifies |
-| Rx CDS | Anonymized generic formulation guidance & stock reservation | Doctor approves & e-signs |
-| Compliance | Documentation completeness & gap detection | Officer resolves/waives |
-| Command-Center | Live ops analytics & anomaly alerts | Ops acts on recommendations |
-| Compliance | Documentation completeness & gap detection | Officer resolves/waives |
-| Command-Center | Live ops analytics & anomaly alerts | Ops acts on recommendations |
-
-## Safety & compliance
-
-- **No autonomous clinical action.** AI draft *and* approved version are both retained for audit.
-- **Consent enforced** at the API boundary before any PHI read.
-- **DPDP Act 2023** aligned: purpose limitation, data-principal rights, immutable audit trail.
-- **Data residency**: self-hosted, India-region friendly.
-
-## Repository layout
-
-```
-smart-hospital-platform/
-├── backend/        FastAPI service (domain modules, AI mesh, FHIR model)
-├── frontend/       React HUD experience (check-in, triage, copilot, pharmacy, command center)
-├── docker-compose.yml
-└── docs/           Solution Architecture (companion)
+To check service logs or verify everything is healthy:
+```bash
+docker compose ps
+docker compose logs -f backend
 ```
 
 ---
 
-_ClinIQ · v0.1 · open-source · built for a queue-free, AI-assisted, human-approved hospital._
+## 2. Service URLs
+
+| Service | URL | Notes |
+|---------|-----|-------|
+| **ClinIQ Web App (Frontend)** | http://localhost:5173 | Main entry point for all staff & patient portals |
+| **Backend API & Swagger Docs** | http://localhost:8000/docs | Interactive FastAPI OpenAPI documentation |
+| **pgAdmin (Database UI)** | http://localhost:5050 | Email: `admin@aarogya.org` · Password: `admin` |
+| **PostgreSQL Direct** | `localhost:55432` | DB / User / Password: `aarogya` |
+
+---
+
+## 3. How to Log In & Use the Application
+
+### Staff Login — http://localhost:5173/login
+Select the role tab at the top (or open **More Staff Roles**), type the staff member name (e.g., `Dr. Ananya Mehta`), and enter PIN **`1234`** (or demo password **`cliniq`**):
+
+| Role | Workspace Route | Sample Pre-Seeded Accounts | Password / PIN |
+|------|----------------|----------------------------|----------------|
+| **Doctor** | `/copilot` | `Dr. Ananya Mehta` (General Medicine), `Dr. Neha Nair` (Orthopaedics), `Dr. Vikram Rao` (Cardiology) | `1234` or `cliniq` |
+| **Nurse (Triage Desk)** | `/triage` | `Priya Sharma`, `Amit Patel` | `1234` or `cliniq` |
+| **Reception Desk** | `/reception` | `Reception Desk` | `1234` or `cliniq` |
+| **Lab Technician** | `/lab` | `Lab Technician` | `1234` or `cliniq` |
+| **Radiology** | `/radiology` | Any Radiology/Staff user | `1234` or `cliniq` |
+| **Pharmacy** | `/pharmacy` | `Pharmacy Desk` | `1234` or `cliniq` |
+| **Inventory** | `/inventory` | `Inventory Manager` | `1234` or `cliniq` |
+| **Care Team** | `/care-team` | Any Staff user (Nurses have read-only access) | `1234` or `cliniq` |
+| **Admin / Command Center** | `/admin`, `/command` | `Administrator` | `1234` or `cliniq` |
+
+### Patient Portal Login — http://localhost:5173/patient/login
+- Register a new patient via **Reception (`/reception`)** or **Patient Check-In (`/patient/checkin`)**, or log in using a patient's mobile number with demo password **`cliniq`**, **`1234`**, or **`demo`**.
+
+---
+
+## 4. End-to-End Clinical Workflow
+
+1. **Booking / Check-In (`/reception` or `/patient`)**: Book an appointment or register a walk-in patient and check them in.
+2. **Nurse Triage (`/triage`)**: Click **`Start Triage`** in the Triage Queue to jump directly to vitals, chief complaint, pain score, and ESI acuity assignment, then submit to route to the attending doctor.
+   - *RBAC*: Nurses can edit triage inputs at `/triage` and have read-only access in Patients (`/copilot` directory), Care Team (`/care-team`), and other departments.
+3. **Doctor First Consult (`/copilot`)**: Select the patient from **First Consult**, capture clinical notes / Ambient SOAP dictation, and order **Labs** (Pathology/Cardiology) or **Imaging** (X-Ray/CT/MRI) from the separated CPOE tabs or AI suggestions.
+4. **Diagnostics / External Upload (`/lab`, `/radiology`, or `/patient`)**:
+   - Lab/Radiology technicians can confirm, collect samples, and publish results.
+   - Patients can also upload external X-rays/reports directly in **My Lab Reports** (status shows **`Uploaded · Pending Review`** until reviewed).
+5. **1-Click Follow-Up E-Consult (`/patient`)**: Once all diagnostic reports for a visit are ready, clicking **`Online E-Consult (₹0)`** immediately routes a review request directly to the attending doctor's **Report Review** tab without re-picking a slot.
+6. **Doctor Report Review (`/copilot`)**: Inspect uploaded scans in the **`Imaging`** tab (`Open Scan` lightbox + **`Analyze Latest Scan with Local AI`** using TorchXRayVision DenseNet-121 + Grad-CAM++), prescribe medications, and click **Complete & Discharge**.
+   - Once discharged, the patient's Free Follow-Up banner automatically clears and the visit updates to **`Reviewed by Doctor`**.
+7. **Pharmacy & External Purchase (`/pharmacy` & `/patient`)**: Patients can pay & generate a pharmacy pickup token, or choose **`Bought Outside / Discard`** on a prescription to release reserved hospital stock.
+
+---
+
+## 5. Updating After New `git pull` & Troubleshooting
+
+### Pull Latest Changes and Rebuild Docker Containers
+Whenever new code is pushed to `feature/cliniq-ui-upgrade`:
+```bash
+git pull origin feature/cliniq-ui-upgrade
+docker compose up -d --build
+```
+
+### Common Fixes
+- **Browser shows old UI after rebuild**: Hard-refresh the page with **`Ctrl + Shift + R`** (`Cmd + Shift + R` on macOS).
+- **Reset database completely to fresh seeded state**:
+  ```bash
+  docker compose down -v
+  docker compose up -d --build
+  ```
+- **Re-seed staff/inventory manually without wiping DB**:
+  ```bash
+  docker compose exec backend python -m app.seed
+  ```
+
+---
+
+## 6. AI & ML Stack Overview
+
+| Capability | Engine |
+|-----------|--------|
+| **Clinical Copilot, Ambient SOAP & Suggestions** | Azure OpenAI (`gpt-4.1-mini`, configurable via `.env`), Ollama (`llama3.2`), or deterministic clinical fallback |
+| **X-Ray & Scan Pathology Detection** | Local PyTorch **TorchXRayVision (`DenseNet-121`)** + **Grad-CAM++** heatmaps |
+| **CT / MRI & DICOM Analysis** | **MONAI** + `pydicom` |
+| **Live Consultation Speech-to-Text** | Local offline **`faster-whisper`** |
+| **Speaker Turn Diarization** | Local **SpeechBrain `ECAPA-TDNN`** speaker embeddings |
+
+---
+
+## 7. Local Development (Without Docker)
+
+```bash
+# 1) Backend (FastAPI + SQLite by default)
+cd backend
+python -m venv .venv
+# Windows: .venv\Scripts\Activate.ps1   |   macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+python -m app.seed
+python -m uvicorn app.main:app --reload   # http://localhost:8000
+
+# 2) Frontend (new terminal)
+cd frontend
+npm install
+npm run dev                               # http://localhost:5173
+```
+
+---
+
+## Repository Layout
+
+```text
+smart-hospital-platform/
+├── backend/            # FastAPI backend, SQLAlchemy models, AI gateway & ML pipelines
+├── frontend/           # React 18 + Vite + Tailwind CSS HUD application & Nginx config
+├── docker-compose.yml  # Full stack orchestration (Postgres, Redis, Backend, Frontend, Ollama, pgAdmin)
+├── .env.example        # Sample environment configuration
+├── TEAM_GUIDE.md       # Patient Portal integration & DB seeding notes
+└── docs/               # Companion architecture documentation
+```
