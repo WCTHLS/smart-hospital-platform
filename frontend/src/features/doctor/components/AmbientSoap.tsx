@@ -76,7 +76,7 @@ export default function AmbientSoap({ encounterId, doctorName }: AmbientSoapProp
   const [translating, setTranslating] = useState(false);
   const [translateError, setTranslateError] = useState(false);
 
-  const [useLocalWhisper, setUseLocalWhisper] = useState(false);
+  const [useLocalWhisper, setUseLocalWhisper] = useState(true);
 
   const streamRef = useRef<MediaStream | null>(null);
   const listeningRef = useRef(false);
@@ -422,7 +422,7 @@ export default function AmbientSoap({ encounterId, doctorName }: AmbientSoapProp
                 )}
               </div>
             )}
-            <div className="holo whitespace-pre-wrap text-[13px] text-slate-200">
+            <div className="holo whitespace-pre-wrap text-[13px] text-slate-800">
               <div><b>S:</b> {draft.result.soap.S}</div>
               <div><b>O:</b> {draft.result.soap.O}</div>
               <div><b>A:</b> {draft.result.soap.A}</div>

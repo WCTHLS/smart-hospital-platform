@@ -92,13 +92,13 @@ export function DigitalTwinSvgMap() {
 
       {/* Selected location badge */}
       {selectedBed && (
-        <div className="flex items-center justify-between p-3 rounded-xl bg-slate-900 text-white text-[11.5px] border border-slate-800">
+        <div className="flex items-center justify-between p-3 rounded-xl bg-slate-900 text-white-force text-[11.5px] border border-slate-800">
           <div className="flex items-center gap-2">
-            <span className="grid h-6 w-6 place-items-center rounded-lg bg-[#0078d4] text-white">
+            <span className="grid h-6 w-6 place-items-center rounded-lg bg-[#0078d4] text-white-force">
               <MapPin size={13} />
             </span>
             <div>
-              <span className="font-extrabold text-white">Telemetry Unit {selectedBed}</span>
+              <span className="font-extrabold text-white-force">Telemetry Unit {selectedBed}</span>
               <span className="text-slate-400 block text-[10px]">Connected to IoT patient vitals monitoring grid</span>
             </div>
           </div>
@@ -486,7 +486,7 @@ export function SystemMessagesView() {
               <div
                 className={`p-3 rounded-2xl max-w-lg text-[12px] leading-relaxed shadow-2xs ${
                   m.isMe
-                    ? "bg-[#0078d4] text-white rounded-br-none"
+                    ? "bg-[#0078d4] text-white-force rounded-br-none"
                     : "bg-slate-50 text-slate-800 border border-slate-200/80 rounded-bl-none"
                 }`}
               >
@@ -507,7 +507,7 @@ export function SystemMessagesView() {
           />
           <button
             type="submit"
-            className="px-4 py-2.5 rounded-xl bg-[#0078d4] hover:bg-[#0a6ec2] text-white font-bold text-[12px] shadow-sm flex items-center gap-1.5 transition"
+            className="px-4 py-2.5 rounded-xl bg-[#0078d4] hover:bg-[#0a6ec2] text-white-force font-bold text-[12px] shadow-sm flex items-center gap-1.5 transition"
           >
             <Send size={14} /> Send
           </button>

@@ -26,7 +26,7 @@ export function DigitalTwinMap() {
       {[
         { id: "ICU-01", x: 80, y: 100, color: "#10b981", label: "Available" },
         { id: "ICU-02", x: 130, y: 75, color: "#10b981", label: "Available" },
-        { id: "ICU-07", x: 220, y: 75, color: "#ef4444", label: "Ahmed Khan" },
+        { id: "ICU-07", x: 220, y: 75, color: "#ef4444", label: "Occupied" },
         { id: "ICU-08", x: 270, y: 100, color: "#10b981", label: "Available" },
       ].map((b) => (
         <g key={b.id}>

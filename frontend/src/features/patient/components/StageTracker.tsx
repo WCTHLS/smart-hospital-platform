@@ -73,7 +73,7 @@ export default function StageTracker({ stage, token, skipTriage = false }: Stage
           })}
         </div>
         <div className="mt-3 rounded-xl border border-sky-500/25 bg-sky-500/[0.07] px-3 py-2.5 text-center">
-          <div className="text-xs font-extrabold text-white">
+          <div className="text-xs font-extrabold text-slate-900">
             {stages[activeStage].label}
             <span className="ml-2 text-[9px] uppercase tracking-wider text-[var(--cyan)]">Current</span>
           </div>

@@ -512,7 +512,7 @@ export default function PatientLogin() {
                     <button
                       type="button"
                       onClick={handleAddNewFamilyMember}
-                      className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#0078d4] text-white text-xs font-bold shadow-md hover:bg-[#106ebe] transition active:scale-98"
+                      className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#0078d4] text-white-force text-xs font-bold shadow-md hover:bg-[#106ebe] transition active:scale-98"
                     >
                       <Plus size={15} />
                       <span>Add New Family Member to this Phone</span>

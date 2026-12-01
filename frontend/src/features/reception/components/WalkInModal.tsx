@@ -314,8 +314,16 @@ export default function WalkInModal({ onClose, onSuccess }: WalkInModalProps) {
         await api.pay(invRes.invoice_id, paymentMethod);
       }
 
+      const tokenNum =
+        (typeof checkinRes.token === "string"
+          ? checkinRes.token
+          : checkinRes.token?.number) ||
+        checkinRes.token_number ||
+        checkinRes.token_data?.number ||
+        checkinRes.doctor_token ||
+        "Pending";
       onSuccess(
-        checkinRes.token?.number || "A-000",
+        tokenNum,
         `${firstName} ${lastName}`.trim()
       );
     } catch (err: any) {
@@ -330,25 +338,25 @@ export default function WalkInModal({ onClose, onSuccess }: WalkInModalProps) {
       <div className="card w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh] shadow-2xl relative" style={{ border: "1px solid var(--glass-border)", background: "var(--panel)" }}>
         
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-white/5">
+        <div className="flex items-center justify-between px-6 py-4 bg-white text-slate-900 border-b border-slate-200">
           <div className="flex items-center gap-2">
-            <User size={18} className="text-[var(--cyan)]" />
-            <h3 className="text-md font-extrabold grad-text">Walk-In Patient Registration</h3>
+            <User size={18} className="text-[#0078d4]" />
+            <h3 className="text-md font-extrabold text-slate-900">Walk-In Patient Registration</h3>
           </div>
-          <button onClick={onClose} className="p-1 rounded-lg hover:bg-white/5 transition text-[var(--muted)] hover:text-white">
+          <button onClick={onClose} className="p-1 rounded-lg hover:bg-slate-100 transition text-slate-500 hover:text-slate-900">
             <X size={18} />
           </button>
         </div>
 
         {/* Steps Breadcrumb */}
-        <div className="flex border-b border-white/5 text-[12px] font-bold">
-          <div className={`flex-1 py-3 text-center transition ${step === 1 ? "bg-white/5 text-white border-b-2 border-[var(--cyan)]" : "text-[var(--muted)]"}`}>
+        <div className="flex bg-slate-50 text-slate-900 border-b border-slate-200 text-[12px] font-bold">
+          <div className={`flex-1 py-3 text-center transition ${step === 1 ? "bg-white text-[#0078d4] border-b-2 border-[#0078d4]" : "text-slate-500"}`}>
             1. Patient Info
           </div>
-          <div className={`flex-1 py-3 text-center transition ${step === 2 ? "bg-white/5 text-white border-b-2 border-[var(--cyan)]" : "text-[var(--muted)]"}`}>
+          <div className={`flex-1 py-3 text-center transition ${step === 2 ? "bg-white text-[#0078d4] border-b-2 border-[#0078d4]" : "text-slate-500"}`}>
             2. Doctor &amp; Slot
           </div>
-          <div className={`flex-1 py-3 text-center transition ${step === 3 ? "bg-white/5 text-white border-b-2 border-[var(--cyan)]" : "text-[var(--muted)]"}`}>
+          <div className={`flex-1 py-3 text-center transition ${step === 3 ? "bg-white text-[#0078d4] border-b-2 border-[#0078d4]" : "text-slate-500"}`}>
             3. Cash Payment
           </div>
         </div>
@@ -356,7 +364,7 @@ export default function WalkInModal({ onClose, onSuccess }: WalkInModalProps) {
         {/* Content */}
         <div className="flex-1 overflow-y-auto p-6 space-y-4">
           {error && (
-            <div className="p-3 bg-red-950/40 border border-red-500/20 text-red-300 rounded-xl text-xs font-semibold">
+            <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs font-semibold">
               ⚠️ {error}
             </div>
           )}
@@ -607,8 +615,8 @@ export default function WalkInModal({ onClose, onSuccess }: WalkInModalProps) {
                             onClick={() => setSelectedSlot(s)}
                             className={`p-2 rounded-lg text-center text-xs font-bold transition border ${
                               isSelected
-                                ? "bg-[var(--cyan)]/25 border-[var(--cyan)] text-white"
-                                : "bg-white/[0.02] border-white/5 hover:bg-white/5 text-[var(--ink)]"
+                                ? "bg-[#0078d4] border-[#0078d4] text-white-force"
+                                : "bg-white border-slate-200 hover:bg-slate-50 text-slate-800"
                             }`}
                           >
                             {startLocal}
@@ -624,24 +632,24 @@ export default function WalkInModal({ onClose, onSuccess }: WalkInModalProps) {
 
           {step === 3 && (
             <div className="space-y-4 animate-in fade-in duration-150">
-              <div className="p-4 bg-white/[0.02] border border-white/5 rounded-2xl space-y-3">
-                <div className="flex justify-between items-center text-sm font-bold border-b border-white/5 pb-2">
+              <div className="p-4 bg-slate-50 border border-slate-200 text-slate-800 rounded-2xl space-y-3">
+                <div className="flex justify-between items-center text-sm font-bold text-slate-900 border-b border-slate-200 pb-2">
                   <span>Billing Item</span>
                   <span>Amount</span>
                 </div>
-                <div className="flex justify-between items-center text-xs text-[var(--ink)]">
+                <div className="flex justify-between items-center text-xs text-slate-700">
                   <span>
                     OPD Consultation Fee ({selectedDoctor?.name || "General Doctor"})
                   </span>
-                  <span>₹{selectedDoctor?.opd_fee ?? 500}</span>
+                  <span className="font-semibold">₹{selectedDoctor?.opd_fee ?? 500}</span>
                 </div>
-                <div className="flex justify-between items-center text-xs text-[var(--ink)]">
+                <div className="flex justify-between items-center text-xs text-slate-700">
                   <span>Hospital Registration Charge</span>
-                  <span className="text-emerald-400 font-bold">FREE</span>
+                  <span className="text-emerald-600 font-bold">FREE</span>
                 </div>
-                <div className="flex justify-between items-center font-extrabold text-md border-t border-white/5 pt-2 text-white">
+                <div className="flex justify-between items-center font-extrabold text-md border-t border-slate-200 pt-2 text-slate-900">
                   <span>Total Amount Due</span>
-                  <span className="text-[var(--cyan)]">₹{selectedDoctor?.opd_fee ?? 500}</span>
+                  <span className="text-[#0078d4]">₹{selectedDoctor?.opd_fee ?? 500}</span>
                 </div>
               </div>
 
@@ -658,8 +666,8 @@ export default function WalkInModal({ onClose, onSuccess }: WalkInModalProps) {
                       onClick={() => setPaymentMethod(m.id as any)}
                       className={`p-3.5 rounded-xl border text-center text-xs font-bold transition ${
                         paymentMethod === m.id
-                          ? "bg-[var(--cyan)]/25 border-[var(--cyan)] text-white"
-                          : "bg-white/[0.01] border-white/5 hover:bg-white/5 text-[var(--muted)]"
+                          ? "bg-[#0078d4] border-[#0078d4] text-white-force"
+                          : "bg-white border-slate-200 hover:bg-slate-50 text-slate-700"
                       }`}
                     >
                       {m.label}
@@ -668,8 +676,8 @@ export default function WalkInModal({ onClose, onSuccess }: WalkInModalProps) {
                 </div>
               </Field>
 
-              <div className="p-3 bg-white/[0.01] border border-white/5 rounded-xl text-[11px] text-[var(--muted)] flex items-start gap-2">
-                <Shield size={14} className="text-[var(--cyan)] shrink-0 mt-0.5" />
+              <div className="p-3 bg-sky-50 border border-sky-200 rounded-xl text-[11px] text-slate-700 flex items-start gap-2">
+                <Shield size={14} className="text-[#0078d4] shrink-0 mt-0.5" />
                 <span>
                   Confirming this transaction will mark the bill as paid in the system, register the appointment, and dispatch a checked-in token to the triage nurse.
                 </span>
@@ -679,7 +687,7 @@ export default function WalkInModal({ onClose, onSuccess }: WalkInModalProps) {
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 border-t border-white/5 flex items-center justify-between bg-black/10">
+        <div className="px-6 py-4 border-t border-slate-200 flex items-center justify-between bg-slate-50">
           <div>
             {step > 1 && (
               <button

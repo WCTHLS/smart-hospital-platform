@@ -293,9 +293,98 @@ def _appointment_local_date(value: datetime) -> date:
     return aware.astimezone(ZoneInfo("Asia/Kolkata")).date()
 
 
+_STALE_APPT_STATUSES = ("BOOKED", "SCHEDULED", "CONFIRMED", "CHECKED_IN", "CHECKEDIN", "ARRIVED", "WAITING", "TRIAGED", "TRIAGE")
+_STALE_ENC_STATUSES = ("CHECKED_IN", "CHECKEDIN", "ARRIVED", "WAITING", "TRIAGED", "TRIAGE")
+_FINAL_TOKEN_STATUSES = ("DONE", "COMPLETED", "CANCELLED", "EXPIRED")
+
+
+def _expire_stale_opd_visits(db: Session, patient_id: str | None = None) -> bool:
+    """Auto-expire unserved consultation/triage tokens and mark past-date queued OPD visits as MISSED."""
+    today = _hospital_today()
+    hospital_tz = ZoneInfo("Asia/Kolkata")
+    day_start = datetime.combine(today, time.min, tzinfo=hospital_tz).astimezone(timezone.utc)
+    changed = False
+
+    appt_stmt = (
+        select(models.Appointment)
+        .where(models.Appointment.scheduled_start < day_start)
+        .where(models.Appointment.status.in_(_STALE_APPT_STATUSES))
+    )
+    if patient_id:
+        appt_stmt = appt_stmt.where(models.Appointment.patient_id == patient_id)
+
+    for appt in db.scalars(appt_stmt).all():
+        if _appointment_local_date(appt.scheduled_start) >= today:
+            continue
+        appt.status = "MISSED"
+        changed = True
+        if appt.encounter_id:
+            enc = db.get(models.Encounter, appt.encounter_id)
+            if enc and enc.visit_type != "IPD" and (enc.status or "").upper() in _STALE_ENC_STATUSES:
+                enc.status = "MISSED"
+            if enc:
+                toks = db.scalars(
+                    select(models.Token)
+                    .where(models.Token.encounter_id == enc.encounter_id)
+                    .where(models.Token.status.notin_(_FINAL_TOKEN_STATUSES))
+                ).all()
+                for tok in toks:
+                    if not (tok.token_number or "").startswith(("L-", "PHA-")):
+                        tok.status = "EXPIRED"
+
+    enc_stmt = (
+        select(models.Encounter)
+        .where(models.Encounter.arrival_ts < day_start)
+        .where(models.Encounter.visit_type.notin_(["IPD", "LAB"]))
+        .where(models.Encounter.status.in_(_STALE_ENC_STATUSES))
+    )
+    if patient_id:
+        enc_stmt = enc_stmt.where(models.Encounter.patient_id == patient_id)
+
+    for enc in db.scalars(enc_stmt).all():
+        if _appointment_local_date(enc.arrival_ts) >= today:
+            continue
+        linked_appt = db.get(models.Appointment, enc.appointment_id) if enc.appointment_id else None
+        if linked_appt and _appointment_local_date(linked_appt.scheduled_start) >= today:
+            continue
+        has_lab = db.scalar(
+            select(models.LabOrder.lab_order_id).where(models.LabOrder.encounter_id == enc.encounter_id).limit(1)
+        )
+        if has_lab:
+            continue
+        enc.status = "MISSED"
+        changed = True
+        if linked_appt and (linked_appt.status or "").upper() in _STALE_APPT_STATUSES:
+            linked_appt.status = "MISSED"
+        toks = db.scalars(
+            select(models.Token)
+            .where(models.Token.encounter_id == enc.encounter_id)
+            .where(models.Token.status.notin_(_FINAL_TOKEN_STATUSES))
+        ).all()
+        for tok in toks:
+            if not (tok.token_number or "").startswith(("L-", "PHA-")):
+                tok.status = "EXPIRED"
+
+    tok_stmt = (
+        select(models.Token)
+        .where(models.Token.issued_ts < day_start)
+        .where(models.Token.status.notin_(_FINAL_TOKEN_STATUSES))
+    )
+    if patient_id:
+        tok_stmt = tok_stmt.join(models.Encounter, models.Encounter.encounter_id == models.Token.encounter_id).where(
+            models.Encounter.patient_id == patient_id
+        )
+    for tok in db.scalars(tok_stmt).all():
+        if _appointment_local_date(tok.issued_ts) < today and not (tok.token_number or "").startswith(("L-", "PHA-")):
+            tok.status = "EXPIRED"
+            changed = True
+
+    return changed
+
+
 def _appointment_brief(appointment: models.Appointment, doctor: models.Staff | None, db: Session | None = None) -> dict:
     appt_status = appointment.status
-    if db and appointment.encounter_id:
+    if appt_status not in ("CANCELLED", "MISSED", "EXPIRED") and db and appointment.encounter_id:
         enc = db.get(models.Encounter, appointment.encounter_id)
         if enc and enc.status and enc.appointment_id == appointment.appointment_id:
             appt_status = enc.status
@@ -815,6 +904,8 @@ def verify_identity(body: IdentityVerifyRequest, db: Session = Depends(get_db)) 
 @router.get("/patients/{patient_id}/appointments/today")
 def today_appointments(patient_id: str, db: Session = Depends(get_db)) -> dict:
     _get_patient(db, patient_id)
+    if _expire_stale_opd_visits(db, patient_id):
+        db.commit()
     today = _hospital_today()
     hospital_tz = ZoneInfo("Asia/Kolkata")
     day_start = datetime.combine(today, time.min, tzinfo=hospital_tz).astimezone(timezone.utc)
@@ -826,14 +917,6 @@ def today_appointments(patient_id: str, db: Session = Depends(get_db)) -> dict:
         .where(models.Appointment.scheduled_start < day_end)
         .order_by(models.Appointment.scheduled_start)
     ).all()
-    if not appointments:
-        # Fallback to patient's active or upcoming appointments so they are always visible for check-in
-        appointments = db.scalars(
-            select(models.Appointment)
-            .where(models.Appointment.patient_id == patient_id)
-            .order_by(models.Appointment.scheduled_start.desc())
-            .limit(10)
-        ).all()
     return {
         "appointments": [
             _appointment_brief(appointment, db.get(models.Staff, appointment.doctor_id), db)
@@ -846,21 +929,17 @@ def today_appointments(patient_id: str, db: Session = Depends(get_db)) -> dict:
 def upcoming_appointments(patient_id: str, db: Session = Depends(get_db)) -> dict:
     """Return booked appointments scheduled today or later in hospital time."""
     _get_patient(db, patient_id)
+    if _expire_stale_opd_visits(db, patient_id):
+        db.commit()
     hospital_tz = ZoneInfo("Asia/Kolkata")
     day_start = datetime.combine(_hospital_today(), time.min, tzinfo=hospital_tz).astimezone(timezone.utc)
     appointments = db.scalars(
         select(models.Appointment)
         .where(models.Appointment.patient_id == patient_id)
         .where(models.Appointment.scheduled_start >= day_start)
+        .where(models.Appointment.status.notin_(["CANCELLED", "DISCHARGED", "COMPLETED", "MISSED", "EXPIRED"]))
         .order_by(models.Appointment.scheduled_start)
     ).all()
-    if not appointments:
-        appointments = db.scalars(
-            select(models.Appointment)
-            .where(models.Appointment.patient_id == patient_id)
-            .order_by(models.Appointment.scheduled_start.desc())
-            .limit(10)
-        ).all()
     return {
         "appointments": [
             _appointment_brief(appointment, db.get(models.Staff, appointment.doctor_id), db)
@@ -1007,9 +1086,20 @@ def cancel_appointment(appointment_id: str, db: Session = Depends(get_db)) -> di
     appointment = db.get(models.Appointment, appointment_id)
     if not appointment:
         raise HTTPException(404, "Appointment not found")
-    if appointment.status != "BOOKED":
+    if (appointment.status or "").upper() in ("COMPLETED", "DISCHARGED", "CANCELLED"):
         raise HTTPException(409, f"Appointment cannot be cancelled from {appointment.status} status")
     appointment.status = "CANCELLED"
+    if appointment.encounter_id:
+        enc = db.get(models.Encounter, appointment.encounter_id)
+        if enc and (enc.status or "").upper() not in ("COMPLETED", "DISCHARGED"):
+            enc.status = "CANCELLED"
+        toks = db.scalars(
+            select(models.Token)
+            .where(models.Token.encounter_id == appointment.encounter_id)
+            .where(models.Token.status.notin_(_FINAL_TOKEN_STATUSES))
+        ).all()
+        for tok in toks:
+            tok.status = "CANCELLED"
     audit(db, actor_id=appointment.patient_id, actor_role="PATIENT", action="APPOINTMENT_CANCELLED",
           entity_type="appointment", entity_id=appointment.appointment_id)
     db.commit()
@@ -1041,10 +1131,10 @@ def patient_360(patient_id: str, db: Session = Depends(get_db)) -> dict:
     patient = _get_patient(db, patient_id)
     consent_id = require_active_consent(db, patient_id)  # enforcement point
 
-    # Self-heal: any LAB visit whose orders have all completed (e.g. a race
-    # between concurrent result submissions previously left it stuck) gets
-    # its encounter/token flipped to DISCHARGED/COMPLETED before we read.
+    # Self-heal: any LAB visit whose orders have all completed gets discharged,
+    # and any stale past-day queued OPD/triage visits get marked MISSED/EXPIRED.
     _check_and_discharge_lab_visit(db, patient_id)
+    _expire_stale_opd_visits(db, patient_id)
     db.commit()
 
     encounters = db.scalars(
@@ -1402,8 +1492,20 @@ def patient_360(patient_id: str, db: Session = Depends(get_db)) -> dict:
         if not doc_staff and linked_enc and linked_enc.doctor_id:
             doc_staff = staff_by_id.get(linked_enc.doctor_id)
 
-        doc_name = doc_staff.name if doc_staff else "Dr. Ananya Mehta"
-        if not doc_name.startswith("Dr."):
+        is_pure_lab_appt = (
+            (appt.appointment_type == "LAB")
+            or ((appt.reason or "").strip().lower() == "laboratory tests")
+            or ((appt.department or "").strip().lower() == "laboratory" and doc_staff is None)
+        )
+
+        if doc_staff:
+            doc_name = doc_staff.name
+        elif is_pure_lab_appt:
+            doc_name = None
+        else:
+            doc_name = "Attending Physician"
+
+        if doc_name and not doc_name.startswith("Dr.") and (not doc_staff or doc_staff.role == "DOCTOR"):
             doc_name = f"Dr. {doc_name}"
         doc_spec = doc_staff.specialty if doc_staff else (appt.department or appt.specialty or "General Medicine")
         doc_room = doc_staff.room if doc_staff else "OPD Room 101"
@@ -1441,41 +1543,51 @@ def patient_360(patient_id: str, db: Session = Depends(get_db)) -> dict:
             "last_appointment_reason": appt.reason or "Doctor Consultation",
         }
 
-        # 3. Attending Doctor
-        doc_id = doc_staff.staff_id if doc_staff else f"DOC-{doc_name.replace(' ', '_')}"
-        doc_interaction = {
-            "staff_id": doc_id,
-            "name": doc_name,
-            "role": "DOCTOR",
-            "role_title": f"Attending {doc_spec} Physician",
-            "department": doc_staff.department if doc_staff else doc_spec,
-            "specialty": doc_spec,
-            "action_performed": "Clinical Consultation, Physical Examination, Lab Ordering & Treatment Plan",
-            "room": doc_room,
-            "floor": doc_floor,
-            "badge": "Attending Physician",
-            "interaction_stage": "3. Clinical Consultation",
-            "status": "Completed" if (appt.status in ["COMPLETED", "DISCHARGED"] or (linked_enc and linked_enc.status in ["COMPLETED", "DISCHARGED"])) else "In Consultation",
-            "contact_email": f"{doc_name.lower().replace(' ', '.').replace('dr.', '')}@hospital.com",
-            "contact_ext": "2045",
-        }
-        staff_list_for_appt.append(doc_interaction)
-        care_team_unique_map[doc_id] = {
-            "staff_id": doc_id,
-            "name": doc_name,
-            "role": "DOCTOR",
-            "role_title": f"Attending {doc_spec} Physician",
-            "department": doc_staff.department if doc_staff else doc_spec,
-            "specialty": doc_spec,
-            "room": doc_room,
-            "floor": doc_floor,
-            "badge": "Attending Physician",
-            "last_date": appt_date_str,
-            "interaction_count": care_team_unique_map.get(doc_id, {}).get("interaction_count", 0) + 1,
-            "last_appointment_reason": appt.reason or "Doctor Consultation",
-            "contact_email": f"{doc_name.lower().replace(' ', '.').replace('dr.', '')}@hospital.com",
-            "contact_ext": "2045",
-        }
+        # 3. Attending Doctor (deduped by real staff_id or normalized name; skipped on unstaffed pure lab visits)
+        if doc_name:
+            norm_doc_key = doc_name.lower().replace("dr.", "").strip()
+            existing_doc_key = next(
+                (
+                    k for k, v in care_team_unique_map.items()
+                    if v.get("role") == "DOCTOR" and (v.get("name") or "").lower().replace("dr.", "").strip() == norm_doc_key
+                ),
+                None,
+            )
+            doc_id = (doc_staff.staff_id if doc_staff else None) or existing_doc_key or f"DOC-{doc_name.replace(' ', '_')}"
+            email_slug = norm_doc_key.replace(" ", ".").strip(".")
+            doc_interaction = {
+                "staff_id": doc_id,
+                "name": doc_name,
+                "role": "DOCTOR",
+                "role_title": f"Attending {doc_spec} Physician",
+                "department": doc_staff.department if doc_staff else doc_spec,
+                "specialty": doc_spec,
+                "action_performed": "Clinical Consultation, Physical Examination, Lab Ordering & Treatment Plan",
+                "room": doc_room,
+                "floor": doc_floor,
+                "badge": "Attending Physician",
+                "interaction_stage": "3. Clinical Consultation",
+                "status": "Completed" if (appt.status in ["COMPLETED", "DISCHARGED"] or (linked_enc and linked_enc.status in ["COMPLETED", "DISCHARGED"])) else "In Consultation",
+                "contact_email": f"{email_slug}@hospital.com",
+                "contact_ext": "2045",
+            }
+            staff_list_for_appt.append(doc_interaction)
+            care_team_unique_map[doc_id] = {
+                "staff_id": doc_id,
+                "name": doc_name,
+                "role": "DOCTOR",
+                "role_title": f"Attending {doc_spec} Physician",
+                "department": doc_staff.department if doc_staff else doc_spec,
+                "specialty": doc_spec,
+                "room": doc_room,
+                "floor": doc_floor,
+                "badge": "Attending Physician",
+                "last_date": appt_date_str,
+                "interaction_count": care_team_unique_map.get(doc_id, {}).get("interaction_count", 0) + 1,
+                "last_appointment_reason": appt.reason or "Doctor Consultation",
+                "contact_email": f"{email_slug}@hospital.com",
+                "contact_ext": "2045",
+            }
 
         # 4. Laboratory Technologist
         lab_interaction = {
@@ -1512,7 +1624,7 @@ def patient_360(patient_id: str, db: Session = Depends(get_db)) -> dict:
             "encounter_id": linked_enc.encounter_id if linked_enc else None,
             "date": appt_date_str,
             "department": appt.department or doc_spec,
-            "doctor_name": doc_name,
+            "doctor_name": doc_name or "Laboratory Desk",
             "reason": appt.reason or "Clinical Consultation & Health Review",
             "status": appt.status,
             "staff_count": len(staff_list_for_appt),
@@ -1524,14 +1636,22 @@ def patient_360(patient_id: str, db: Session = Depends(get_db)) -> dict:
         if enc.encounter_id not in processed_enc_ids:
             enc_date_str = enc.arrival_ts.strftime("%d %b %Y, %I:%M %p") if enc.arrival_ts else "Recent"
             doc_staff = staff_by_id.get(enc.doctor_id) if enc.doctor_id else None
-            doc_name = doc_staff.name if doc_staff else "Dr. Ananya Mehta"
-            if not doc_name.startswith("Dr."):
+            doc_name = doc_staff.name if doc_staff else "Attending Physician"
+            if doc_staff and not doc_name.startswith("Dr.") and doc_staff.role == "DOCTOR":
                 doc_name = f"Dr. {doc_name}"
             doc_spec = doc_staff.specialty if doc_staff else (enc.department or "General Medicine")
             doc_room = doc_staff.room if doc_staff else "OPD Room 101"
             doc_floor = doc_staff.floor if doc_staff else "1st Floor"
 
-            doc_id = doc_staff.staff_id if doc_staff else f"DOC-{doc_name.replace(' ', '_')}"
+            norm_doc_key = doc_name.lower().replace("dr.", "").strip()
+            existing_doc_key = next(
+                (
+                    k for k, v in care_team_unique_map.items()
+                    if v.get("role") == "DOCTOR" and (v.get("name") or "").lower().replace("dr.", "").strip() == norm_doc_key
+                ),
+                None,
+            )
+            doc_id = (doc_staff.staff_id if doc_staff else None) or existing_doc_key or f"DOC-{doc_name.replace(' ', '_')}"
             care_team_unique_map[doc_id] = {
                 "staff_id": doc_id,
                 "name": doc_name,
@@ -1675,9 +1795,26 @@ def patient_360(patient_id: str, db: Session = Depends(get_db)) -> dict:
             "department": o_appt.department if o_appt else (o_enc.department if o_enc else None),
         }
 
+        ai_summary_upper = (order.ai_analysis_summary or "").upper()
+        ai_derived_flag = (
+            "C" if "STATUS: CRITICAL" in ai_summary_upper
+            else ("H" if ("STATUS: HIGH" in ai_summary_upper or "STATUS: ABNORMAL" in ai_summary_upper)
+                  else ("A" if ("STATUS: BORDERLINE" in ai_summary_upper or "STATUS: MODERATE" in ai_summary_upper or "STATUS: MEDIUM" in ai_summary_upper)
+                        else ("N" if order.ai_analysis_summary else None)))
+        )
+
         order_results = []
         for o, r in recent_results:
             if o.lab_order_id == order.lab_order_id and r:
+                eff_flag = (
+                    ai_derived_flag
+                    if (ai_derived_flag and (r.status == "UPLOADED" or not r.abnormal_flag or r.abnormal_flag == "N"))
+                    else (
+                        "PENDING_REVIEW"
+                        if (r.status == "UPLOADED" or (order.attachment_uri and not order.ai_analysis_summary)) and not r.abnormal_flag
+                        else (r.abnormal_flag or "N")
+                    )
+                )
                 order_results.append({
                     "result_id": r.result_id,
                     "analyte": r.analyte,
@@ -1686,11 +1823,17 @@ def patient_360(patient_id: str, db: Session = Depends(get_db)) -> dict:
                     "reference_low": r.reference_low,
                     "reference_high": r.reference_high,
                     "reference_range": f"{r.reference_low} - {r.reference_high} {r.unit or ''}".strip() if (r.reference_low is not None and r.reference_high is not None) else None,
-                    "abnormal_flag": r.abnormal_flag or "N",
-                    "status": r.status,
+                    "abnormal_flag": eff_flag,
+                    "status": "RESULTED" if (r.status == "UPLOADED" and ai_derived_flag) else r.status,
                 })
 
         order_date = (order.sample_collected_ts or order.ordered_ts).strftime("%d %b %Y") if order.ordered_ts else ""
+        order_resulted_dt = (
+            primary_res.resulted_ts if (primary_res and primary_res.resulted_ts)
+            else (order.sample_collected_ts or order.ordered_ts)
+        )
+        order_resulted_ts = order_resulted_dt.isoformat() if order_resulted_dt else None
+        primary_flag = order_results[0]["abnormal_flag"] if order_results else (ai_derived_flag or "N")
 
         # Determine human-friendly finding text based on actual status & bookings
         if order.notes:
@@ -1718,10 +1861,12 @@ def patient_360(patient_id: str, db: Session = Depends(get_db)) -> dict:
             "booking_date": order.booking_date,
             "booking_slot": order.booking_slot,
             "date": order_date,
+            "resulted_ts": order_resulted_ts,
             "value": f"{primary_res.value} {primary_res.unit or ''}".strip() if (primary_res and primary_res.value is not None) else finding_text,
-            "flag": primary_res.abnormal_flag if primary_res else "N",
+            "flag": primary_flag,
             "finding": finding_text,
             "notes": order.notes,
+            "ai_analysis_summary": order.ai_analysis_summary,
             "attachment_name": order.attachment_name,
             "attachment_uri": order.attachment_uri,
             "is_imaging": is_imaging,
@@ -1743,8 +1888,10 @@ def patient_360(patient_id: str, db: Session = Depends(get_db)) -> dict:
                 "modality": order.panel or "Radiology / Imaging",
                 "price": price,
                 "date": order_date,
+                "resulted_ts": order_resulted_ts,
                 "finding": finding_text,
                 "notes": order.notes,
+                "ai_analysis_summary": order.ai_analysis_summary,
                 "status": norm_status,
                 "raw_status": order.status,
                 "booking_date": order.booking_date,
@@ -1867,7 +2014,21 @@ def patient_360(patient_id: str, db: Session = Depends(get_db)) -> dict:
     # Gather all active tokens (Triage, Doctor Consultation, Lab, Pharmacy)
     active_tokens_list = []
     seen_token_numbers = set()
+    hospital_today = _hospital_today()
+    hospital_tz = ZoneInfo("Asia/Kolkata")
     for e in encounters:
+        e_appt = encounter_appointments.get(e.appointment_id) if e.appointment_id else None
+        e_local_date = _appointment_local_date(e_appt.scheduled_start) if (e_appt and e_appt.scheduled_start) else _appointment_local_date(e.arrival_ts)
+        e_doc = staff_by_id.get(e_appt.doctor_id) if (e_appt and e_appt.doctor_id) else (staff_by_id.get(e.doctor_id) if e.doctor_id else None)
+        if not e_doc and (e_appt and e_appt.doctor_id):
+            e_doc = db.get(models.Staff, e_appt.doctor_id)
+        if not e_doc and e.doctor_id:
+            e_doc = db.get(models.Staff, e.doctor_id)
+        e_doc_name = e_doc.name if e_doc else None
+        if e_doc_name and not e_doc_name.startswith("Dr.") and e_doc.role == "DOCTOR":
+            e_doc_name = f"Dr. {e_doc_name}"
+        e_reason = (e_appt.reason if (e_appt and e_appt.reason) else None) or (e.notes if (e.notes and not e.notes.startswith("parent:")) else None)
+
         tokens_for_enc = db.scalars(
             select(models.Token)
             .where(models.Token.encounter_id == e.encounter_id)
@@ -1875,11 +2036,16 @@ def patient_360(patient_id: str, db: Session = Depends(get_db)) -> dict:
         ).all()
         for t in tokens_for_enc:
             t_status = (t.status or "").upper()
-            if t_status not in ["DONE", "COMPLETED", "CANCELLED"] and t.token_number not in seen_token_numbers:
+            if t_status not in ["DONE", "COMPLETED", "CANCELLED", "EXPIRED"] and t.token_number not in seen_token_numbers:
                 is_lab = (t.token_number and t.token_number.startswith("L-")) or (t.department or "").lower() == "laboratory" or e.visit_type == "LAB"
                 is_pharmacy = (t.token_number and t.token_number.startswith("PHA-")) or (t.department or "").lower() == "pharmacy"
                 is_triage = (t.token_number and t.token_number.startswith("T-")) or (t.department or "").lower() == "triage"
                 token_type = "PHARMACY" if is_pharmacy else ("LAB" if is_lab else ("TRIAGE" if is_triage else "CONSULTATION"))
+
+                # Past-day OPD consultation / triage tokens are expired and never shown as live active queue today
+                if (not is_lab and not is_pharmacy) and (e_local_date < hospital_today or (t.issued_ts and _appointment_local_date(t.issued_ts) < hospital_today) or (e.status or "").upper() in ["MISSED", "EXPIRED", "DISCHARGED", "COMPLETED", "CANCELLED"]):
+                    t.status = "EXPIRED"
+                    continue
 
                 # Once triage is done (encounter status is TRIAGED, IN_CONSULT, COMPLETED, etc. or a doctor consultation token exists), triage token is fulfilled
                 if is_triage and (
@@ -1896,6 +2062,10 @@ def patient_360(patient_id: str, db: Session = Depends(get_db)) -> dict:
                     continue
 
                 seen_token_numbers.add(t.token_number)
+                t_dt = t.issued_ts if (t.issued_ts and t.issued_ts.tzinfo) else (t.issued_ts.replace(tzinfo=timezone.utc) if t.issued_ts else e.arrival_ts)
+                t_local_dt = (t_dt if t_dt.tzinfo else t_dt.replace(tzinfo=timezone.utc)).astimezone(hospital_tz)
+                appt_start_dt = (e_appt.scheduled_start if (e_appt and e_appt.scheduled_start.tzinfo) else (e_appt.scheduled_start.replace(tzinfo=timezone.utc) if e_appt else None))
+                appt_local_dt = appt_start_dt.astimezone(hospital_tz) if appt_start_dt else t_local_dt
 
                 active_tokens_list.append({
                     "number": t.token_number,
@@ -1905,7 +2075,13 @@ def patient_360(patient_id: str, db: Session = Depends(get_db)) -> dict:
                     "department": t.department or ("Pharmacy" if is_pharmacy else ("Laboratory & Diagnostics" if is_lab else ("Triage & Intake" if is_triage else "Doctor Consultation"))),
                     "status": t.status or "WAITING",
                     "encounter_id": e.encounter_id,
+                    "appointment_id": e.appointment_id,
                     "encounter_status": e.status,
+                    "doctor_name": e_doc_name,
+                    "reason": e_reason,
+                    "issued_ts": t.issued_ts.isoformat() if t.issued_ts else None,
+                    "visit_date": appt_local_dt.strftime("%d %b %Y"),
+                    "scheduled_time": appt_local_dt.strftime("%I:%M %p").lstrip("0"),
                     "is_lab": is_lab,
                     "is_pharmacy": is_pharmacy,
                     "is_triage": is_triage,
@@ -1982,10 +2158,20 @@ def patient_360(patient_id: str, db: Session = Depends(get_db)) -> dict:
             else "Doctor Consultation & Clinical Assessment")
         )
 
+        dismiss_audit = db.scalar(
+            select(models.AuditLog)
+            .where(models.AuditLog.entity_type == "prescription")
+            .where(models.AuditLog.entity_id == rx.rx_id)
+            .where(models.AuditLog.action == "PRESCRIPTION_DISMISSED")
+            .order_by(models.AuditLog.event_ts.desc())
+        )
+        dismissed_reason = (dismiss_audit.audit_metadata or {}).get("reason") if dismiss_audit else None
+
         prescriptions_list.append({
             "rx_id": rx.rx_id,
             "encounter_id": rx.encounter_id,
             "status": rx.status,
+            "dismissed_reason": dismissed_reason,
             "created_ts": rx.created_ts.isoformat() if rx.created_ts else None,
             "approved_ts": rx.approved_ts.isoformat() if rx.approved_ts else None,
             "doctor": {
@@ -2464,12 +2650,30 @@ def patient_360(patient_id: str, db: Session = Depends(get_db)) -> dict:
         "recent_results": [
             {
                 "lab_order_id": order.lab_order_id,
+                "encounter_id": order.encounter_id,
                 "test": order.test_name,
                 "category": _lab_category(order.test_name),
                 "analyte": result.analyte if result else "Lab Findings",
-                "value": result.value if result else (order.notes or "Result completed"),
+                "value": result.value if result else (None if order.attachment_uri else (order.notes or "Result completed")),
                 "unit": result.unit if result else "",
-                "flag": result.abnormal_flag if result else "N",
+                "flag": (
+                    ("C" if "STATUS: CRITICAL" in (order.ai_analysis_summary or "").upper()
+                     else ("H" if ("STATUS: HIGH" in (order.ai_analysis_summary or "").upper() or "STATUS: ABNORMAL" in (order.ai_analysis_summary or "").upper())
+                           else ("A" if ("STATUS: BORDERLINE" in (order.ai_analysis_summary or "").upper() or "STATUS: MODERATE" in (order.ai_analysis_summary or "").upper()) else "N")))
+                    if order.ai_analysis_summary
+                    else (
+                        result.abnormal_flag
+                        if (result and result.abnormal_flag)
+                        else (
+                            "PENDING_REVIEW"
+                            if ((result and result.status == "UPLOADED") or order.attachment_uri)
+                            else "N"
+                        )
+                    )
+                ),
+                "result_status": "RESULTED" if (result and result.status == "UPLOADED" and order.ai_analysis_summary) else (result.status if result else order.status),
+                "notes": order.notes,
+                "ai_analysis_summary": order.ai_analysis_summary,
                 "date": (result.resulted_ts if result else order.ordered_ts).date().isoformat(),
                 "resulted_ts": (result.resulted_ts if result else (order.sample_collected_ts if order.sample_collected_ts else order.ordered_ts)).isoformat(),
                 "attachment_name": order.attachment_name,
@@ -2484,11 +2688,13 @@ def patient_360(patient_id: str, db: Session = Depends(get_db)) -> dict:
         "encounters": [
             {"encounter_id": e.encounter_id, "date": e.arrival_ts.date().isoformat(),
              "arrival_ts": e.arrival_ts.isoformat(),
+             "end_ts": e.end_ts.isoformat() if e.end_ts else None,
              "department": e.department, "status": e.status,
              "visit_type": e.visit_type,
              "doctor_id": e.doctor_id,
              "doctor_name": staff_by_id[e.doctor_id].name if e.doctor_id and e.doctor_id in staff_by_id else None,
              "appointment_id": e.appointment_id,
+             "notes": e.notes,
              "reason": encounter_appointments[e.appointment_id].reason
              if e.appointment_id in encounter_appointments else None}
             for e in encounters
@@ -3634,6 +3840,8 @@ def list_doctors(db: Session = Depends(get_db)) -> list[dict]:
 @router.get("/triage/encounters")
 def list_pending_triage_encounters(db: Session = Depends(get_db)) -> list[dict]:
     """Hospital-wide checked-in queue for encounters not yet triaged."""
+    if _expire_stale_opd_visits(db):
+        db.commit()
     has_triage = select(models.Triage.triage_id).where(
         models.Triage.encounter_id == models.Encounter.encounter_id
     ).exists()
@@ -3671,14 +3879,20 @@ def list_pending_triage_encounters(db: Session = Depends(get_db)) -> list[dict]:
 
 @router.get("/triage/recent")
 def list_recently_triaged_encounters(db: Session = Depends(get_db)) -> list[dict]:
-    """Hospital-wide encounters that have already been triaged."""
+    """Hospital-wide encounters that have already been triaged today."""
+    if _expire_stale_opd_visits(db):
+        db.commit()
+    today = _hospital_today()
+    hospital_tz = ZoneInfo("Asia/Kolkata")
+    day_start = datetime.combine(today, time.min, tzinfo=hospital_tz).astimezone(timezone.utc)
     has_triage = select(models.Triage.triage_id).where(
         models.Triage.encounter_id == models.Encounter.encounter_id
     ).exists()
 
     encounters = db.scalars(
         select(models.Encounter)
-        .where(models.Encounter.status != "CHECKED_IN")  # TRIAGED, IN_CONSULT, etc.
+        .where(models.Encounter.status.notin_(["CHECKED_IN", "MISSED", "EXPIRED", "CANCELLED"]))
+        .where(models.Encounter.arrival_ts >= day_start)
         .where(has_triage)
         .order_by(models.Encounter.arrival_ts.desc())
         .limit(50)
@@ -3753,6 +3967,8 @@ def list_recently_triaged_encounters(db: Session = Depends(get_db)) -> list[dict
 @router.get("/doctors/{doctor_id}/encounters")
 def list_doctor_encounters(doctor_id: str, db: Session = Depends(get_db)) -> list[dict]:
     """Retrieve all active encounters (queue) for a specific doctor, sorted by clinical priority and scheduled slot time."""
+    if _expire_stale_opd_visits(db):
+        db.commit()
     doctor = db.get(models.Staff, doctor_id)
     if not doctor:
         raise HTTPException(status_code=404, detail="Doctor not found")
@@ -3763,7 +3979,7 @@ def list_doctor_encounters(doctor_id: str, db: Session = Depends(get_db)) -> lis
             (models.Encounter.doctor_id == doctor_id) |
             ((models.Encounter.doctor_id.is_(None)) & (models.Encounter.department == doctor.department))
         )
-        .where(models.Encounter.status.in_(["CHECKED_IN", "TRIAGED", "IN_CONSULT", "EMERGENCY", "COMPLETED", "DISCHARGED"]))
+        .where(models.Encounter.status.in_(["CHECKED_IN", "TRIAGED", "IN_CONSULT", "ON_HOLD", "EMERGENCY", "COMPLETED", "DISCHARGED"]))
     )
     encounters = db.scalars(stmt).all()
     
@@ -3790,19 +4006,44 @@ def list_doctor_encounters(doctor_id: str, db: Session = Depends(get_db)) -> lis
             .order_by(models.Triage.created_ts.desc())
             .limit(1)
         )
+        parent_enc_id = None
+        if e.notes and "parent:" in e.notes:
+            for part in e.notes.split(";"):
+                if part.strip().startswith("parent:"):
+                    parent_enc_id = part.strip().replace("parent:", "", 1).strip()
+                    break
+
+        target_enc_ids = [e.encounter_id]
+        if parent_enc_id and e.visit_type in ["REVISIT", "E_CONSULT"]:
+            target_enc_ids.append(parent_enc_id)
+
         has_results = db.scalar(
             select(models.LabOrder)
-            .where(models.LabOrder.patient_id == e.patient_id)
+            .where(models.LabOrder.encounter_id.in_(target_enc_ids))
             .where(models.LabOrder.status == "RESULTED")
             .limit(1)
         ) is not None
 
+        resolved_reason = (appt.reason if (appt and appt.reason) else None) or (e.notes if (e.notes and not e.notes.startswith("parent:")) else None)
+        if not resolved_reason and parent_enc_id:
+            parent_triage = db.scalar(
+                select(models.Triage).where(models.Triage.encounter_id == parent_enc_id).order_by(models.Triage.created_ts.desc()).limit(1)
+            )
+            parent_enc = db.get(models.Encounter, parent_enc_id)
+            parent_appt = db.get(models.Appointment, parent_enc.appointment_id) if (parent_enc and parent_enc.appointment_id) else None
+            base_complaint = (parent_triage.chief_complaint if parent_triage else None) or (parent_appt.reason if parent_appt else None)
+            if base_complaint:
+                resolved_reason = f"Report Review: {base_complaint}"
         out.append({
             "encounter_id": e.encounter_id,
             "status": e.status,
             "visit_type": e.visit_type,
             "arrival": e.arrival_ts.isoformat(),
-            "is_reconsult": e.visit_type in ["REVISIT", "E_CONSULT"],
+            "has_results": has_results,
+            "is_reconsult": bool(e.visit_type in ["REVISIT", "E_CONSULT"]) or bool(has_results and e.status in ["IN_CONSULT", "TRIAGED", "CHECKED_IN", "ON_HOLD"]),
+            "notes": e.notes,
+            "reason": resolved_reason,
+            "patient_original_reason": resolved_reason,
             "patient": {
                 "patient_id": p.patient_id,
                 "name": p.full_name,
@@ -3818,10 +4059,11 @@ def list_doctor_encounters(doctor_id: str, db: Session = Depends(get_db)) -> lis
                 "eta_minutes": _calculate_live_eta(db, e.encounter_id)
             } if token else None,
             "triage": {
-                "chief_complaint": triage.chief_complaint if triage else None,
+                "chief_complaint": triage.chief_complaint if triage else resolved_reason,
+                "symptom_summary": triage.symptom_summary if triage else None,
                 "acuity": triage.acuity_level if triage else None,
                 "red_flag": triage.red_flag if triage else False,
-            } if triage else None,
+            } if (triage or resolved_reason) else None,
             "scheduled_start": appt.scheduled_start.isoformat() if (appt and appt.scheduled_start) else None,
         })
 
@@ -3839,6 +4081,8 @@ def list_doctor_encounters(doctor_id: str, db: Session = Depends(get_db)) -> lis
 @router.get("/triage/queue")
 def list_triage_queue(db: Session = Depends(get_db)) -> list[dict]:
     """Retrieve all active encounters that have checked in but are not yet triaged."""
+    if _expire_stale_opd_visits(db):
+        db.commit()
     stmt = (
         select(models.Encounter)
         .where(models.Encounter.status == "CHECKED_IN")

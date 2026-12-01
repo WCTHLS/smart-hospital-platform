@@ -152,6 +152,8 @@ export const api = {
   },
   translateText: (text: string, targetLanguage: string) =>
     post<any>("/api/v1/ai/translate", { text, target_language: targetLanguage }),
+  aiCopilot: (body: { message: string; role?: string; patient_id?: string | null; encounter_id?: string | null; context_note?: string }) =>
+    post<{ reply: string; source: string }>("/api/v1/ai/copilot", body),
   ambientResetSpeakers: (encounter_id: string) =>
     post<any>(`/api/v1/encounters/${encounter_id}/ambient/reset-speakers`, {}),
   approveNote: (note_id: string, body: any) => post<any>(`/api/v1/notes/${note_id}/approve`, body),
@@ -181,6 +183,8 @@ export const api = {
   dispensePrescription: (rx_id: string) => post<any>(`/api/v1/pharmacy/dispense/${rx_id}`),
   releaseExpiredReservations: () => post<any>("/api/v1/pharmacy/release-expired-reservations"),
   payPrescription: (rx_id: string) => post<any>(`/api/v1/pharmacy/prescriptions/${rx_id}/pay`),
+  dismissPrescription: (rx_id: string, reason: string) =>
+    post<any>(`/api/v1/pharmacy/prescriptions/${rx_id}/dismiss`, { reason }),
   readyPrescription: (rx_id: string) => post<any>(`/api/v1/pharmacy/prescriptions/${rx_id}/ready`),
   pickupPrescription: (rx_id: string) => post<any>(`/api/v1/pharmacy/prescriptions/${rx_id}/pickup`),
   prepaidPrescriptions: () => get<any>("/api/v1/pharmacy/prepaid"),

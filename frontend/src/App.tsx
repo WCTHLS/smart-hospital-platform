@@ -52,7 +52,6 @@ export default function App() {
             <Route path="/os/login" element={<LoginOS />} />
             <Route path="/os" element={<CommandCenterOS />} />
             <Route path="/portal" element={<PatientPortal />} />
-            <Route path="/inventory" element={<InventoryWorkspace />} />
             <Route
               path="/*"
               element={

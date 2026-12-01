@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -23,44 +23,47 @@ export default function TriageWorkspace() {
 
   // Selected encounter & patient state
   const [selectedEncounterId, setSelectedEncounterId] = useState<string | null>(null);
+  const assessmentRef = useRef<HTMLDivElement | null>(null);
+  const complaintInputRef = useRef<HTMLInputElement | null>(null);
+  const [focusPulse, setFocusPulse] = useState(false);
   const [statusFilter, setStatusFilter] = useState<"all" | "pending" | "triaged">("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [areaFilter, setAreaFilter] = useState("all");
   const [sortBy, setSortBy] = useState<"arrival" | "acuity" | "name">("arrival");
 
   // Triage assessment form values
-  const [selectedEsi, setSelectedEsi] = useState<string>("1");
-  const [chiefComplaint, setChiefComplaint] = useState("Chest pain since 1 hour");
-  const [duration, setDuration] = useState("1 hour");
+  const [selectedEsi, setSelectedEsi] = useState<string>("3");
+  const [chiefComplaint, setChiefComplaint] = useState("");
+  const [duration, setDuration] = useState("");
   const [vitals, setVitals] = useState({
-    bp_systolic: "150",
-    bp_diastolic: "92",
-    heart_rate: "112",
-    rr: "24",
-    spo2: "94",
-    temperature: "98.6",
-    weight_kg: "68",
-    height_cm: "165",
+    bp_systolic: "",
+    bp_diastolic: "",
+    heart_rate: "",
+    rr: "",
+    spo2: "",
+    temperature: "",
+    weight_kg: "",
+    height_cm: "",
   });
   const [vitalsSuggested, setVitalsSuggested] = useState(false);
   const [suggestSource, setSuggestSource] = useState<string | null>(null);
 
   // Pain score (0-10)
-  const [painScore, setPainScore] = useState<number>(8);
+  const [painScore, setPainScore] = useState<number>(0);
 
   // Sepsis Screening (qSOFA)
-  const [qsofaRR, setQsofaRR] = useState<boolean>(true); // RR >= 22
+  const [qsofaRR, setQsofaRR] = useState<boolean>(false); // RR >= 22
   const [qsofaSBP, setQsofaSBP] = useState<boolean>(false); // SBP <= 100
   const [qsofaAMS, setQsofaAMS] = useState<boolean>(false); // Altered Mental Status
 
   // Allergies & Notes
-  const [allergies, setAllergies] = useState<string[]>(["Penicillin (Rash)"]);
+  const [allergies, setAllergies] = useState<string[]>([]);
   const [newAllergy, setNewAllergy] = useState("");
   const [showAddAllergy, setShowAddAllergy] = useState(false);
   const [notes, setNotes] = useState("");
 
   // Routing & Doctor Assignment / Override
-  const [assignedSpecialty, setAssignedSpecialty] = useState("Cardiology");
+  const [assignedSpecialty, setAssignedSpecialty] = useState("General Medicine");
   const [assignedDoctorId, setAssignedDoctorId] = useState("");
   const [overrideReason, setOverrideReason] = useState("");
   const [showRoutingModal, setShowRoutingModal] = useState(false);
@@ -70,9 +73,7 @@ export default function TriageWorkspace() {
   const [busy, setBusy] = useState(false);
   const [copilotTab, setCopilotTab] = useState<"insights" | "tasks" | "ask">("insights");
   const [copilotQuery, setCopilotQuery] = useState("");
-  const [copilotResponses, setCopilotResponses] = useState<Array<{ role: string; text: string }>>([
-    { role: "assistant", text: "AI Copilot ready. High troponin and elevated BP noted for Ahmed Khan. Recommended: 12-lead ECG, Troponin-I repeat, and Cardiology consult." }
-  ]);
+  const [copilotResponses, setCopilotResponses] = useState<Array<{ role: string; text: string }>>([]);
   const [copilotThinking, setCopilotThinking] = useState(false);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [patientDetailsCollapsed, setPatientDetailsCollapsed] = useState(false);
@@ -163,8 +164,8 @@ export default function TriageWorkspace() {
     let level4Count = 0;
     let level5Count = 0;
 
-    fullQueue.forEach((e: any, idx: number) => {
-      const lvl = String(e.triage?.acuity_level || (e.isPending ? (idx % 5) + 1 : 3));
+    fullQueue.forEach((e: any) => {
+      const lvl = e.triage?.acuity_level ? String(e.triage.acuity_level) : "";
       if (lvl === "1") level1Count++;
       else if (lvl === "2") level2Count++;
       else if (lvl === "3") level3Count++;
@@ -180,43 +181,42 @@ export default function TriageWorkspace() {
     return {
       pendingCount,
       triagedCount,
-      totalArrivals: totalArrivals > 0 ? totalArrivals : 12,
-      highPriority: highPriority > 0 ? highPriority : 3,
-      mediumPriority: mediumPriority > 0 ? mediumPriority : 4,
-      lowPriority: lowPriority > 0 ? lowPriority : 5,
-      criticalResus: criticalResus > 0 ? criticalResus : 1,
-      level1Count: level1Count || 1,
-      level2Count: level2Count || 2,
-      level3Count: level3Count || 4,
-      level4Count: level4Count || 3,
-      level5Count: level5Count || 2,
+      totalArrivals,
+      highPriority,
+      mediumPriority,
+      lowPriority,
+      criticalResus,
+      level1Count,
+      level2Count,
+      level3Count,
+      level4Count,
+      level5Count,
     };
   }, [pendingQueue, recentQueue, fullQueue]);
 
-  // Hourly distribution for peak hours chart
+  // Hourly distribution for peak hours chart (real arrivals only)
   const hourlyData = useMemo(() => {
     const buckets = [
-      { label: "12 AM", hour: 0, count: 4 },
-      { label: "2 AM", hour: 2, count: 6 },
-      { label: "4 AM", hour: 4, count: 12 },
-      { label: "6 AM", hour: 6, count: 18 },
-      { label: "8 AM", hour: 8, count: 34 },
-      { label: "10 AM", hour: 10, count: 48 },
-      { label: "12 PM", hour: 12, count: 72 },
-      { label: "2 PM", hour: 14, count: 60 },
-      { label: "4 PM", hour: 16, count: 42 },
-      { label: "6 PM", hour: 18, count: 30 },
-      { label: "8 PM", hour: 20, count: 22 },
-      { label: "10 PM", hour: 22, count: 14 },
+      { label: "12 AM", hour: 0, count: 0 },
+      { label: "2 AM", hour: 2, count: 0 },
+      { label: "4 AM", hour: 4, count: 0 },
+      { label: "6 AM", hour: 6, count: 0 },
+      { label: "8 AM", hour: 8, count: 0 },
+      { label: "10 AM", hour: 10, count: 0 },
+      { label: "12 PM", hour: 12, count: 0 },
+      { label: "2 PM", hour: 14, count: 0 },
+      { label: "4 PM", hour: 16, count: 0 },
+      { label: "6 PM", hour: 18, count: 0 },
+      { label: "8 PM", hour: 20, count: 0 },
+      { label: "10 PM", hour: 22, count: 0 },
     ];
 
-    // Overlay real encounters if they have arrival timestamps
     fullQueue.forEach((e: any) => {
       if (e.arrival) {
         const d = new Date(e.arrival);
         const h = d.getHours();
         const bIdx = Math.floor(h / 2);
-        if (buckets[bIdx]) buckets[bIdx].count += 3;
+        if (buckets[bIdx]) buckets[bIdx].count += 1;
       }
     });
 
@@ -283,26 +283,32 @@ export default function TriageWorkspace() {
   useEffect(() => {
     if (selectedEncounter) {
       setSelectedEncounterId(selectedEncounter.encounter_id);
-      const reason = selectedEncounter.triage?.chief_complaint || selectedEncounter.reason || "Chest pain since 1 hour";
+      const reason = selectedEncounter.triage?.chief_complaint || selectedEncounter.reason || "";
       setChiefComplaint(reason);
-      if (selectedEncounter.triage?.acuity_level) {
-        setSelectedEsi(String(selectedEncounter.triage.acuity_level));
-      }
-      if (selectedEncounter.triage?.specialty) {
-        setAssignedSpecialty(selectedEncounter.triage.specialty);
-      }
+      setDuration(selectedEncounter.triage?.duration || "");
+      setSelectedEsi(selectedEncounter.triage?.acuity_level ? String(selectedEncounter.triage.acuity_level) : "3");
+      setAssignedSpecialty(selectedEncounter.triage?.specialty || selectedEncounter.department || "General Medicine");
+      setAllergies(selectedEncounter.patient?.allergies || []);
       if (selectedEncounter.vitals) {
+        const bpSys = selectedEncounter.vitals.bp_systolic ?? "";
+        const rrVal = selectedEncounter.vitals.respiratory_rate ?? selectedEncounter.vitals.resp_rate ?? selectedEncounter.vitals.rr ?? "";
         setVitals({
-          bp_systolic: String(selectedEncounter.vitals.bp_systolic ?? "150"),
-          bp_diastolic: String(selectedEncounter.vitals.bp_diastolic ?? "92"),
-          heart_rate: String(selectedEncounter.vitals.heart_rate ?? "112"),
-          rr: String(selectedEncounter.vitals.respiratory_rate ?? selectedEncounter.vitals.resp_rate ?? selectedEncounter.vitals.rr ?? "24"),
-          spo2: String(selectedEncounter.vitals.spo2 ?? "94"),
-          temperature: String(selectedEncounter.vitals.temperature ?? "98.6"),
-          weight_kg: String(selectedEncounter.vitals.weight_kg ?? "68"),
-          height_cm: String(selectedEncounter.vitals.height_cm ?? "165"),
+          bp_systolic: String(bpSys),
+          bp_diastolic: String(selectedEncounter.vitals.bp_diastolic ?? ""),
+          heart_rate: String(selectedEncounter.vitals.heart_rate ?? ""),
+          rr: String(rrVal),
+          spo2: String(selectedEncounter.vitals.spo2 ?? ""),
+          temperature: String(selectedEncounter.vitals.temperature ?? ""),
+          weight_kg: String(selectedEncounter.vitals.weight_kg ?? ""),
+          height_cm: String(selectedEncounter.vitals.height_cm ?? ""),
         });
+        setQsofaSBP(Number(bpSys) > 0 && Number(bpSys) <= 100);
+        setQsofaRR(Number(rrVal) >= 22);
         setVitalsSuggested(false);
+      } else {
+        setVitals({ bp_systolic: "", bp_diastolic: "", heart_rate: "", rr: "", spo2: "", temperature: "", weight_kg: "", height_cm: "" });
+        setQsofaSBP(false);
+        setQsofaRR(false);
       }
 
       setJourney({
@@ -317,21 +323,21 @@ export default function TriageWorkspace() {
   // Select patient function
   const handleSelectPatient = async (encounter: any) => {
     setSelectedEncounterId(encounter.encounter_id);
-    const reason = encounter.triage?.chief_complaint || encounter.reason || "General assessment";
+    const reason = encounter.triage?.chief_complaint || encounter.reason || "";
     setChiefComplaint(reason);
-    setSelectedEsi(encounter.triage?.acuity_level ? String(encounter.triage.acuity_level) : "2");
+    setSelectedEsi(encounter.triage?.acuity_level ? String(encounter.triage.acuity_level) : "3");
     setAssignedSpecialty(encounter.triage?.specialty || encounter.department || "General Medicine");
 
     if (encounter.vitals) {
       setVitals({
-        bp_systolic: String(encounter.vitals.bp_systolic ?? "120"),
-        bp_diastolic: String(encounter.vitals.bp_diastolic ?? "80"),
-        heart_rate: String(encounter.vitals.heart_rate ?? "78"),
-        rr: String(encounter.vitals.respiratory_rate ?? encounter.vitals.resp_rate ?? encounter.vitals.rr ?? "18"),
-        spo2: String(encounter.vitals.spo2 ?? "98"),
-        temperature: String(encounter.vitals.temperature ?? "98.6"),
-        weight_kg: String(encounter.vitals.weight_kg ?? "68"),
-        height_cm: String(encounter.vitals.height_cm ?? "165"),
+        bp_systolic: String(encounter.vitals.bp_systolic ?? ""),
+        bp_diastolic: String(encounter.vitals.bp_diastolic ?? ""),
+        heart_rate: String(encounter.vitals.heart_rate ?? ""),
+        rr: String(encounter.vitals.respiratory_rate ?? encounter.vitals.resp_rate ?? encounter.vitals.rr ?? ""),
+        spo2: String(encounter.vitals.spo2 ?? ""),
+        temperature: String(encounter.vitals.temperature ?? ""),
+        weight_kg: String(encounter.vitals.weight_kg ?? ""),
+        height_cm: String(encounter.vitals.height_cm ?? ""),
       });
       setVitalsSuggested(false);
     } else if (encounter.patient?.patient_id) {
@@ -357,6 +363,17 @@ export default function TriageWorkspace() {
         // baseline
       }
     }
+  };
+
+  // Scroll directly to Assessment inputs when clicking patient row or Start Triage
+  const handleStartTriageEntry = (encounter: any) => {
+    void handleSelectPatient(encounter);
+    setFocusPulse(true);
+    window.setTimeout(() => {
+      assessmentRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      complaintInputRef.current?.focus();
+    }, 60);
+    window.setTimeout(() => setFocusPulse(false), 1400);
   };
 
   // Vital change handler
@@ -470,26 +487,27 @@ export default function TriageWorkspace() {
     setAllergies(allergies.filter((a) => a !== item));
   };
 
-  // Send Copilot Query
-  const handleSendCopilot = () => {
-    if (!copilotQuery.trim()) return;
+  // Send Live Copilot Query
+  const handleSendCopilot = async () => {
+    if (!copilotQuery.trim() || copilotThinking) return;
     const userQ = copilotQuery.trim();
     setCopilotResponses((prev) => [...prev, { role: "user", text: userQ }]);
     setCopilotQuery("");
     setCopilotThinking(true);
-
-    setTimeout(() => {
-      let reply = "Based on the recorded vitals and clinical signs, patient requires immediate cardiac protocol initiation.";
-      if (userQ.toLowerCase().includes("troponin") || userQ.toLowerCase().includes("ecg")) {
-        reply = "Troponin-I elevated at 0.42 ng/mL. Recommend immediate STAT ECG and continuous telemetry monitoring.";
-      } else if (userQ.toLowerCase().includes("doctor") || userQ.toLowerCase().includes("route")) {
-        reply = "Recommended routing is Cardiology with Dr. Ahmed Ali or Dr. Sarah Jenkins (Treatment Bay 1).";
-      } else if (userQ.toLowerCase().includes("bp") || userQ.toLowerCase().includes("vitals")) {
-        reply = "Blood Pressure 150/92 mmHg is Stage 2 hypertensive. Oxygen saturation is 94% on room air.";
-      }
-      setCopilotResponses((prev) => [...prev, { role: "assistant", text: reply }]);
+    try {
+      const res = await api.aiCopilot({
+        message: userQ,
+        role: "nurse",
+        patient_id: selectedEncounter?.patient?.patient_id || null,
+        encounter_id: selectedEncounter?.encounter_id || null,
+        context_note: `ESI Level: ${selectedEsi}, Chief complaint: ${chiefComplaint || "Not entered"}, BP: ${vitals.bp_systolic || "-"}/${vitals.bp_diastolic || "-"}, HR: ${vitals.heart_rate || "-"}, SpO2: ${vitals.spo2 || "-"}%, RR: ${vitals.rr || "-"}`,
+      });
+      setCopilotResponses((prev) => [...prev, { role: "assistant", text: res.reply }]);
+    } catch (err: any) {
+      setCopilotResponses((prev) => [...prev, { role: "assistant", text: err?.message || "Copilot request failed." }]);
+    } finally {
       setCopilotThinking(false);
-    }, 600);
+    }
   };
 
   // ESI Color Config
@@ -524,14 +542,14 @@ export default function TriageWorkspace() {
     <div className="min-h-screen bg-[#f8fafc] text-slate-800 pb-12 select-none">
       {/* Top Banner Notice */}
       {actionNotice && (
-        <div className="fixed top-20 right-6 z-50 flex items-center gap-2 bg-emerald-600 text-white px-4 py-2.5 rounded-xl shadow-xl font-bold text-xs animate-in slide-in-from-top-4 duration-200">
+        <div className="fixed top-20 right-6 z-50 flex items-center gap-2 bg-emerald-600 text-white-force px-4 py-2.5 rounded-xl shadow-xl font-bold text-xs animate-in slide-in-from-top-4 duration-200">
           <CheckCircle2 size={16} />
           <span>{actionNotice}</span>
         </div>
       )}
 
       {routingSuccessMsg && (
-        <div className="fixed top-20 right-6 z-50 flex items-center gap-2 bg-blue-600 text-white px-4 py-2.5 rounded-xl shadow-xl font-bold text-xs animate-in slide-in-from-top-4 duration-200">
+        <div className="fixed top-20 right-6 z-50 flex items-center gap-2 bg-blue-600 text-white-force px-4 py-2.5 rounded-xl shadow-xl font-bold text-xs animate-in slide-in-from-top-4 duration-200">
           <CheckCircle2 size={16} />
           <span>{routingSuccessMsg}</span>
         </div>
@@ -565,9 +583,9 @@ export default function TriageWorkspace() {
             </div>
 
             <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200/70 text-xs">
-              <span className="text-slate-400 font-semibold">Avg Wait Time:</span>
+              <span className="text-slate-400 font-semibold">Pending Queue:</span>
               <span className="font-bold text-slate-700 flex items-center gap-1">
-                24 min <Activity size={12} className="text-blue-500" />
+                {stats.pendingCount} waiting <Activity size={12} className="text-blue-500" />
               </span>
             </div>
 
@@ -583,7 +601,7 @@ export default function TriageWorkspace() {
 
             {/* Staff Profile Pill */}
             <div className="flex items-center gap-2.5 pl-2 border-l border-slate-200">
-              <span className="grid h-8 w-8 place-items-center rounded-xl bg-blue-600 text-[11px] font-black text-white shadow-2xs">
+              <span className="grid h-8 w-8 place-items-center rounded-xl bg-blue-600 text-[11px] font-black text-white-force shadow-2xs">
                 {staffInitials}
               </span>
               <div className="text-left">
@@ -699,476 +717,275 @@ export default function TriageWorkspace() {
           </div>
         </div>
 
-        {/* 3-Column / Multi-Panel Main Workspace Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-          
-          {/* =========================================================
-              LEFT COLUMN (5 Cols): Triage Queue & Triage Analytics
-             ========================================================= */}
-          <div className="lg:col-span-5 space-y-4">
-            
-            {/* Triage Queue Table Panel */}
-            <div className="bg-white rounded-2xl border border-black/[0.06] shadow-xs p-4 space-y-3">
-              {/* Panel Header */}
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
-                    Triage Queue
-                  </h2>
-                  <span className="text-[11px] text-slate-400 font-medium">
-                    Showing {filteredQueue.length} patient{filteredQueue.length === 1 ? "" : "s"} ({stats.pendingCount} pending at top)
-                  </span>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  {/* Status Filter Dropdown */}
-                  <select
-                    value={statusFilter}
-                    onChange={(e: any) => setStatusFilter(e.target.value)}
-                    className="text-xs font-bold bg-white text-slate-800 border border-slate-300 rounded-xl px-3 py-1.5 shadow-2xs outline-none cursor-pointer hover:border-slate-400"
-                    style={{ backgroundColor: "#ffffff", color: "#1e293b" }}
-                  >
-                    <option value="all" className="bg-white text-slate-800">All Status (Full Queue)</option>
-                    <option value="pending" className="bg-white text-slate-800">Pending Triage ({stats.pendingCount})</option>
-                    <option value="triaged" className="bg-white text-slate-800">Triaged ({stats.triagedCount})</option>
-                  </select>
-
-                  <select
-                    value={areaFilter}
-                    onChange={(e) => setAreaFilter(e.target.value)}
-                    className="text-xs font-bold bg-white text-slate-800 border border-slate-300 rounded-xl px-3 py-1.5 shadow-2xs outline-none cursor-pointer hover:border-slate-400"
-                    style={{ backgroundColor: "#ffffff", color: "#1e293b" }}
-                  >
-                    <option value="all" className="bg-white text-slate-800">All Areas (ED)</option>
-                    <option value="emergency" className="bg-white text-slate-800">Emergency</option>
-                    <option value="triage" className="bg-white text-slate-800">Triage Bay</option>
-                    <option value="cardiology" className="bg-white text-slate-800">Cardiology</option>
-                  </select>
-
-                  <select
-                    value={sortBy}
-                    onChange={(e: any) => setSortBy(e.target.value)}
-                    className="text-xs font-bold bg-white text-slate-800 border border-slate-300 rounded-xl px-3 py-1.5 shadow-2xs outline-none cursor-pointer hover:border-slate-400"
-                    style={{ backgroundColor: "#ffffff", color: "#1e293b" }}
-                  >
-                    <option value="arrival" className="bg-white text-slate-800">Sort: Arrival Time</option>
-                    <option value="acuity" className="bg-white text-slate-800">Sort: Acuity</option>
-                    <option value="name" className="bg-white text-slate-800">Sort: Name</option>
-                  </select>
-
-                  <button
-                    onClick={() => { refetchPending(); refetchRecent(); }}
-                    className="p-1.5 rounded-xl border border-slate-300 bg-white text-slate-600 hover:bg-slate-50 transition shadow-2xs"
-                    title="Refresh Queue"
-                  >
-                    <RefreshCw size={13} />
-                  </button>
-                </div>
-              </div>
-
-              {/* Search input */}
-              <div className="relative">
-                <Search size={13} className="absolute left-3 top-2.5 text-slate-400" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search patient by name, MRN, complaint..."
-                  className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-blue-500"
-                />
-              </div>
-
-              {/* Table of Queue Patients */}
-              <div className="overflow-x-auto max-h-[380px] overflow-y-auto">
-                <table className="w-full text-left border-collapse text-xs">
-                  <thead className="sticky top-0 bg-white z-10">
-                    <tr className="border-b border-slate-100 text-slate-400 font-bold uppercase tracking-wider text-[10px]">
-                      <th className="py-2 px-2">#</th>
-                      <th className="py-2 px-2">Patient</th>
-                      <th className="py-2 px-2">Age / Sex</th>
-                      <th className="py-2 px-2">Chief Complaint</th>
-                      <th className="py-2 px-2">Triage Level</th>
-                      <th className="py-2 px-2">Arrival</th>
-                      <th className="py-2 px-2">Wait</th>
-                      <th className="py-2 px-2">Status</th>
-                      <th className="py-2 px-2 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {filteredQueue.length === 0 ? (
-                      <tr>
-                        <td colSpan={9} className="text-center py-8 text-slate-400 font-medium">
-                          No patients matched the search filter.
-                        </td>
-                      </tr>
-                    ) : (
-                      filteredQueue.map((enc: any, index: number) => {
-                        const isSelected = selectedEncounterId === enc.encounter_id;
-                        const level = enc.triage?.acuity_level || (enc.isPending ? (index === 0 ? "1" : "3") : "2");
-                        const levelObj = ESI_CONFIG.find((e) => e.level === String(level)) || ESI_CONFIG[2];
-                        const arrivalTimeStr = enc.arrival ? new Date(enc.arrival).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "10:15 AM";
-                        const waitMins = Math.max(1, 15 - index * 2);
-
-                        return (
-                          <tr
-                            key={enc.encounter_id}
-                            onClick={() => handleSelectPatient(enc)}
-                            className={`cursor-pointer transition group ${
-                              isSelected
-                                ? "bg-red-50/60 font-semibold border-l-4 border-l-red-500"
-                                : enc.isPending
-                                ? "hover:bg-amber-50/40 bg-white"
-                                : "hover:bg-slate-50/80 bg-slate-50/30"
-                            }`}
-                          >
-                            <td className="py-2.5 px-2 text-slate-400 font-bold">{index + 1}</td>
-                            <td className="py-2.5 px-2">
-                              <div className="flex items-center gap-2">
-                                <div className="h-6 w-6 rounded-full bg-slate-100 text-slate-600 font-bold grid place-items-center text-[10px] shrink-0">
-                                  {(enc.patient?.name || "PT").slice(0, 2).toUpperCase()}
-                                </div>
-                                <div>
-                                  <div className="font-extrabold text-slate-900 leading-tight">
-                                    {enc.patient?.name || "Patient"}
-                                  </div>
-                                  <div className="text-[10px] text-slate-400 font-mono">
-                                    MRN: {enc.patient?.mrn || `0001234${index + 5}`}
-                                  </div>
-                                </div>
-                              </div>
-                            </td>
-                            <td className="py-2.5 px-2 text-slate-600">
-                              {enc.patient?.age || 45} Y / {enc.patient?.gender?.slice(0, 1) || "M"}
-                            </td>
-                            <td className="py-2.5 px-2 text-slate-700 max-w-[120px] truncate">
-                              {enc.triage?.chief_complaint || enc.reason || "Presenting complaint"}
-                            </td>
-                            <td className="py-2.5 px-2">
-                              <span
-                                className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-bold border"
-                                style={{
-                                  backgroundColor: levelObj.bg,
-                                  color: levelObj.color,
-                                  borderColor: levelObj.border,
-                                }}
-                              >
-                                <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: levelObj.color }} />
-                                Level {levelObj.level} {levelObj.desc}
-                              </span>
-                            </td>
-                            <td className="py-2.5 px-2 text-slate-600 font-mono text-[11px]">{arrivalTimeStr}</td>
-                            <td className="py-2.5 px-2">
-                              <span className={`font-extrabold ${waitMins > 10 ? "text-red-600" : waitMins > 5 ? "text-amber-600" : "text-emerald-600"}`}>
-                                {waitMins} min
-                              </span>
-                            </td>
-                            <td className="py-2.5 px-2">
-                              <span className={`inline-flex items-center gap-1 text-[11px] font-bold ${enc.isPending ? "text-amber-700" : "text-emerald-700"}`}>
-                                <span className={`h-1.5 w-1.5 rounded-full ${enc.isPending ? "bg-amber-500 animate-pulse" : "bg-emerald-500"}`} />
-                                {enc.isPending ? "Pending Triage" : "Triaged"}
-                              </span>
-                            </td>
-                            <td className="py-2.5 px-2 text-right relative">
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setRowMenuOpen(rowMenuOpen === enc.encounter_id ? null : enc.encounter_id);
-                                }}
-                                className="p-1 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100"
-                              >
-                                <MoreVertical size={14} />
-                              </button>
-
-                              {rowMenuOpen === enc.encounter_id && (
-                                <div className="absolute right-2 mt-1 w-44 bg-white rounded-xl border border-slate-200 shadow-xl z-50 p-1 text-left text-xs animate-in fade-in duration-100">
-                                  <button
-                                    onClick={() => { handleSelectPatient(enc); setRowMenuOpen(null); }}
-                                    className="w-full px-2.5 py-1.5 hover:bg-slate-50 rounded-lg font-semibold text-slate-700 flex items-center gap-2"
-                                  >
-                                    <Stethoscope size={13} className="text-blue-600" /> Start / Edit Triage
-                                  </button>
-                                  <button
-                                    onClick={() => {
-                                      handleSelectPatient(enc);
-                                      setShowRoutingModal(true);
-                                      setRowMenuOpen(null);
-                                    }}
-                                    className="w-full px-2.5 py-1.5 hover:bg-slate-50 rounded-lg font-semibold text-slate-700 flex items-center gap-2"
-                                  >
-                                    <ArrowRight size={13} className="text-purple-600" /> Change Routing
-                                  </button>
-                                  <button
-                                    onClick={() => {
-                                      setActionNotice(`Printing wristband for ${enc.patient?.name}...`);
-                                      setRowMenuOpen(null);
-                                      setTimeout(() => setActionNotice(null), 3000);
-                                    }}
-                                    className="w-full px-2.5 py-1.5 hover:bg-slate-50 rounded-lg font-semibold text-slate-700 flex items-center gap-2"
-                                  >
-                                    <Printer size={13} className="text-emerald-600" /> Print Wristband
-                                  </button>
-                                </div>
-                              )}
-                            </td>
-                          </tr>
-                        );
-                      })
-                    )}
-                  </tbody>
-                </table>
-              </div>
-
-              {/* Status filter toggle pills */}
-              <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
-                <span className="text-slate-500 font-semibold">Filter Queue View:</span>
-                <div className="inline-flex items-center gap-1.5 p-1 bg-slate-100/90 rounded-xl border border-slate-200/70">
-                  <button
-                    type="button"
-                    onClick={() => setStatusFilter("all")}
-                    className={`px-3 py-1 rounded-lg text-xs font-bold transition ${
-                      statusFilter === "all"
-                        ? "bg-[#0078d4] text-white shadow-2xs font-extrabold"
-                        : "bg-transparent text-slate-600 hover:text-slate-900 hover:bg-white/70"
-                    }`}
-                  >
-                    Full Queue ({fullQueue.length})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setStatusFilter("pending")}
-                    className={`px-3 py-1 rounded-lg text-xs font-bold transition ${
-                      statusFilter === "pending"
-                        ? "bg-amber-500 text-white shadow-2xs font-extrabold"
-                        : "bg-transparent text-amber-700 hover:text-amber-900 hover:bg-amber-100/60"
-                    }`}
-                  >
-                    Pending Only ({stats.pendingCount})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setStatusFilter("triaged")}
-                    className={`px-3 py-1 rounded-lg text-xs font-bold transition ${
-                      statusFilter === "triaged"
-                        ? "bg-emerald-600 text-white shadow-2xs font-extrabold"
-                        : "bg-transparent text-emerald-700 hover:text-emerald-900 hover:bg-emerald-100/60"
-                    }`}
-                  >
-                    Triaged Only ({stats.triagedCount})
-                  </button>
-                </div>
-              </div>
+        {/* Full-Width Triage Queue Table Panel */}
+        <div className="bg-white rounded-2xl border border-black/[0.06] shadow-xs p-4 space-y-3">
+          {/* Panel Header */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                Triage Queue
+              </h2>
+              <span className="text-[11px] text-slate-400 font-medium">
+                Showing {filteredQueue.length} patient{filteredQueue.length === 1 ? "" : "s"} ({stats.pendingCount} pending at top)
+              </span>
             </div>
 
-            {/* Triage Analytics (Today) Panel with Fixed, Fully-Rendered SVG Charts */}
-            <div className="bg-white rounded-2xl border border-black/[0.06] shadow-xs p-4 space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                <h3 className="text-sm font-extrabold text-slate-900">Triage Analytics (Today)</h3>
-                <button type="button" className="text-xs font-bold text-[#0078d4] hover:underline">
-                  View All
-                </button>
-              </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Status Filter Dropdown */}
+              <select
+                value={statusFilter}
+                onChange={(e: any) => setStatusFilter(e.target.value)}
+                className="text-xs font-bold bg-white text-slate-800 border border-slate-300 rounded-xl px-3 py-1.5 shadow-2xs outline-none cursor-pointer hover:border-slate-400"
+                style={{ backgroundColor: "#ffffff", color: "#1e293b" }}
+              >
+                <option value="all" className="bg-white text-slate-800">All Status (Full Queue)</option>
+                <option value="pending" className="bg-white text-slate-800">Pending Triage ({stats.pendingCount})</option>
+                <option value="triaged" className="bg-white text-slate-800">Triaged ({stats.triagedCount})</option>
+              </select>
 
-              {/* 4 Mini Stat Boxes */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/60">
-                  <div className="text-[11px] text-slate-500 font-medium">Total Arrivals</div>
-                  <div className="text-lg font-black text-slate-900 mt-0.5">{stats.totalArrivals}</div>
-                  <div className="text-[10px] text-emerald-600 font-bold flex items-center gap-0.5">
-                    ▲ 12% vs yesterday
-                  </div>
-                </div>
+              <select
+                value={areaFilter}
+                onChange={(e) => setAreaFilter(e.target.value)}
+                className="text-xs font-bold bg-white text-slate-800 border border-slate-300 rounded-xl px-3 py-1.5 shadow-2xs outline-none cursor-pointer hover:border-slate-400"
+                style={{ backgroundColor: "#ffffff", color: "#1e293b" }}
+              >
+                <option value="all" className="bg-white text-slate-800">All Areas (OPD / ED)</option>
+                <option value="emergency" className="bg-white text-slate-800">Emergency</option>
+                <option value="triage" className="bg-white text-slate-800">Triage Bay</option>
+                <option value="cardiology" className="bg-white text-slate-800">Cardiology</option>
+              </select>
 
-                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/60">
-                  <div className="text-[11px] text-slate-500 font-medium">Seen</div>
-                  <div className="text-lg font-black text-slate-900 mt-0.5">{stats.triagedCount}</div>
-                  <div className="text-[10px] text-emerald-600 font-bold flex items-center gap-0.5">
-                    ▲ 8% vs yesterday
-                  </div>
-                </div>
+              <select
+                value={sortBy}
+                onChange={(e: any) => setSortBy(e.target.value)}
+                className="text-xs font-bold bg-white text-slate-800 border border-slate-300 rounded-xl px-3 py-1.5 shadow-2xs outline-none cursor-pointer hover:border-slate-400"
+                style={{ backgroundColor: "#ffffff", color: "#1e293b" }}
+              >
+                <option value="arrival" className="bg-white text-slate-800">Sort: Arrival Time</option>
+                <option value="acuity" className="bg-white text-slate-800">Sort: Acuity</option>
+                <option value="name" className="bg-white text-slate-800">Sort: Name</option>
+              </select>
 
-                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/60">
-                  <div className="text-[11px] text-slate-500 font-medium">Left Without Seen</div>
-                  <div className="text-lg font-black text-slate-900 mt-0.5">0</div>
-                  <div className="text-[10px] text-emerald-600 font-bold flex items-center gap-0.5">
-                    0% vs yesterday
-                  </div>
-                </div>
-
-                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/60">
-                  <div className="text-[11px] text-slate-500 font-medium">Avg Wait Time</div>
-                  <div className="text-lg font-black text-slate-900 mt-0.5">24 min</div>
-                  <div className="text-[10px] text-emerald-600 font-bold flex items-center gap-0.5">
-                    ▼ 5 min vs yesterday
-                  </div>
-                </div>
-              </div>
-
-              {/* Two Visual Charts: Peak Hours Bar Chart + Donut Chart */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-                
-                {/* Peak Hours Bar Chart */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-800">Peak Hours (By Arrivals)</span>
-                    {hoveredHour !== null && (
-                      <span className="text-[10.5px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded">
-                        {hourlyData.buckets[hoveredHour]?.label}: {hourlyData.buckets[hoveredHour]?.count} arrivals
-                      </span>
-                    )}
-                  </div>
-                  
-                  {hoveredHour === null && (
-                    <div className="flex justify-center">
-                      <span className="bg-blue-50 text-blue-700 border border-blue-200 text-[10.5px] font-extrabold px-3 py-0.5 rounded-lg shadow-2xs flex items-center gap-1.5">
-                        <span className="h-1.5 w-1.5 rounded-full bg-blue-600 animate-pulse" />
-                        12 PM - 1 PM · 72 arrivals
-                      </span>
-                    </div>
-                  )}
-
-                  {/* SVG Bar Chart with explicit heights */}
-                  <div className="h-32 w-full pt-2">
-                    <svg viewBox="0 0 300 100" className="w-full h-full overflow-visible">
-                      {hourlyData.buckets.map((b, i) => {
-                        const barWidth = 16;
-                        const gap = (300 - barWidth * hourlyData.buckets.length) / (hourlyData.buckets.length + 1);
-                        const x = gap + i * (barWidth + gap);
-                        const height = Math.max(8, (b.count / hourlyData.maxCount) * 80);
-                        const y = 90 - height;
-                        const isPeak = b.count === hourlyData.maxCount || i === 6;
-
-                        return (
-                          <g
-                            key={i}
-                            onMouseEnter={() => setHoveredHour(i)}
-                            onMouseLeave={() => setHoveredHour(null)}
-                            className="cursor-pointer"
-                          >
-                            <rect
-                              x={x}
-                              y={y}
-                              width={barWidth}
-                              height={height}
-                              rx={3}
-                              fill={isPeak ? "#2563eb" : "#93c5fd"}
-                              className="transition-colors hover:fill-blue-500"
-                            />
-                            <text
-                              x={x + barWidth / 2}
-                              y={98}
-                              textAnchor="middle"
-                              fontSize="6"
-                              fill="#94a3b8"
-                              fontWeight="600"
-                            >
-                              {b.label.split(" ")[0]}
-                            </text>
-                          </g>
-                        );
-                      })}
-                      <line x1="0" y1="90" x2="300" y2="90" stroke="#e2e8f0" strokeWidth="1" />
-                    </svg>
-                  </div>
-                </div>
-
-                {/* Donut Chart: Patients by Triage Level */}
-                <div className="space-y-2">
-                  <div className="text-xs font-bold text-slate-800">Patients by Triage Level</div>
-                  
-                  <div className="flex items-center gap-3">
-                    {/* SVG Donut */}
-                    <div className="relative h-28 w-28 shrink-0 grid place-items-center">
-                      <svg viewBox="0 0 42 42" className="h-28 w-28 -rotate-90">
-                        {/* Background ring */}
-                        <circle cx="21" cy="21" r="15.915" fill="none" stroke="#f1f5f9" strokeWidth="5" />
-                        
-                        {/* Segment 1: Red (Level 1) */}
-                        <circle
-                          cx="21" cy="21" r="15.915" fill="none" stroke="#ef4444" strokeWidth="5"
-                          strokeDasharray={`${p1} ${100 - p1}`}
-                          strokeDashoffset="0"
-                        />
-                        {/* Segment 2: Orange (Level 2) */}
-                        <circle
-                          cx="21" cy="21" r="15.915" fill="none" stroke="#f97316" strokeWidth="5"
-                          strokeDasharray={`${p2} ${100 - p2}`}
-                          strokeDashoffset={`${-p1}`}
-                        />
-                        {/* Segment 3: Yellow (Level 3) */}
-                        <circle
-                          cx="21" cy="21" r="15.915" fill="none" stroke="#eab308" strokeWidth="5"
-                          strokeDasharray={`${p3} ${100 - p3}`}
-                          strokeDashoffset={`${-(p1 + p2)}`}
-                        />
-                        {/* Segment 4: Green (Level 4) */}
-                        <circle
-                          cx="21" cy="21" r="15.915" fill="none" stroke="#22c55e" strokeWidth="5"
-                          strokeDasharray={`${p4} ${100 - p4}`}
-                          strokeDashoffset={`${-(p1 + p2 + p3)}`}
-                        />
-                        {/* Segment 5: Blue (Level 5) */}
-                        <circle
-                          cx="21" cy="21" r="15.915" fill="none" stroke="#3b82f6" strokeWidth="5"
-                          strokeDasharray={`${p5} ${100 - p5}`}
-                          strokeDashoffset={`${-(p1 + p2 + p3 + p4)}`}
-                        />
-                      </svg>
-                      <div className="absolute text-center pointer-events-none">
-                        <div className="text-sm font-black text-slate-900 leading-none">{totalDonut}</div>
-                        <div className="text-[8.5px] text-slate-400 font-bold">Total</div>
-                      </div>
-                    </div>
-
-                    {/* Donut Legend */}
-                    <div className="space-y-1 text-[10.5px] font-medium text-slate-600 flex-1">
-                      <div className="flex items-center justify-between">
-                        <span className="flex items-center gap-1.5">
-                          <span className="h-2 w-2 rounded-full bg-red-500 shrink-0" />
-                          <span>Level 1 (Resus)</span>
-                        </span>
-                        <b className="text-slate-900">{stats.level1Count} ({p1}%)</b>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="flex items-center gap-1.5">
-                          <span className="h-2 w-2 rounded-full bg-orange-500 shrink-0" />
-                          <span>Level 2 (Emergent)</span>
-                        </span>
-                        <b className="text-slate-900">{stats.level2Count} ({p2}%)</b>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="flex items-center gap-1.5">
-                          <span className="h-2 w-2 rounded-full bg-yellow-500 shrink-0" />
-                          <span>Level 3 (Urgent)</span>
-                        </span>
-                        <b className="text-slate-900">{stats.level3Count} ({p3}%)</b>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="flex items-center gap-1.5">
-                          <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
-                          <span>Level 4 (Less Urgent)</span>
-                        </span>
-                        <b className="text-slate-900">{stats.level4Count} ({p4}%)</b>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="flex items-center gap-1.5">
-                          <span className="h-2 w-2 rounded-full bg-blue-500 shrink-0" />
-                          <span>Level 5 (Non-Urgent)</span>
-                        </span>
-                        <b className="text-slate-900">{stats.level5Count} ({p5}%)</b>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
+              <button
+                onClick={() => { refetchPending(); refetchRecent(); }}
+                className="p-1.5 rounded-xl border border-slate-300 bg-white text-slate-600 hover:bg-slate-50 transition shadow-2xs"
+                title="Refresh Queue"
+              >
+                <RefreshCw size={13} />
+              </button>
             </div>
-
           </div>
 
-          {/* =========================================================
-              CENTER COLUMN (4 Cols): Patient Details & Assessment Form
-             ========================================================= */}
-          <div className="lg:col-span-4 space-y-4">
-            
+          {/* Search input */}
+          <div className="relative max-w-md">
+            <Search size={13} className="absolute left-3 top-2.5 text-slate-400" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search patient by name, MRN, complaint..."
+              className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-blue-500"
+            />
+          </div>
+
+          {/* Table of Queue Patients */}
+          <div className="overflow-x-auto max-h-[420px] overflow-y-auto rounded-xl border border-slate-100">
+            <table className="w-full min-w-[900px] text-left border-collapse text-xs">
+              <thead className="sticky top-0 bg-slate-50/95 backdrop-blur-xs z-10 border-b border-slate-200/80">
+                <tr className="text-slate-500 font-bold uppercase tracking-wider text-[10px] whitespace-nowrap">
+                  <th className="py-2.5 px-3 w-10">#</th>
+                  <th className="py-2.5 px-3">Patient</th>
+                  <th className="py-2.5 px-3">Age / Sex</th>
+                  <th className="py-2.5 px-3">Chief Complaint</th>
+                  <th className="py-2.5 px-3">Triage Level</th>
+                  <th className="py-2.5 px-3">Arrival</th>
+                  <th className="py-2.5 px-3">Wait</th>
+                  <th className="py-2.5 px-3">Status</th>
+                  <th className="py-2.5 px-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {filteredQueue.length === 0 ? (
+                  <tr>
+                    <td colSpan={9} className="text-center py-8 text-slate-400 font-medium">
+                      No patients matched the search filter.
+                    </td>
+                  </tr>
+                ) : (
+                  filteredQueue.map((enc: any, index: number) => {
+                    const isSelected = selectedEncounterId === enc.encounter_id;
+                    const explicitLevel = enc.triage?.acuity_level ? String(enc.triage.acuity_level) : null;
+                    const levelObj = explicitLevel ? ESI_CONFIG.find((e) => e.level === explicitLevel) : null;
+                    const arrivalDate = enc.arrival ? new Date(enc.arrival) : null;
+                    const arrivalTimeStr = arrivalDate ? arrivalDate.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—";
+                    const waitMins = arrivalDate ? Math.max(0, Math.round((Date.now() - arrivalDate.getTime()) / 60000)) : null;
+                    const waitLabel = waitMins == null ? "—" : waitMins >= 60 ? `${Math.floor(waitMins / 60)}h ${waitMins % 60}m` : `${waitMins} min`;
+
+                    return (
+                      <tr
+                        key={enc.encounter_id}
+                        onClick={() => handleStartTriageEntry(enc)}
+                        className={`cursor-pointer transition group ${
+                          isSelected
+                            ? "bg-sky-50/70 font-semibold border-l-4 border-l-[#0078d4]"
+                            : enc.isPending
+                            ? "hover:bg-amber-50/40 bg-white"
+                            : "hover:bg-slate-50/80 bg-slate-50/20"
+                        }`}
+                      >
+                        <td className="py-2.5 px-3 text-slate-400 font-bold whitespace-nowrap">{index + 1}</td>
+                        <td className="py-2.5 px-3 whitespace-nowrap">
+                          <div className="flex items-center gap-2.5">
+                            <div className="h-7 w-7 rounded-full bg-slate-100 text-slate-700 font-extrabold grid place-items-center text-[10.5px] shrink-0">
+                              {(enc.patient?.name || "PT").slice(0, 2).toUpperCase()}
+                            </div>
+                            <div>
+                              <div className="font-extrabold text-slate-900 leading-tight">
+                                {enc.patient?.name || "Patient"}
+                              </div>
+                              <div className="text-[10.5px] text-slate-400 font-mono">
+                                {enc.patient?.mrn || "No MRN"}
+                              </div>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="py-2.5 px-3 text-slate-600 whitespace-nowrap font-medium">
+                          {enc.patient?.age != null ? `${enc.patient.age} Y` : "—"} / {enc.patient?.gender ? enc.patient.gender.slice(0, 1) : "—"}
+                        </td>
+                        <td className="py-2.5 px-3 text-slate-800 max-w-[240px] truncate font-medium" title={enc.triage?.chief_complaint || enc.reason || ""}>
+                          {enc.triage?.chief_complaint || enc.reason || "Presenting complaint"}
+                        </td>
+                        <td className="py-2.5 px-3 whitespace-nowrap">
+                          {levelObj ? (
+                            <span
+                              className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-0.5 text-[10.5px] font-bold border whitespace-nowrap"
+                              style={{
+                                backgroundColor: levelObj.bg,
+                                color: levelObj.color,
+                                borderColor: levelObj.border,
+                              }}
+                            >
+                              <span className="h-1.5 w-1.5 rounded-full shrink-0" style={{ backgroundColor: levelObj.color }} />
+                              Level {levelObj.level} · {levelObj.desc}
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-0.5 text-[10.5px] font-bold border bg-slate-100 text-slate-600 border-slate-200 whitespace-nowrap">
+                              <span className="h-1.5 w-1.5 rounded-full bg-amber-500 shrink-0" />
+                              Awaiting Triage
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-2.5 px-3 text-slate-600 font-mono text-[11px] whitespace-nowrap">{arrivalTimeStr}</td>
+                        <td className="py-2.5 px-3 whitespace-nowrap">
+                          <span className={`font-extrabold ${waitMins == null ? "text-slate-400" : waitMins > 30 ? "text-red-600" : waitMins > 10 ? "text-amber-600" : "text-emerald-600"}`}>
+                            {waitLabel}
+                          </span>
+                        </td>
+                        <td className="py-2.5 px-3 whitespace-nowrap">
+                          <span className={`inline-flex items-center gap-1.5 text-[11px] font-bold whitespace-nowrap ${enc.isPending ? "text-amber-700" : "text-emerald-700"}`}>
+                            <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${enc.isPending ? "bg-amber-500 animate-pulse" : "bg-emerald-500"}`} />
+                            {enc.isPending ? "Pending Triage" : "Triaged"}
+                          </span>
+                        </td>
+                        <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center justify-end gap-1.5">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleStartTriageEntry(enc);
+                              }}
+                              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-extrabold transition shadow-2xs ${
+                                enc.isPending
+                                  ? "bg-[#0078d4] hover:bg-[#106ebe] text-white-force"
+                                  : "border border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
+                              }`}
+                            >
+                              <Stethoscope size={12} />
+                              {enc.isPending ? "Start Triage" : "Edit Triage"}
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                void handleSelectPatient(enc);
+                                setShowRoutingModal(true);
+                              }}
+                              title="Change Doctor Routing"
+                              className="p-1.5 rounded-lg border border-slate-200 bg-white text-purple-600 hover:bg-purple-50 hover:border-purple-200 transition"
+                            >
+                              <ArrowRight size={13} />
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setActionNotice(`Printing wristband for ${enc.patient?.name || "patient"}...`);
+                                setTimeout(() => setActionNotice(null), 3000);
+                              }}
+                              title="Print Wristband"
+                              className="p-1.5 rounded-lg border border-slate-200 bg-white text-emerald-600 hover:bg-emerald-50 hover:border-emerald-200 transition"
+                            >
+                              <Printer size={13} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Status filter toggle pills */}
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs">
+            <span className="text-slate-500 font-semibold">Filter Queue View:</span>
+            <div className="inline-flex items-center gap-1.5 p-1 bg-slate-100/90 rounded-xl border border-slate-200/70">
+              <button
+                type="button"
+                onClick={() => setStatusFilter("all")}
+                className={`px-3 py-1 rounded-lg text-xs font-bold transition ${
+                  statusFilter === "all"
+                    ? "bg-[#0078d4] text-white-force shadow-2xs font-extrabold"
+                    : "bg-transparent text-slate-600 hover:text-slate-900 hover:bg-white/70"
+                }`}
+              >
+                Full Queue ({fullQueue.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setStatusFilter("pending")}
+                className={`px-3 py-1 rounded-lg text-xs font-bold transition ${
+                  statusFilter === "pending"
+                    ? "bg-amber-500 text-white-force shadow-2xs font-extrabold"
+                    : "bg-transparent text-amber-700 hover:text-amber-900 hover:bg-amber-100/60"
+                }`}
+              >
+                Pending Only ({stats.pendingCount})
+              </button>
+              <button
+                type="button"
+                onClick={() => setStatusFilter("triaged")}
+                className={`px-3 py-1 rounded-lg text-xs font-bold transition ${
+                  statusFilter === "triaged"
+                    ? "bg-emerald-600 text-white-force shadow-2xs font-extrabold"
+                    : "bg-transparent text-emerald-700 hover:text-emerald-900 hover:bg-emerald-100/60"
+                }`}
+              >
+                Triaged Only ({stats.triagedCount})
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* 2-Column Main Clinical Workspace Grid: Patient Assessment + Analytics (8 cols) | AI Copilot & Actions (4 cols) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <div className="lg:col-span-8 space-y-4">
+            {/* Patient Details & Triage Assessment appear here */}
+
             {/* Patient Details Banner Card */}
             <div className="bg-white rounded-2xl border border-black/[0.06] shadow-xs p-4 space-y-3">
               <div className="flex items-center justify-between border-b border-slate-100 pb-2">
@@ -1185,33 +1002,33 @@ export default function TriageWorkspace() {
               {!patientDetailsCollapsed && (
                 <div className="flex items-start gap-3">
                   <div className="h-12 w-12 rounded-2xl bg-slate-100 text-slate-600 font-extrabold grid place-items-center text-sm shrink-0">
-                    {(selectedEncounter?.patient?.name || "AK").slice(0, 2).toUpperCase()}
+                    {(selectedEncounter?.patient?.name || "—").slice(0, 2).toUpperCase()}
                   </div>
 
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between">
                       <h4 className="text-base font-black text-slate-900 truncate">
-                        {selectedEncounter?.patient?.name || "Ahmed Khan ♂"}
+                        {selectedEncounter?.patient?.name || "No Patient Selected"}
                       </h4>
-                      <span className="rounded-full bg-red-50 text-red-600 px-2 py-0.5 text-[10px] font-extrabold border border-red-200">
-                        {selectedEncounter?.isPending ? "Pending Triage" : "Triaged"}
+                      <span className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold border ${selectedEncounter?.isPending ? "bg-amber-50 text-amber-700 border-amber-200" : selectedEncounter ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-slate-100 text-slate-600 border-slate-200"}`}>
+                        {selectedEncounter ? (selectedEncounter.isPending ? "Pending Triage" : "Triaged") : "Waiting"}
                       </span>
                     </div>
 
                     <div className="text-xs text-slate-500 font-medium mt-0.5">
-                      {selectedEncounter?.patient?.age || 58} Y · {selectedEncounter?.patient?.gender || "Male"} · MRN: {selectedEncounter?.patient?.mrn || "00012345"}
+                      {selectedEncounter?.patient?.age ?? "—"} Y · {selectedEncounter?.patient?.gender || "—"} · MRN: {selectedEncounter?.patient?.mrn || "—"}
                     </div>
 
                     <div className="text-xs text-slate-500 mt-1">
-                      Phone: <span className="font-mono">{selectedEncounter?.patient?.mobile || "0300-1234567"}</span>
+                      Phone: <span className="font-mono">{selectedEncounter?.patient?.mobile || "—"}</span>
                     </div>
 
                     <div className="text-[11.5px] text-slate-400 mt-0.5">
-                      Arrived: {selectedEncounter?.arrival ? new Date(selectedEncounter.arrival).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "10:02 AM"}
+                      Arrived: {selectedEncounter?.arrival ? new Date(selectedEncounter.arrival).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"}
                     </div>
 
                     <div className="text-[11.5px] text-slate-500 font-medium mt-0.5">
-                      Location: <span className="text-slate-800 font-bold">ED - Triage Bay 1</span>
+                      Station: <span className="text-slate-800 font-bold">{activeStaff?.room || "Triage Room 1"}{activeStaff?.floor ? ` (${activeStaff.floor})` : ""}</span>
                     </div>
                   </div>
                 </div>
@@ -1219,7 +1036,12 @@ export default function TriageWorkspace() {
             </div>
 
             {/* Triage Assessment Form Card */}
-            <div className="bg-white rounded-2xl border border-black/[0.06] shadow-xs p-4 space-y-4">
+            <div
+              ref={assessmentRef}
+              className={`bg-white rounded-2xl border shadow-xs p-4 space-y-4 transition-all duration-300 ${
+                focusPulse ? "ring-2 ring-[#0078d4]/40 border-[#0078d4]/50" : "border-black/[0.06]"
+              }`}
+            >
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-extrabold text-slate-900">Triage Assessment</h3>
                 {selectedEncounter?.token?.number && (
@@ -1242,7 +1064,7 @@ export default function TriageWorkspace() {
                         onClick={() => setSelectedEsi(esi.level)}
                         className={`py-2 px-1 rounded-xl text-center transition font-bold border flex flex-col items-center justify-center ${
                           isSelected
-                            ? "shadow-sm text-white"
+                            ? "shadow-sm text-white-force"
                             : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
                         }`}
                         style={{
@@ -1263,6 +1085,7 @@ export default function TriageWorkspace() {
                 <label className="text-xs font-bold text-slate-700">Chief Complaint</label>
                 <div className="relative">
                   <input
+                    ref={complaintInputRef}
                     type="text"
                     value={chiefComplaint}
                     onChange={(e) => setChiefComplaint(e.target.value)}
@@ -1406,10 +1229,10 @@ export default function TriageWorkspace() {
                         className={`h-7 rounded-lg text-xs font-bold transition ${
                           isSelected
                             ? isHigh
-                              ? "bg-red-600 text-white shadow-xs"
+                              ? "bg-red-600 text-white-force shadow-xs"
                               : isMed
-                              ? "bg-amber-500 text-white shadow-xs"
-                              : "bg-emerald-600 text-white shadow-xs"
+                              ? "bg-amber-500 text-white-force shadow-xs"
+                              : "bg-emerald-600 text-white-force shadow-xs"
                             : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                         }`}
                       >
@@ -1436,7 +1259,7 @@ export default function TriageWorkspace() {
                           type="button"
                           onClick={() => setQsofaRR(true)}
                           className={`px-2.5 py-0.5 text-[11px] font-bold ${
-                            qsofaRR ? "bg-red-600 text-white" : "bg-slate-50 text-slate-600"
+                            qsofaRR ? "bg-red-600 text-white-force" : "bg-slate-50 text-slate-600"
                           }`}
                         >
                           Yes
@@ -1461,7 +1284,7 @@ export default function TriageWorkspace() {
                           type="button"
                           onClick={() => setQsofaSBP(true)}
                           className={`px-2.5 py-0.5 text-[11px] font-bold ${
-                            qsofaSBP ? "bg-red-600 text-white" : "bg-slate-50 text-slate-600"
+                            qsofaSBP ? "bg-red-600 text-white-force" : "bg-slate-50 text-slate-600"
                           }`}
                         >
                           Yes
@@ -1486,7 +1309,7 @@ export default function TriageWorkspace() {
                           type="button"
                           onClick={() => setQsofaAMS(true)}
                           className={`px-2.5 py-0.5 text-[11px] font-bold ${
-                            qsofaAMS ? "bg-red-600 text-white" : "bg-slate-50 text-slate-600"
+                            qsofaAMS ? "bg-red-600 text-white-force" : "bg-slate-50 text-slate-600"
                           }`}
                         >
                           Yes
@@ -1542,7 +1365,7 @@ export default function TriageWorkspace() {
                           className="w-24 text-[11px] bg-white border border-slate-300 rounded px-1.5 py-0.5 outline-none"
                           placeholder="e.g. Sulfa"
                         />
-                        <button type="button" onClick={handleAddAllergy} className="text-[10px] bg-blue-600 text-white px-1.5 py-0.5 rounded font-bold">Add</button>
+                        <button type="button" onClick={handleAddAllergy} className="text-[10px] bg-blue-600 text-white-force px-1.5 py-0.5 rounded font-bold">Add</button>
                       </div>
                     ) : (
                       <button
@@ -1584,7 +1407,7 @@ export default function TriageWorkspace() {
                     type="button"
                     onClick={handleCompleteTriage}
                     disabled={busy}
-                    className="flex-[2] py-2.5 bg-[#0078d4] hover:bg-[#106ebe] text-white text-xs font-extrabold rounded-xl shadow-xs transition flex items-center justify-center gap-1.5"
+                    className="flex-[2] py-2.5 bg-[#0078d4] hover:bg-[#106ebe] text-white-force text-xs font-extrabold rounded-xl shadow-xs transition flex items-center justify-center gap-1.5"
                   >
                     {busy ? "Processing Triage..." : (selectedEncounter?.isPending ? "Complete Triage" : "Update / Save Triage")} <ChevronDown size={14} />
                   </button>
@@ -1600,12 +1423,165 @@ export default function TriageWorkspace() {
               </div>
             </div>
 
+            {/* Triage Analytics (Today) Panel */}
+            <div className="bg-white rounded-2xl border border-black/[0.06] shadow-xs p-4 space-y-4">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                <h3 className="text-sm font-extrabold text-slate-900">Triage Analytics (Today)</h3>
+                <span className="text-[11px] font-bold text-slate-400">Live Hospital Metrics</span>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/60">
+                  <div className="text-[11px] text-slate-500 font-medium">Total Arrivals</div>
+                  <div className="text-lg font-black text-slate-900 mt-0.5">{stats.totalArrivals}</div>
+                  <div className="text-[10px] text-slate-500 font-semibold">Checked in today</div>
+                </div>
+
+                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/60">
+                  <div className="text-[11px] text-slate-500 font-medium">Seen / Triaged</div>
+                  <div className="text-lg font-black text-slate-900 mt-0.5">{stats.triagedCount}</div>
+                  <div className="text-[10px] text-emerald-600 font-semibold">Triage completed</div>
+                </div>
+
+                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/60">
+                  <div className="text-[11px] text-slate-500 font-medium">Awaiting Triage</div>
+                  <div className="text-lg font-black text-slate-900 mt-0.5">{stats.pendingCount}</div>
+                  <div className="text-[10px] text-amber-600 font-semibold">Pending queue</div>
+                </div>
+
+                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/60">
+                  <div className="text-[11px] text-slate-500 font-medium">Critical / Resus</div>
+                  <div className="text-lg font-black text-slate-900 mt-0.5">{stats.criticalResus}</div>
+                  <div className="text-[10px] text-slate-500 font-semibold">ESI Level 1 active</div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                {/* Peak Hours Bar Chart */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-800">Arrivals by Hour</span>
+                    {hoveredHour !== null && (
+                      <span className="text-[10.5px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded">
+                        {hourlyData.buckets[hoveredHour]?.label}: {hourlyData.buckets[hoveredHour]?.count} arrivals
+                      </span>
+                    )}
+                  </div>
+
+                  {hoveredHour === null && (() => {
+                    const peakBucket = hourlyData.buckets.reduce(
+                      (best, b) => (b.count > (best?.count ?? -1) ? b : best),
+                      hourlyData.buckets[0]
+                    );
+                    return (
+                      <div className="flex justify-center">
+                        <span className="bg-blue-50 text-blue-700 border border-blue-200 text-[10.5px] font-extrabold px-3 py-0.5 rounded-lg shadow-2xs flex items-center gap-1.5">
+                          <span className="h-1.5 w-1.5 rounded-full bg-blue-600" />
+                          {peakBucket && peakBucket.count > 0
+                            ? `Peak: ${peakBucket.label} · ${peakBucket.count} arrival${peakBucket.count === 1 ? "" : "s"}`
+                            : "No arrivals plotted yet"}
+                        </span>
+                      </div>
+                    );
+                  })()}
+
+                  <div className="h-32 w-full pt-2">
+                    <svg viewBox="0 0 300 100" className="w-full h-full overflow-visible">
+                      {hourlyData.buckets.map((b, i) => {
+                        const barWidth = 16;
+                        const gap = (300 - barWidth * hourlyData.buckets.length) / (hourlyData.buckets.length + 1);
+                        const x = gap + i * (barWidth + gap);
+                        const height = b.count > 0 && hourlyData.maxCount > 0 ? Math.max(10, (b.count / hourlyData.maxCount) * 80) : 6;
+                        const y = 90 - height;
+                        const isPeak = b.count > 0 && b.count === hourlyData.maxCount;
+
+                        return (
+                          <g
+                            key={i}
+                            onMouseEnter={() => setHoveredHour(i)}
+                            onMouseLeave={() => setHoveredHour(null)}
+                            className="cursor-pointer"
+                          >
+                            <rect
+                              x={x}
+                              y={y}
+                              width={barWidth}
+                              height={height}
+                              rx={3}
+                              fill={isPeak ? "#2563eb" : b.count > 0 ? "#60a5fa" : "#e2e8f0"}
+                              className="transition-colors hover:fill-blue-500"
+                            />
+                            <text
+                              x={x + barWidth / 2}
+                              y={98}
+                              textAnchor="middle"
+                              fontSize="6"
+                              fill="#94a3b8"
+                              fontWeight="600"
+                            >
+                              {b.label.split(" ")[0]}
+                            </text>
+                          </g>
+                        );
+                      })}
+                      <line x1="0" y1="90" x2="300" y2="90" stroke="#e2e8f0" strokeWidth="1" />
+                    </svg>
+                  </div>
+                </div>
+
+                {/* Donut Chart: Patients by Triage Level */}
+                <div className="space-y-2">
+                  <div className="text-xs font-bold text-slate-800">Patients by Triage Level</div>
+
+                  <div className="flex items-center gap-3">
+                    <div className="relative h-28 w-28 shrink-0 grid place-items-center">
+                      <svg viewBox="0 0 42 42" className="h-28 w-28 -rotate-90">
+                        <circle cx="21" cy="21" r="15.915" fill="none" stroke="#f1f5f9" strokeWidth="5" />
+                        <circle cx="21" cy="21" r="15.915" fill="none" stroke="#ef4444" strokeWidth="5" strokeDasharray={`${p1} ${100 - p1}`} strokeDashoffset="0" />
+                        <circle cx="21" cy="21" r="15.915" fill="none" stroke="#f97316" strokeWidth="5" strokeDasharray={`${p2} ${100 - p2}`} strokeDashoffset={`${-p1}`} />
+                        <circle cx="21" cy="21" r="15.915" fill="none" stroke="#eab308" strokeWidth="5" strokeDasharray={`${p3} ${100 - p3}`} strokeDashoffset={`${-(p1 + p2)}`} />
+                        <circle cx="21" cy="21" r="15.915" fill="none" stroke="#22c55e" strokeWidth="5" strokeDasharray={`${p4} ${100 - p4}`} strokeDashoffset={`${-(p1 + p2 + p3)}`} />
+                        <circle cx="21" cy="21" r="15.915" fill="none" stroke="#3b82f6" strokeWidth="5" strokeDasharray={`${p5} ${100 - p5}`} strokeDashoffset={`${-(p1 + p2 + p3 + p4)}`} />
+                      </svg>
+                      <div className="absolute text-center pointer-events-none">
+                        <div className="text-sm font-black text-slate-900 leading-none">{totalDonut}</div>
+                        <div className="text-[8.5px] text-slate-400 font-bold">Total</div>
+                      </div>
+                    </div>
+
+                    <div className="space-y-1 text-[10.5px] font-medium text-slate-600 flex-1">
+                      <div className="flex items-center justify-between">
+                        <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-red-500 shrink-0" /><span>Level 1 (Resus)</span></span>
+                        <b className="text-slate-900">{stats.level1Count} ({p1}%)</b>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-orange-500 shrink-0" /><span>Level 2 (Emergent)</span></span>
+                        <b className="text-slate-900">{stats.level2Count} ({p2}%)</b>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-yellow-500 shrink-0" /><span>Level 3 (Urgent)</span></span>
+                        <b className="text-slate-900">{stats.level3Count} ({p3}%)</b>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" /><span>Level 4 (Less Urgent)</span></span>
+                        <b className="text-slate-900">{stats.level4Count} ({p4}%)</b>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-blue-500 shrink-0" /><span>Level 5 (Non-Urgent)</span></span>
+                        <b className="text-slate-900">{stats.level5Count} ({p5}%)</b>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
           </div>
 
           {/* =========================================================
-              RIGHT COLUMN (3 Cols): AI Copilot, Recommended Actions, Bed Availability
+              RIGHT COLUMN (4 Cols): AI Copilot, Recommended Actions, Quick Actions
              ========================================================= */}
-          <div className="lg:col-span-3 space-y-4">
+          <div className="lg:col-span-4 space-y-4">
             
             {/* AI Copilot Card */}
             <div className="bg-white rounded-2xl border border-black/[0.06] shadow-xs p-4 space-y-3">
@@ -1636,7 +1612,7 @@ export default function TriageWorkspace() {
                     copilotTab === "tasks" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500 hover:text-slate-800"
                   }`}
                 >
-                  Tasks (4)
+                  Tasks ({stats.pendingCount})
                 </button>
                 <button
                   type="button"
@@ -1651,66 +1627,61 @@ export default function TriageWorkspace() {
 
               {/* Copilot Tab Content */}
               {copilotTab === "insights" && (
-                <div className="space-y-2.5">
-                  {/* Insight 1 */}
-                  <div className="p-2.5 rounded-xl bg-red-50/60 border border-red-200/60 text-xs space-y-1">
-                    <div className="flex items-center justify-between">
-                      <span className="font-extrabold text-red-700 flex items-center gap-1">
-                        <AlertTriangle size={12} className="text-red-600" /> High Troponin
-                      </span>
-                      <span className="text-[10px] text-slate-400 font-medium">5 min ago</span>
+                <div className="space-y-2.5 text-xs">
+                  <div className="p-2.5 rounded-xl bg-sky-50/70 border border-sky-200/60 space-y-1">
+                    <div className="font-extrabold text-sky-800 flex items-center gap-1">
+                      <Activity size={12} className="text-sky-600" /> Queue Overview
                     </div>
                     <p className="text-[11.5px] text-slate-600">
-                      Troponin levels are elevated. Monitor and review ECG.
+                      {stats.pendingCount} pending triage · {stats.triagedCount} completed today.
                     </p>
                   </div>
 
-                  {/* Insight 2 */}
-                  <div className="p-2.5 rounded-xl bg-purple-50/60 border border-purple-200/60 text-xs space-y-1">
-                    <div className="flex items-center justify-between">
-                      <span className="font-extrabold text-purple-700 flex items-center gap-1">
-                        <Pill size={12} className="text-purple-600" /> Drug Interaction
-                      </span>
-                      <span className="text-[10px] text-slate-400 font-medium">15 min ago</span>
+                  {selectedEncounter && (
+                    <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70 space-y-1">
+                      <div className="font-extrabold text-slate-800">Selected Patient Vitals Check</div>
+                      <p className="text-[11.5px] text-slate-600">
+                        {vitals.spo2 && Number(vitals.spo2) < 94 ? "⚠️ SpO2 < 94% detected — prioritize respiratory check. " : ""}
+                        {vitals.bp_systolic && Number(vitals.bp_systolic) >= 140 ? "⚠️ Elevated systolic BP recorded. " : ""}
+                        {(!vitals.bp_systolic && !vitals.heart_rate && !vitals.spo2)
+                          ? "Vitals not recorded yet for this encounter."
+                          : "Recorded vitals ready for ESI validation."}
+                      </p>
                     </div>
-                    <p className="text-[11.5px] text-slate-600">
-                      Clopidogrel may interact with Omeprazole.
-                    </p>
-                  </div>
+                  )}
 
-                  {/* Insight 3 */}
-                  <div className="p-2.5 rounded-xl bg-amber-50/60 border border-amber-200/60 text-xs space-y-1">
-                    <div className="flex items-center justify-between">
-                      <span className="font-extrabold text-amber-700 flex items-center gap-1">
-                        <AlertCircle size={12} className="text-amber-600" /> Risk Alert
-                      </span>
-                      <span className="text-[10px] text-slate-400 font-medium">30 min ago</span>
+                  {qsofaScore >= 2 && (
+                    <div className="p-2.5 rounded-xl bg-red-50/70 border border-red-200/70 space-y-1">
+                      <div className="font-extrabold text-red-700 flex items-center gap-1">
+                        <AlertTriangle size={12} className="text-red-600" /> Positive qSOFA Screen ({qsofaScore}/3)
+                      </div>
+                      <p className="text-[11.5px] text-slate-600">
+                        Alert attending physician for sepsis protocol evaluation.
+                      </p>
                     </div>
-                    <p className="text-[11.5px] text-slate-600">
-                      Readmission risk is Moderate. Ensure follow up.
-                    </p>
-                  </div>
+                  )}
                 </div>
               )}
 
               {copilotTab === "tasks" && (
                 <div className="space-y-2 text-xs">
-                  <div className="p-2 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between">
-                    <span className="font-medium text-slate-700">12-Lead ECG Acquisition</span>
-                    <span className="text-[10px] font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded">STAT</span>
-                  </div>
-                  <div className="p-2 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between">
-                    <span className="font-medium text-slate-700">Serial Troponin at 6h</span>
-                    <span className="text-[10px] font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded">Pending</span>
-                  </div>
-                  <div className="p-2 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between">
-                    <span className="font-medium text-slate-700">Cardiology Admission Consult</span>
-                    <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded">Assigned</span>
-                  </div>
-                  <div className="p-2 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between">
-                    <span className="font-medium text-slate-700">Telemetry Patch Setup</span>
-                    <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded">Active</span>
-                  </div>
+                  {pendingQueue.length === 0 ? (
+                    <div className="p-4 text-center text-[11px] text-slate-400 border border-dashed border-slate-200 rounded-xl">
+                      No pending patients awaiting triage.
+                    </div>
+                  ) : (
+                    pendingQueue.slice(0, 6).map((enc: any) => (
+                      <button
+                        key={enc.encounter_id}
+                        type="button"
+                        onClick={() => handleSelectPatient(enc)}
+                        className="w-full text-left p-2 rounded-xl bg-slate-50 hover:bg-sky-50 border border-slate-200/70 flex items-center justify-between transition"
+                      >
+                        <span className="font-semibold text-slate-800 truncate">{enc.patient?.name || "Patient"}</span>
+                        <span className="text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded shrink-0">Needs Triage</span>
+                      </button>
+                    ))
+                  )}
                 </div>
               )}
 
@@ -1721,7 +1692,7 @@ export default function TriageWorkspace() {
                       <div
                         key={i}
                         className={`p-2 rounded-xl ${
-                          r.role === "user" ? "bg-blue-600 text-white ml-4" : "bg-slate-100 text-slate-800 mr-2"
+                          r.role === "user" ? "bg-blue-600 text-white-force ml-4" : "bg-slate-100 text-slate-800 mr-2"
                         }`}
                       >
                         {r.text}
@@ -1743,7 +1714,7 @@ export default function TriageWorkspace() {
                     <button
                       type="button"
                       onClick={handleSendCopilot}
-                      className="p-2 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition"
+                      className="p-2 bg-blue-600 text-white-force rounded-xl hover:bg-blue-700 transition"
                     >
                       <Send size={13} />
                     </button>
@@ -1752,86 +1723,82 @@ export default function TriageWorkspace() {
               )}
             </div>
 
-            {/* Recommended Actions */}
+            {/* Dynamic Recommended Triage Actions */}
             <div className="bg-white rounded-2xl border border-black/[0.06] shadow-xs p-4 space-y-3">
-              <h3 className="text-xs font-extrabold text-slate-900">Recommended Actions</h3>
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs font-extrabold text-slate-900">Recommended Triage Actions</h3>
+                {selectedEncounter && (
+                  <span className="text-[10px] font-bold text-slate-400">Complaint-guided</span>
+                )}
+              </div>
 
               <div className="space-y-2 text-xs">
-                {/* Action 1 */}
-                <div className="flex items-center justify-between p-1.5 rounded-xl hover:bg-slate-50 transition">
-                  <div className="flex items-center gap-2 font-semibold text-slate-700">
-                    <CheckCircle2 size={14} className="text-blue-600" />
-                    <span>Order ECG</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setActionNotice("12-Lead ECG order sent to cardiology technician.");
-                      setTimeout(() => setActionNotice(null), 3000);
-                    }}
-                    className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-bold text-slate-700 text-[11px] shadow-2xs"
-                  >
-                    Order
-                  </button>
-                </div>
+                {(() => {
+                  const text = (chiefComplaint || selectedEncounter?.reason || "").toLowerCase();
+                  const actions: { label: string; buttonLabel: string; noteText: string }[] = [];
 
-                {/* Action 2 */}
-                <div className="flex items-center justify-between p-1.5 rounded-xl hover:bg-slate-50 transition">
-                  <div className="flex items-center gap-2 font-semibold text-slate-700">
-                    <CheckCircle2 size={14} className="text-blue-600" />
-                    <span>Repeat Troponin in 6 hours</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setActionNotice("Repeat Troponin order scheduled for 6h.");
-                      setTimeout(() => setActionNotice(null), 3000);
-                    }}
-                    className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-bold text-slate-700 text-[11px] shadow-2xs"
-                  >
-                    Order
-                  </button>
-                </div>
+                  if (vitals.spo2 && Number(vitals.spo2) > 0 && Number(vitals.spo2) < 94) {
+                    actions.push({
+                      label: "Re-check SpO₂ & respiratory effort",
+                      buttonLabel: "Log Note",
+                      noteText: "SpO2 < 94% flagged — repeat pulse oximetry and respiratory monitoring initiated.",
+                    });
+                  }
 
-                {/* Action 3 */}
-                <div className="flex items-center justify-between p-1.5 rounded-xl hover:bg-slate-50 transition">
-                  <div className="flex items-center gap-2 font-semibold text-slate-700">
-                    <CheckCircle2 size={14} className="text-blue-600" />
-                    <span>Echocardiogram</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setActionNotice("STAT Echocardiogram requisition submitted.");
-                      setTimeout(() => setActionNotice(null), 3000);
-                    }}
-                    className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-bold text-slate-700 text-[11px] shadow-2xs"
-                  >
-                    Order
-                  </button>
-                </div>
+                  if (/chest|cardiac|palpit|angina|heart/.test(text)) {
+                    actions.push(
+                      { label: "Obtain baseline 12-lead ECG", buttonLabel: "Log Note", noteText: "Baseline 12-lead ECG requested at triage." },
+                      { label: "Monitor BP & pulse rate closely", buttonLabel: "Log Note", noteText: "Frequent BP & cardiac rhythm monitoring added to intake." },
+                      { label: "Verify chest pain onset & radiation", buttonLabel: "Log Note", noteText: "Chest pain character, onset, and radiation documented." },
+                    );
+                  } else if (/knee|joint|orth|fracture|sprain|back|shoulder|ankle|bone|leg/.test(text)) {
+                    actions.push(
+                      { label: "Document Pain Score (0–10) & mobility", buttonLabel: "Log Note", noteText: "Assessed pain intensity, weight-bearing tolerance, and joint mobility." },
+                      { label: "Inspect swelling / redness / trauma history", buttonLabel: "Log Note", noteText: "Checked affected site for swelling, tenderness, and injury history." },
+                      { label: "Route to Orthopaedics / General Consult", buttonLabel: "Routing", noteText: "" },
+                    );
+                  } else if (/fever|cold|cough|breath|wheez|flu|sore|throat/.test(text)) {
+                    actions.push(
+                      { label: "Verify Temperature & SpO₂", buttonLabel: "Log Note", noteText: "Oral/tympanic temperature and SpO2 verified at triage." },
+                      { label: "Document symptom onset duration", buttonLabel: "Log Note", noteText: "Fever/respiratory symptom duration and red flags recorded." },
+                      { label: "Assess hydration & respiratory rate", buttonLabel: "Log Note", noteText: "Hydration status and resting RR assessed." },
+                    );
+                  } else {
+                    actions.push(
+                      { label: "Verify full baseline vital signs", buttonLabel: "Log Note", noteText: "Baseline BP, HR, RR, SpO2, and temperature verified." },
+                      { label: "Confirm allergies & pain score", buttonLabel: "Log Note", noteText: "Known drug allergies and pain score confirmed with patient." },
+                      { label: "Review assigned consulting doctor", buttonLabel: "Routing", noteText: "" },
+                    );
+                  }
 
-                {/* Action 4 */}
-                <div className="flex items-center justify-between p-1.5 rounded-xl hover:bg-slate-50 transition">
-                  <div className="flex items-center gap-2 font-semibold text-slate-700">
-                    <CheckCircle2 size={14} className="text-blue-600" />
-                    <span>Monitor BP closely</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setActionNotice("BP Q15M protocol added to nursing chart.");
-                      setTimeout(() => setActionNotice(null), 3000);
-                    }}
-                    className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-bold text-slate-700 text-[11px] shadow-2xs"
-                  >
-                    Add Note
-                  </button>
-                </div>
+                  return actions.slice(0, 4).map((act) => (
+                    <div key={act.label} className="flex items-center justify-between gap-2 p-1.5 rounded-xl hover:bg-slate-50 transition">
+                      <div className="flex items-center gap-2 font-semibold text-slate-700 min-w-0">
+                        <CheckCircle2 size={14} className="text-blue-600 shrink-0" />
+                        <span className="truncate">{act.label}</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (act.buttonLabel === "Routing") {
+                            setShowRoutingModal(true);
+                            return;
+                          }
+                          setNotes((prev) => (prev ? `${prev}\n• ${act.noteText}` : `• ${act.noteText}`));
+                          setActionNotice(`Added to triage notes: ${act.label}`);
+                          setTimeout(() => setActionNotice(null), 3000);
+                        }}
+                        className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-bold text-slate-700 text-[11px] shadow-2xs shrink-0"
+                      >
+                        {act.buttonLabel}
+                      </button>
+                    </div>
+                  ));
+                })()}
               </div>
             </div>
 
-            {/* Quick Actions Grid (6 buttons) */}
+            {/* Quick Actions Grid */}
             <div className="bg-white rounded-2xl border border-black/[0.06] shadow-xs p-4 space-y-3">
               <h3 className="text-xs font-extrabold text-slate-900">Quick Actions</h3>
 
@@ -1841,7 +1808,7 @@ export default function TriageWorkspace() {
                   onClick={() => nav("/reception")}
                   className="p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-left font-bold text-slate-700 flex items-center gap-2 transition"
                 >
-                  <UserPlus size={14} className="text-blue-600" /> Create Patient
+                  <UserPlus size={14} className="text-blue-600" /> View Reception
                 </button>
 
                 <button
@@ -1849,13 +1816,13 @@ export default function TriageWorkspace() {
                   onClick={() => nav("/copilot")}
                   className="p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-left font-bold text-slate-700 flex items-center gap-2 transition"
                 >
-                  <Search size={14} className="text-slate-600" /> Find Patient
+                  <Search size={14} className="text-slate-600" /> Patient Directory
                 </button>
 
                 <button
                   type="button"
                   onClick={() => {
-                    setActionNotice("Printing wristband for current patient...");
+                    setActionNotice(selectedEncounter?.patient?.name ? `Wristband print queued for ${selectedEncounter.patient.name}.` : "Select a patient first to print wristband.");
                     setTimeout(() => setActionNotice(null), 3000);
                   }}
                   className="p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-left font-bold text-slate-700 flex items-center gap-2 transition"
@@ -1865,13 +1832,10 @@ export default function TriageWorkspace() {
 
                 <button
                   type="button"
-                  onClick={() => {
-                    setActionNotice("Emergency transport dispatch requested.");
-                    setTimeout(() => setActionNotice(null), 3000);
-                  }}
+                  onClick={() => nav("/care-team")}
                   className="p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-left font-bold text-slate-700 flex items-center gap-2 transition"
                 >
-                  <Activity size={14} className="text-amber-600" /> Request Transport
+                  <Users size={14} className="text-amber-600" /> Care Team Roster
                 </button>
 
                 <button
@@ -1879,7 +1843,7 @@ export default function TriageWorkspace() {
                   onClick={() => nav("/lab")}
                   className="p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-left font-bold text-slate-700 flex items-center gap-2 transition"
                 >
-                  <FlaskConical size={14} className="text-teal-600" /> Lab Orders
+                  <FlaskConical size={14} className="text-teal-600" /> View Lab Status
                 </button>
 
                 <button
@@ -1887,40 +1851,37 @@ export default function TriageWorkspace() {
                   onClick={() => nav("/radiology")}
                   className="p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-left font-bold text-slate-700 flex items-center gap-2 transition"
                 >
-                  <Scan size={14} className="text-cyan-600" /> Imaging Orders
+                  <Scan size={14} className="text-cyan-600" /> View Imaging
                 </button>
               </div>
             </div>
 
-            {/* Bed Availability (ED) */}
+            {/* Live Station & Queue Snapshot */}
             <div className="bg-white rounded-2xl border border-black/[0.06] shadow-xs p-4 space-y-3">
               <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                <h3 className="text-xs font-extrabold text-slate-900">Bed Availability (ED)</h3>
-                <button type="button" onClick={() => nav("/copilot?view=map")} className="text-[11px] font-bold text-blue-600 hover:underline">
-                  View All
+                <h3 className="text-xs font-extrabold text-slate-900">Department Queue Snapshot</h3>
+                <button type="button" onClick={() => nav("/command")} className="text-[11px] font-bold text-blue-600 hover:underline">
+                  Command Center
                 </button>
               </div>
 
               <div className="grid grid-cols-3 gap-2 text-center">
-                {/* Resus Bays */}
                 <div className="p-2 rounded-xl bg-slate-50 border border-slate-200/80">
-                  <div className="text-[9.5px] font-bold text-slate-400 uppercase">Resus Bays</div>
-                  <div className="text-base font-black text-slate-900 my-0.5">2 / 4</div>
-                  <div className="text-[9px] text-emerald-600 font-bold">↑ Available</div>
+                  <div className="text-[9.5px] font-bold text-slate-400 uppercase">Awaiting</div>
+                  <div className="text-base font-black text-amber-600 my-0.5">{stats.pendingCount}</div>
+                  <div className="text-[9px] text-slate-500 font-bold">In Triage</div>
                 </div>
 
-                {/* Treatment Beds */}
                 <div className="p-2 rounded-xl bg-slate-50 border border-slate-200/80">
-                  <div className="text-[9.5px] font-bold text-slate-400 uppercase">Treatment Beds</div>
-                  <div className="text-base font-black text-slate-900 my-0.5">8 / 18</div>
-                  <div className="text-[9px] text-emerald-600 font-bold">↑ Available</div>
+                  <div className="text-[9.5px] font-bold text-slate-400 uppercase">Triaged</div>
+                  <div className="text-base font-black text-emerald-600 my-0.5">{stats.triagedCount}</div>
+                  <div className="text-[9px] text-slate-500 font-bold">Today</div>
                 </div>
 
-                {/* Observation */}
                 <div className="p-2 rounded-xl bg-slate-50 border border-slate-200/80">
-                  <div className="text-[9.5px] font-bold text-slate-400 uppercase">Observation</div>
-                  <div className="text-base font-black text-slate-900 my-0.5">6 / 10</div>
-                  <div className="text-[9px] text-emerald-600 font-bold">↑ Available</div>
+                  <div className="text-[9.5px] font-bold text-slate-400 uppercase">Doctors</div>
+                  <div className="text-base font-black text-slate-900 my-0.5">{doctors?.filter((d: any) => d.available).length || 0}</div>
+                  <div className="text-[9px] text-emerald-600 font-bold">Available</div>
                 </div>
               </div>
             </div>
@@ -2032,7 +1993,7 @@ export default function TriageWorkspace() {
                 type="button"
                 onClick={handleSaveRoutingOverride}
                 disabled={busy}
-                className="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-xs transition shadow-xs"
+                className="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 text-white-force font-bold rounded-xl text-xs transition shadow-xs"
               >
                 {busy ? "Saving Routing..." : "Confirm & Route Patient"}
               </button>

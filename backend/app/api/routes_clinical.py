@@ -8,7 +8,7 @@ from __future__ import annotations
 import secrets
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
+from fastapi import APIRouter, Body, Depends, HTTPException, UploadFile, File
 from sqlalchemy import func, select, or_
 from sqlalchemy.orm import Session
 import os
@@ -508,7 +508,7 @@ def upload_lab_attachment(
     elif not order.notes:
         order.notes = "Diagnostic investigation report attached"
 
-    # Upsert LabResult record for full clinical synchronization
+    # Upsert LabResult record for external upload (never mark unreviewed uploads as Normal)
     existing_res = db.scalar(select(models.LabResult).where(models.LabResult.lab_order_id == lab_order_id))
     if not existing_res:
         db.add(models.LabResult(
@@ -517,12 +517,13 @@ def upload_lab_attachment(
             analyte=order.test_name or "Diagnostic Investigation",
             value=None,
             unit="",
-            abnormal_flag="N",
-            status="FINAL",
+            abnormal_flag=None,
+            status="UPLOADED",
         ))
     else:
         existing_res.value = None
-        existing_res.status = "FINAL"
+        existing_res.abnormal_flag = None
+        existing_res.status = "UPLOADED"
 
     _check_and_discharge_lab_visit(db, order.patient_id, encounter_id=order.encounter_id)
     db.commit()
@@ -554,6 +555,16 @@ def encounter_lab(encounter_id: str, db: Session = Depends(get_db)) -> dict:
         appt = db.get(models.Appointment, encounter.appointment_id)
         if appt and appt.reason and appt.reason.startswith("Re-visit follow-up for encounter"):
             parent_id = appt.reason.split("encounter ")[-1].strip()
+    if not parent_id and encounter.visit_type in ("REVISIT", "E_CONSULT"):
+        prior_lab_enc_id = db.scalar(
+            select(models.LabOrder.encounter_id)
+            .where(models.LabOrder.patient_id == encounter.patient_id)
+            .where(models.LabOrder.encounter_id != encounter_id)
+            .order_by(models.LabOrder.ordered_ts.desc())
+            .limit(1)
+        )
+        if prior_lab_enc_id:
+            parent_id = prior_lab_enc_id
             
     target_encounter_ids = [encounter_id]
     if parent_id:
@@ -1216,6 +1227,71 @@ def pay_prescription(rx_id: str, db: Session = Depends(get_db)) -> dict:
     return {"status": "success", "rx_id": rx_id, "prescription_status": rx.status, "token_number": token.token_number}
 
 
+@router.post("/pharmacy/prescriptions/{rx_id}/dismiss")
+def dismiss_prescription(
+    rx_id: str,
+    body: dict = Body(default={}),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Allow a patient to discard a pending pharmacy order (e.g. bought from outside pharmacy)."""
+    rx = db.get(models.Prescription, rx_id)
+    if not rx:
+        raise HTTPException(status_code=404, detail="Prescription not found")
+    if rx.status not in ("APPROVED", "DRAFT"):
+        raise HTTPException(
+            status_code=400,
+            detail=f"Cannot dismiss prescription in status '{rx.status}'",
+        )
+
+    reason = str((body or {}).get("reason") or "Bought from outside pharmacy").strip()
+
+    # Release reserved stock if previously reserved on approval
+    if rx.status == "APPROVED":
+        items = db.scalars(
+            select(models.PrescriptionItem).where(models.PrescriptionItem.rx_id == rx_id)
+        ).all()
+        for item in items:
+            stock = db.scalar(
+                select(models.PharmacyStock).where(
+                    func.lower(models.PharmacyStock.drug_name) == item.drug_name.lower()
+                )
+            )
+            if stock:
+                qty = item.quantity or 1
+                stock.quantity_reserved = max(0, (stock.quantity_reserved or 0) - qty)
+
+    rx.status = "EXTERNAL_PURCHASE" if any(
+        kw in reason.lower() for kw in ("outside", "elsewhere", "external", "home", "already")
+    ) else "DISMISSED"
+
+    # Cancel any waiting pharmacy token if present
+    tokens = db.scalars(
+        select(models.Token)
+        .where(models.Token.encounter_id == rx.encounter_id)
+        .where(models.Token.department == "Pharmacy")
+    ).all()
+    for tk in tokens:
+        if (tk.status or "").upper() not in ("DONE", "COMPLETED"):
+            tk.status = "CANCELLED"
+
+    audit(
+        db,
+        actor_id=rx.patient_id,
+        actor_role="PATIENT",
+        action="PRESCRIPTION_DISMISSED",
+        entity_type="prescription",
+        entity_id=rx.rx_id,
+        metadata={"reason": reason},
+    )
+    db.commit()
+    return {
+        "status": "success",
+        "rx_id": rx_id,
+        "prescription_status": rx.status,
+        "reason": reason,
+    }
+
+
 @router.post("/pharmacy/prescriptions/{rx_id}/ready")
 def ready_prescription(rx_id: str, db: Session = Depends(get_db)) -> dict:
     rx = db.get(models.Prescription, rx_id)
@@ -1430,6 +1506,22 @@ def run_local_lab_analysis(
     # preview is only used when the order did not already have an attachment.
     if analysis.get("preview_uri") and not order.attachment_uri:
         order.attachment_uri = analysis["preview_uri"]
+
+    sev = str(analysis.get("case_flag") or analysis.get("severity") or "").upper()
+    ai_flag = (
+        "C" if "CRITICAL" in sev
+        else ("H" if "HIGH" in sev or "ABNORMAL" in sev
+              else ("A" if "BORDERLINE" in sev or "MODERATE" in sev or "MEDIUM" in sev else "N"))
+    )
+    attached_results = db.scalars(
+        select(models.LabResult).where(models.LabResult.lab_order_id == order.lab_order_id)
+    ).all()
+    for res_row in attached_results:
+        if res_row.status == "UPLOADED":
+            res_row.status = "RESULTED"
+            res_row.abnormal_flag = ai_flag
+        elif not res_row.abnormal_flag:
+            res_row.abnormal_flag = ai_flag
 
     db.commit()
 

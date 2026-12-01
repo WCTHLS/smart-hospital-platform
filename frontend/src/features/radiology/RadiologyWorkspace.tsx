@@ -40,9 +40,8 @@ export default function RadiologyWorkspace() {
   // Copilot States
   const [copilotTab, setCopilotTab] = useState<"findings" | "insights" | "protocols" | "ask">("findings");
   const [chatQuery, setChatQuery] = useState("");
-  const [chatHistory, setChatHistory] = useState<any[]>([
-    { sender: "copilot", text: "AI assessment loaded for CT Chest w/ Contrast. Suggestive filling defect identified in right lower lobe pulmonary artery." }
-  ]);
+  const [chatBusy, setChatBusy] = useState(false);
+  const [chatHistory, setChatHistory] = useState<any[]>([]);
 
   const { data: orders, refetch } = useQuery({
     queryKey: ["lab-orders"],
@@ -230,15 +229,28 @@ export default function RadiologyWorkspace() {
     }
   };
 
-  const handleSendChat = (e: React.FormEvent) => {
+  const handleSendChat = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!chatQuery.trim()) return;
-    const userMsg = { sender: "user", text: chatQuery };
-    setChatHistory(prev => [...prev, userMsg]);
-    setTimeout(() => {
-      setChatHistory(prev => [...prev, { sender: "copilot", text: "Correlating with prior imaging. Scan from 12 May 2024 shows stable hilar structures. Findings suggest localized embolus." }]);
-    }, 800);
+    const q = chatQuery.trim();
+    if (!q || chatBusy) return;
+    setChatHistory((prev) => [...prev, { sender: "user", text: q }]);
     setChatQuery("");
+    setChatBusy(true);
+    try {
+      const res = await api.aiCopilot({
+        message: q,
+        role: "radiology",
+        encounter_id: liveSelectedOrder?.encounter_id || null,
+        context_note: liveSelectedOrder
+          ? `Study: ${liveSelectedOrder.test_name}, Status: ${liveSelectedOrder.status}, AI Summary: ${liveSelectedOrder.ai_analysis_summary || "None"}`
+          : "No imaging study selected.",
+      });
+      setChatHistory((prev) => [...prev, { sender: "copilot", text: res.reply }]);
+    } catch (err: any) {
+      setChatHistory((prev) => [...prev, { sender: "copilot", text: err?.message || "Copilot error." }]);
+    } finally {
+      setChatBusy(false);
+    }
   };
 
   return (
@@ -256,12 +268,12 @@ export default function RadiologyWorkspace() {
       {/* Top Queue Counters */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6 text-left">
         {[
-          { label: "CT Queue", count: getQueueCount("CT") || 12, color: "#0078d4" },
-          { label: "MRI Queue", count: getQueueCount("MRI") || 8, color: "#CA5010" },
-          { label: "X-Ray Queue", count: getQueueCount("X-RAY") || 18, color: "#8764B8" },
-          { label: "US Queue", count: getQueueCount("US") || 6, color: "#16a34a" },
-          { label: "Pending Reports", count: radiologyOrders.filter((o: any) => o.status === "SAMPLE_COLLECTED").length || 24, color: "#D13438" },
-          { label: "Critical Results", count: radiologyOrders.filter((o: any) => o.status === "RESULTED" && o.results?.some((r: any) => r.flag && r.flag !== "N")).length || 3, color: "#e11d48" }
+          { label: "CT Queue", count: getQueueCount("CT"), color: "#0078d4" },
+          { label: "MRI Queue", count: getQueueCount("MRI"), color: "#CA5010" },
+          { label: "X-Ray Queue", count: getQueueCount("X-RAY"), color: "#8764B8" },
+          { label: "US Queue", count: getQueueCount("US"), color: "#16a34a" },
+          { label: "Pending Reports", count: radiologyOrders.filter((o: any) => o.status === "SAMPLE_COLLECTED").length, color: "#D13438" },
+          { label: "Critical Results", count: radiologyOrders.filter((o: any) => o.status === "RESULTED" && o.results?.some((r: any) => r.flag && r.flag !== "N")).length, color: "#e11d48" }
         ].map((k) => (
           <div key={k.label} className="rounded-2xl border border-black/[0.07] bg-white relative overflow-hidden p-3.5 shadow-[0_2px_8px_rgba(0,0,0,0.01)]">
             <span className="absolute inset-y-0 left-0 w-1" style={{ backgroundColor: k.color }} />
@@ -393,7 +405,7 @@ export default function RadiologyWorkspace() {
               <div className="flex items-center justify-between border-b border-slate-900 pb-2 mb-3">
                 <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#0078d4]">Imaging Viewer</span>
                 <span className="text-xs font-bold text-slate-400 font-mono">
-                  {liveSelectedOrder.patient_name} · CLN-{liveSelectedOrder.lab_order_id.slice(-8).toUpperCase()}
+                  {liveSelectedOrder.patient_name} · {liveSelectedOrder.mrn || liveSelectedOrder.qr_code || liveSelectedOrder.lab_order_id.slice(-8).toUpperCase()}
                 </span>
               </div>
 
@@ -464,14 +476,14 @@ export default function RadiologyWorkspace() {
                         {/* HUD labels */}
                         <div className="absolute top-3 left-3 text-[9px] text-emerald-400 font-mono leading-relaxed bg-black/50 p-2 rounded border border-emerald-500/15">
                           Name: {liveSelectedOrder.patient_name}<br />
-                          MRN: CLN-{liveSelectedOrder.lab_order_id.slice(-8).toUpperCase()}<br />
+                          MRN: {liveSelectedOrder.mrn || liveSelectedOrder.qr_code || liveSelectedOrder.lab_order_id.slice(-8).toUpperCase()}<br />
                           Modality: {liveSelectedOrder.test_name}
                         </div>
 
                         {/* Remove / Replace Scan button */}
                         <button
                           onClick={handleRemoveScan}
-                          className="absolute top-3 right-3 bg-red-600 hover:bg-red-700 text-white font-extrabold text-[10px] py-1 px-2.5 rounded-lg shadow-lg flex items-center gap-1 transition"
+                          className="absolute top-3 right-3 bg-red-600 hover:bg-red-700 text-white-force font-extrabold text-[10px] py-1 px-2.5 rounded-lg shadow-lg flex items-center gap-1 transition"
                           title="Remove uploaded scan to replace with another file"
                         >
                           ✕ Remove Scan
@@ -518,10 +530,10 @@ export default function RadiologyWorkspace() {
 
                     {/* Horizontal Control bar at bottom of center viewport */}
                     <div className="absolute bottom-3 left-1/2 transform -translate-x-1/2 flex items-center gap-1.5 bg-slate-900/90 border border-slate-800 px-3 py-1 rounded-xl shadow-lg">
-                      <button className="text-[10px] font-extrabold text-slate-300 hover:text-white px-2 py-0.5 rounded hover:bg-slate-800">CINE</button>
-                      <button className="text-[10px] font-extrabold text-slate-300 hover:text-white px-2 py-0.5 rounded hover:bg-slate-800">Layout</button>
-                      <button className="text-[10px] font-extrabold text-slate-300 hover:text-white px-2 py-0.5 rounded hover:bg-slate-800">Compare</button>
-                      <button className="text-[10px] font-extrabold text-slate-300 hover:text-white px-2 py-0.5 rounded hover:bg-slate-800">Presets</button>
+                      <button className="text-[10px] font-extrabold text-slate-300 hover:text-white-force px-2 py-0.5 rounded hover:bg-slate-800">CINE</button>
+                      <button className="text-[10px] font-extrabold text-slate-300 hover:text-white-force px-2 py-0.5 rounded hover:bg-slate-800">Layout</button>
+                      <button className="text-[10px] font-extrabold text-slate-300 hover:text-white-force px-2 py-0.5 rounded hover:bg-slate-800">Compare</button>
+                      <button className="text-[10px] font-extrabold text-slate-300 hover:text-white-force px-2 py-0.5 rounded hover:bg-slate-800">Presets</button>
                     </div>
                   </div>
 
@@ -551,7 +563,7 @@ export default function RadiologyWorkspace() {
                     </button>
                     <button 
                       onClick={() => { setScale(1); setBrightness(1); setContrast(1); setInvert(false); setToolActive("none"); }}
-                      className="p-2 rounded-lg hover:bg-slate-900 transition hover:text-white"
+                      className="p-2 rounded-lg hover:bg-slate-900 transition hover:text-white-force"
                       title="Reset Viewer"
                     >
                       <RotateCcw size={15} />
@@ -559,7 +571,7 @@ export default function RadiologyWorkspace() {
                     {gradcamUri && (
                       <button 
                         onClick={() => setShowHeatmap(!showHeatmap)}
-                        className={`p-2 rounded-lg hover:bg-slate-900 transition ${showHeatmap ? "text-amber-400 bg-slate-900 animate-pulse border border-amber-500/20" : "text-slate-400 hover:text-white"}`}
+                        className={`p-2 rounded-lg hover:bg-slate-900 transition ${showHeatmap ? "text-amber-400 bg-slate-900 animate-pulse border border-amber-500/20" : "text-slate-400 hover:text-white-force"}`}
                         title={showHeatmap ? "Show Original Scan" : "Show AI Heatmap (Grad-CAM++)"}
                       >
                         <Sparkles size={15} />
@@ -582,7 +594,7 @@ export default function RadiologyWorkspace() {
                   <div className="space-y-1.5 text-xs text-slate-700 font-semibold">
                     <div>Patient Name: <b className="text-slate-800">{liveSelectedOrder.patient_name}</b></div>
                     <div>Age/Gender: <b>{p360?.patient?.age ?? "21"} Y / {p360?.patient?.gender ?? "Male"}</b></div>
-                    <div>MRN: <b className="font-mono text-[11px] text-slate-500">CLN-{liveSelectedOrder.lab_order_id.slice(-8).toUpperCase()}</b></div>
+                    <div>MRN: <b className="font-mono text-[11px] text-slate-500">{liveSelectedOrder.mrn || liveSelectedOrder.qr_code || liveSelectedOrder.lab_order_id.slice(-8).toUpperCase()}</b></div>
                     <div>Referring Diagnosis: <b>{(!liveSelectedOrder.notes || liveSelectedOrder.notes.includes("FINDINGS")) ? "Shortness of breath, chest pain" : liveSelectedOrder.notes}</b></div>
                     <div>Height/Weight: <b>{p360?.latest_vitals?.height_cm ?? "178"} cm / {p360?.latest_vitals?.weight_kg ?? "82"} kg</b></div>
                     <div>Allergies: <b className="text-rose-600">{p360?.allergies?.map((a: any) => a.substance).join(", ") || "None / No warnings"}</b></div>
@@ -700,72 +712,54 @@ export default function RadiologyWorkspace() {
                 <div className="space-y-3 text-xs">
                   <div className="p-2 border border-black/[0.04] rounded-lg text-slate-650 bg-slate-50">
                     <span className="text-[9px] font-extrabold text-slate-400 block uppercase">Current Study</span>
-                    <b className="text-slate-800 text-[11.5px] block mt-0.5">CT Chest w/ Contrast</b>
+                    <b className="text-slate-800 text-[11.5px] block mt-0.5">
+                      {liveSelectedOrder?.test_name || "No study selected"}
+                    </b>
                   </div>
 
-                  <div className="space-y-1.5">
-                    <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block">AI Findings Summary</span>
-                    <ul className="space-y-1 text-slate-500 font-semibold list-disc pl-3 text-[10.5px]">
-                      <li>No pulmonary nodule detected</li>
-                      <li>Mild emphysematous changes</li>
-                      <li>No pleural effusion</li>
-                      <li>Heart size within normal limits</li>
-                    </ul>
-                    <div className="flex justify-between items-center pt-1">
-                      <span className="text-[10px] text-slate-400">AI Confidence</span>
-                      <span className="text-[11.5px] text-emerald-600 font-extrabold">92%</span>
+                  {liveSelectedOrder ? (
+                    <div className="space-y-2">
+                      <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block">
+                        AI &amp; Technical Summary
+                      </span>
+                      <div className="p-2.5 rounded-xl border border-black/[0.06] bg-slate-50/70 text-[11px] text-slate-700 whitespace-pre-wrap leading-relaxed">
+                        {liveSelectedOrder.ai_analysis_summary ||
+                          liveSelectedOrder.notes ||
+                          "Upload a scan image or DICOM/NIfTI series to run automated AI imaging analysis."}
+                      </div>
+                      <div className="text-[10px] text-slate-500">
+                        Status: <b className="text-slate-800">{liveSelectedOrder.status}</b>
+                      </div>
                     </div>
-                  </div>
-
-                  {/* Comparison with Prior */}
-                  <div className="p-2.5 rounded-xl border border-black/[0.06] bg-slate-50/50 shadow-sm text-left">
-                    <span className="text-[9px] font-extrabold text-slate-400 block uppercase">Comparison with Prior</span>
-                    <b className="text-slate-800 block text-[11px] mt-0.5">CT Chest - 12 May 2024</b>
-                    <span className="text-[10px] text-emerald-650 font-bold block mt-1">No Significant Change</span>
-                    <button className="text-[#0078d4] font-bold text-[10px] hover:underline mt-1.5 block">View Comparison</button>
-                  </div>
-
-                  {/* Suggested Actions */}
-                  <div className="space-y-1.5 pt-2 border-t border-black/[0.04]">
-                    <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block">Suggested Actions</span>
-                    <div className="space-y-1 text-slate-600 font-semibold text-[10px]">
-                      <div className="flex items-center gap-1">✓ Correlate clinically</div>
-                      <div className="flex items-center gap-1">✓ Consider PFT if clinically indicated</div>
-                      <div className="flex items-center gap-1">✓ Follow-up CT in 12 months (optional)</div>
+                  ) : (
+                    <div className="p-3 rounded-xl border border-dashed border-slate-200 text-center text-[11px] text-slate-400">
+                      Select an order from the worklist to inspect AI imaging findings.
                     </div>
-                  </div>
-
-                  {/* Critical Findings Panel */}
-                  <div className="p-2.5 rounded-xl border border-red-500/15 bg-red-500/5 text-slate-700 shadow-sm text-left">
-                    <div className="text-[10.5px] font-extrabold text-red-600 flex items-center gap-1">
-                      <AlertTriangle size={12} /> Pulmonary Embolism Suspected
-                    </div>
-                    <span className="text-[10px] text-slate-500 mt-1 block">
-                      Filling defect in right lower lobe pulmonary artery. AI Confidence: <b>94%</b>
-                    </span>
-                    <div className="flex items-center justify-between mt-2 pt-1 border-t border-red-500/10 text-[9px] font-bold">
-                      <span className="text-slate-400">10:28 AM</span>
-                      <button className="text-red-600 hover:underline">Notify Physician</button>
-                    </div>
-                  </div>
+                  )}
                 </div>
               )}
 
               {/* Insights Tab Content */}
               {copilotTab === "insights" && (
-                <div className="space-y-2 text-xs font-semibold text-slate-500">
-                  <p>• Automated segmentation outlines normal aortic arches.</p>
-                  <p>• Lung nodule volumes calculated automatically (CADv1.2).</p>
-                  <p>• Bone density scores fall within expected standard deviations for patient age.</p>
+                <div className="space-y-2 text-xs font-semibold text-slate-600">
+                  <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                    Total Imaging Orders: <b className="text-slate-900">{radiologyOrders.length}</b>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                    Awaiting Scan / Report: <b className="text-amber-700">{radiologyOrders.filter((o: any) => o.status !== "RESULTED" && o.status !== "COMPLETED").length}</b>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                    Grad-CAM++ / TorchXRayVision / MONAI 3D AI activates automatically upon image upload.
+                  </div>
                 </div>
               )}
 
               {/* Protocols Tab Content */}
               {copilotTab === "protocols" && (
-                <div className="space-y-1.5 text-xs font-bold text-slate-600">
-                  <div className="p-2 rounded-lg bg-slate-50 border border-black/[0.03]">CT PE Protocol Active</div>
-                  <div className="p-2 rounded-lg bg-slate-50 border border-black/[0.03]">Contrast volume: 100 mL Visipaque</div>
-                  <div className="p-2 rounded-lg bg-slate-50 border border-black/[0.03]">Slicing matrix: 512 x 512, 0.625mm</div>
+                <div className="space-y-1.5 text-xs font-semibold text-slate-600">
+                  <div className="p-2 rounded-lg bg-slate-50 border border-slate-200">1. Verify patient identity before acquisition</div>
+                  <div className="p-2 rounded-lg bg-slate-50 border border-slate-200">2. Confirm scan capture &amp; upload PNG/JPG/DICOM/NIfTI</div>
+                  <div className="p-2 rounded-lg bg-slate-50 border border-slate-200">3. Review Grad-CAM++ &amp; sign final impression</div>
                 </div>
               )}
 
@@ -773,15 +767,20 @@ export default function RadiologyWorkspace() {
               {copilotTab === "ask" && (
                 <div className="space-y-2">
                   <div className="h-[220px] overflow-y-auto border border-black/[0.05] rounded-xl bg-slate-50 p-2.5 space-y-2 text-[10.5px] font-semibold text-slate-700 scrollbar-thin">
-                    {chatHistory.map((msg, i) => (
-                      <div key={i} className={`p-2 rounded-xl text-left max-w-[85%] ${
-                        msg.sender === "copilot"
-                          ? "bg-white border border-black/[0.04] mr-auto"
-                          : "bg-[#0078d4] text-white-force ml-auto"
-                      }`}>
-                        {msg.text}
-                      </div>
-                    ))}
+                    {chatHistory.length === 0 ? (
+                      <div className="text-center text-slate-400 py-8">Ask Copilot about the selected study or imaging findings.</div>
+                    ) : (
+                      chatHistory.map((msg, i) => (
+                        <div key={i} className={`p-2 rounded-xl text-left max-w-[85%] ${
+                          msg.sender === "copilot"
+                            ? "bg-white border border-black/[0.04] mr-auto"
+                            : "bg-[#0078d4] text-white-force ml-auto"
+                        }`}>
+                          {msg.text}
+                        </div>
+                      ))
+                    )}
+                    {chatBusy && <div className="text-[10px] text-slate-400 italic">Analyzing study…</div>}
                   </div>
                   <form onSubmit={handleSendChat} className="flex gap-1.5 pt-1">
                     <input 
@@ -791,7 +790,7 @@ export default function RadiologyWorkspace() {
                       value={chatQuery}
                       onChange={(e) => setChatQuery(e.target.value)}
                     />
-                    <button type="submit" className="bg-[#0078d4] hover:bg-[#0078d4]/90 p-2 rounded-xl text-white-force shadow">
+                    <button type="submit" disabled={chatBusy} className="bg-[#0078d4] hover:bg-[#0078d4]/90 p-2 rounded-xl text-white-force shadow disabled:opacity-50">
                       <Send size={14} />
                     </button>
                   </form>
@@ -803,11 +802,19 @@ export default function RadiologyWorkspace() {
             {/* Quick Ask Suggestion block */}
             <div className="pt-3 border-t border-black/[0.04] text-[10px] space-y-1.5">
               <span className="font-extrabold text-slate-400 uppercase tracking-wider block">Quick Ask</span>
-              <button onClick={() => setChatQuery("Identify filling defect")} className="w-full text-left p-1.5 rounded-lg border border-black/[0.04] hover:bg-slate-50 transition text-slate-500 font-semibold truncate">
-                Show critical findings
+              <button
+                type="button"
+                onClick={() => { setCopilotTab("ask"); setChatQuery("Summarize key findings for this study"); }}
+                className="w-full text-left p-1.5 rounded-lg border border-black/[0.04] hover:bg-slate-50 transition text-slate-500 font-semibold truncate"
+              >
+                Summarize key findings
               </button>
-              <button onClick={() => setChatQuery("Calculate lung nodule volume")} className="w-full text-left p-1.5 rounded-lg border border-black/[0.04] hover:bg-slate-50 transition text-slate-500 font-semibold truncate">
-                Compare with prior CT scan
+              <button
+                type="button"
+                onClick={() => { setCopilotTab("ask"); setChatQuery("Suggest draft impression for report"); }}
+                className="w-full text-left p-1.5 rounded-lg border border-black/[0.04] hover:bg-slate-50 transition text-slate-500 font-semibold truncate"
+              >
+                Draft radiology impression
               </button>
             </div>
           </Card>

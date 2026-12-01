@@ -214,7 +214,7 @@ export default function VitalsSection({
       {/* Header bar & Search */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200/80 pb-3">
         <div className="flex items-center gap-2.5">
-          <div className="grid h-9 w-9 place-items-center rounded-xl bg-[#0078d4] text-white shadow-sm">
+          <div className="grid h-9 w-9 place-items-center rounded-xl bg-[#0078d4] text-white-force shadow-sm">
             <Activity size={18} className="stroke-[2.5]" />
           </div>
           <div>

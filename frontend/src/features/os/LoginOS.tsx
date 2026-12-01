@@ -86,7 +86,7 @@ function HospitalArt() {
 
 export default function LoginOS() {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const getInitialRole = (): RoleType => {
     const p = searchParams.get("role")?.toLowerCase();
@@ -108,6 +108,17 @@ export default function LoginOS() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  const switchRole = (newRole: RoleType) => {
+    setRole(newRole);
+    setPatientStep("credentials");
+    setMoreDropdownOpen(false);
+    setError(null);
+    const matched = [...PRIMARY_ROLES, ...MORE_STAFF_ROLES].find((r) => r.label === newRole);
+    if (matched) {
+      setSearchParams({ role: matched.roleKey }, { replace: true });
+    }
+  };
 
   // Patient 2FA & Multi-Profile states
   const [patientStep, setPatientStep] = useState<PatientStep>("credentials");
@@ -573,10 +584,7 @@ export default function LoginOS() {
                         key={r.label}
                         type="button"
                         onClick={() => {
-                          setRole(r.label);
-                          setPatientStep("credentials");
-                          setMoreDropdownOpen(false);
-                          setError(null);
+                          switchRole(r.label);
                         }}
                         className="flex items-center justify-center gap-1.5 rounded-lg py-2 text-[12px] font-semibold transition"
                         style={{
@@ -628,10 +636,7 @@ export default function LoginOS() {
                               key={mr.label}
                               type="button"
                               onClick={() => {
-                                setRole(mr.label);
-                                setPatientStep("credentials");
-                                setMoreDropdownOpen(false);
-                                setError(null);
+                                switchRole(mr.label);
                               }}
                               className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[12.5px] font-semibold transition ${
                                 isSelected

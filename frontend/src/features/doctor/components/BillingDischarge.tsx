@@ -53,7 +53,7 @@ export default function BillingDischarge({
               <div className="flex items-center gap-1.5 font-bold">
                 <CheckCircle2 size={14} className="text-emerald-400" /> PAID IN FULL
               </div>
-              <div className="text-[11px] text-slate-300 mt-1">Paid via UPI / Online Payment at booking confirmation.</div>
+              <div className="text-[11px] text-slate-600 mt-1">Paid via UPI / Online Payment at booking confirmation.</div>
             </div>
           </>
         )}
@@ -73,7 +73,7 @@ export default function BillingDischarge({
             ) : (
               <div className="alertbox">Open gaps: {discharge.compliance.result.gaps.map((g: any) => g.area).join(", ")}</div>
             )}
-            <div className="holo text-[12.5px] text-slate-200">
+            <div className="holo text-[12.5px] text-slate-800">
               <div className="mb-1"><b>Diagnosis:</b> {discharge.discharge_summary.diagnosis?.map((d: any) => d.label || d.code || d).join(", ") || "—"}</div>
               <div className="mb-1"><b>Medications:</b> {discharge.discharge_summary.medications?.join("; ") || "—"}</div>
               <div className="mb-1"><b>Tests Ordered:</b> {discharge.discharge_summary.tests?.join(", ") || "—"}</div>

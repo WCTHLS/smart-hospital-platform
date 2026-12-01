@@ -1,5 +1,5 @@
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
-import { ReactNode, useEffect, useState } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   HeartPulse, MonitorDot, ShieldAlert, BellRing, Menu, PanelLeftClose,
@@ -30,27 +30,13 @@ const DOCTOR_WORKSPACE_NAV = [
   { to: "/command", label: "Command Center", icon: LayoutGrid },
   { to: "/triage", label: "Triage", icon: HeartPulse },
   { to: "/copilot", label: "Patients", icon: Users, end: true },
-  { to: "/reception", label: "Admissions", icon: ClipboardList },
+  { to: "/reception", label: "Reception", icon: ClipboardList },
   { to: "/care-team", label: "Care Team", icon: UserCog },
   { to: "/lab", label: "Labs", icon: FlaskConical },
   { to: "/radiology", label: "Radiology", icon: Scan },
   { to: "/pharmacy", label: "Pharmacy", icon: Pill },
-  { to: "/copilot?view=billing", label: "Billing", icon: BookOpen },
-  { to: "/copilot?view=inventory", label: "Inventory", icon: HardDrive },
-  { to: "/copilot?view=reports", label: "Reports", icon: FileText },
-];
-
-const DOCTOR_TWIN_NAV = [
-  { to: "/copilot?view=map", label: "Hospital Map", icon: MapPin },
-  { to: "/copilot?view=departments", label: "Departments", icon: Building2 },
-  { to: "/copilot?view=assets", label: "Assets", icon: HardDrive },
-];
-
-const DOCTOR_SYSTEM_NAV = [
-  { to: "/copilot?view=alerts", label: "Alerts", icon: Bell, badge: 8 },
-  { to: "/copilot?view=tasks", label: "Tasks", icon: CheckSquare, badge: 14 },
-  { to: "/copilot?view=messages", label: "Messages", icon: MessageSquare, badge: 6 },
-  { to: "/copilot?view=settings", label: "Settings", icon: Settings },
+  { to: "/inventory", label: "Inventory", icon: HardDrive },
+  { to: "/oncology", label: "Oncology", icon: Activity },
 ];
 
 function criticalText(e: LiveEvent): string {
@@ -87,6 +73,8 @@ export default function Layout({ children }: { children: ReactNode }) {
   const journey = useJourney();
   const loc = useLocation();
   const nav = useNavigate();
+  const nurseReadOnlyRef = useRef<HTMLDivElement | null>(null);
+  const [nurseGuardMsg, setNurseGuardMsg] = useState<string | null>(null);
   const connected = useRealtime((s) => s.connected);
   const [sidebarOpen, setSidebarOpen] = useState(() => window.matchMedia("(min-width: 1024px)").matches);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
@@ -104,15 +92,42 @@ export default function Layout({ children }: { children: ReactNode }) {
     }
   }, [portalPatient?.patient_id, portalPatient?.mobile]);
 
-  const isPatient = Boolean(portalPatient || loc.pathname.startsWith("/patient"));
-  const isDoctor = Boolean(osSession?.role === "DOCTOR" || loc.pathname === "/copilot" || loc.pathname === "/oncology");
-  const isNurse = Boolean(osSession?.role === "NURSE" || loc.pathname === "/triage");
-  const isLab = Boolean(osSession?.role === "LAB" || loc.pathname === "/lab" || loc.pathname === "/radiology");
-  const isPharmacy = Boolean(osSession?.role === "PHARMACIST" || loc.pathname === "/pharmacy");
-  const isReception = Boolean(osSession?.role === "RECEPTIONIST" || loc.pathname === "/reception");
-  const isCareTeam = Boolean(osSession?.role === "CARE_TEAM" || loc.pathname === "/care-team");
-  const isInventory = Boolean(osSession?.role === "INVENTORY" || loc.pathname === "/inventory");
-  const isAdmin = Boolean(osSession?.role === "ADMIN" || loc.pathname === "/admin" || loc.pathname === "/command");
+  const isPatientRoute = loc.pathname.startsWith("/patient") || loc.pathname === "/portal";
+  const isPatient = Boolean(portalPatient || isPatientRoute);
+  const sessionRole = osSession?.role;
+  const isDoctor = Boolean(!isPatientRoute && (sessionRole ? sessionRole === "DOCTOR" : (loc.pathname === "/copilot" || loc.pathname === "/oncology")));
+  const isNurse = Boolean(!isPatientRoute && (sessionRole ? sessionRole === "NURSE" : loc.pathname === "/triage"));
+  const isStrictNurse = Boolean(!isPatientRoute && sessionRole === "NURSE");
+  const isNurseExternalReadOnly = Boolean(
+    isStrictNurse && ["/reception", "/lab", "/radiology", "/pharmacy", "/inventory", "/oncology"].includes(loc.pathname)
+  );
+  const isLab = Boolean(!isPatientRoute && (sessionRole ? sessionRole === "LAB" : (loc.pathname === "/lab" || loc.pathname === "/radiology")));
+  const isPharmacy = Boolean(!isPatientRoute && (sessionRole ? sessionRole === "PHARMACIST" : loc.pathname === "/pharmacy"));
+  const isReception = Boolean(!isPatientRoute && (sessionRole ? sessionRole === "RECEPTIONIST" : loc.pathname === "/reception"));
+  const isCareTeam = Boolean(!isPatientRoute && (sessionRole ? sessionRole === "CARE_TEAM" : loc.pathname === "/care-team"));
+  const isInventory = Boolean(!isPatientRoute && (sessionRole ? sessionRole === "INVENTORY" : loc.pathname === "/inventory"));
+  const isAdmin = Boolean(!isPatientRoute && (sessionRole ? sessionRole === "ADMIN" : (loc.pathname === "/admin" || loc.pathname === "/command")));
+
+  useEffect(() => {
+    setNurseGuardMsg(null);
+    if (!isNurseExternalReadOnly || !nurseReadOnlyRef.current) return;
+    const applyReadOnly = () => {
+      const root = nurseReadOnlyRef.current;
+      if (!root) return;
+      root.querySelectorAll("input, textarea").forEach((el) => {
+        const input = el as HTMLInputElement | HTMLTextAreaElement;
+        const placeholder = (input.getAttribute("placeholder") || "").toLowerCase();
+        const isSearch = input.type === "search" || placeholder.includes("search") || placeholder.includes("filter");
+        if (!isSearch && !input.readOnly) {
+          input.readOnly = true;
+          input.classList.add("bg-slate-100", "cursor-not-allowed");
+        }
+      });
+    };
+    applyReadOnly();
+    const timer = window.setInterval(applyReadOnly, 800);
+    return () => window.clearInterval(timer);
+  }, [isNurseExternalReadOnly, loc.pathname]);
 
   const hasSidebar = !loc.pathname.startsWith("/patient") &&
     !loc.pathname.startsWith("/login") &&
@@ -126,15 +141,21 @@ export default function Layout({ children }: { children: ReactNode }) {
       ].includes(loc.pathname))
     );
 
-  const currentUser = osSession ? {
-    name: osSession.name,
-    role: osSession.roleLabel || osSession.role,
-    initials: osInitials(osSession.name),
-  } : portalPatient ? {
-    name: portalPatient.name,
-    role: "Patient",
-    initials: portalPatient.name.slice(0, 2).toUpperCase(),
-  } : null;
+  const currentUser = isPatientRoute
+    ? (portalPatient ? {
+        name: portalPatient.name,
+        role: "Patient",
+        initials: osInitials(portalPatient.name),
+      } : null)
+    : (osSession ? {
+        name: osSession.name,
+        role: osSession.roleLabel || osSession.role,
+        initials: osInitials(osSession.name),
+      } : portalPatient ? {
+        name: portalPatient.name,
+        role: "Patient",
+        initials: osInitials(portalPatient.name),
+      } : null);
 
   // Sync store activeRole with browser URL path
   useEffect(() => {
@@ -165,13 +186,20 @@ export default function Layout({ children }: { children: ReactNode }) {
   };
 
   const handleLogout = () => {
-    clearOsSession();
-    clearPortalPatient();
-    localStorage.removeItem("selected_doctor_id");
-    localStorage.removeItem("selected_triage_staff_id");
-    journey.reset();
-    setUserDropdownOpen(false);
-    nav("/login", { replace: true });
+    if (isPatientRoute) {
+      clearPortalPatient();
+      journey.reset();
+      setUserDropdownOpen(false);
+      nav("/patient/login", { replace: true });
+    } else {
+      clearOsSession();
+      clearPortalPatient();
+      localStorage.removeItem("selected_doctor_id");
+      localStorage.removeItem("selected_triage_staff_id");
+      journey.reset();
+      setUserDropdownOpen(false);
+      nav("/login", { replace: true });
+    }
   };
 
   const handleLogoClick = () => {
@@ -193,7 +221,7 @@ export default function Layout({ children }: { children: ReactNode }) {
 
   const getHeaderTitle = () => {
     if (loc.pathname === "/care-team") return "Care Team Workspace";
-    if (loc.pathname === "/copilot") return "Doctor Workspace";
+    if (loc.pathname === "/copilot") return isStrictNurse ? "Patient Directory (Read-Only)" : "Doctor Workspace";
     if (loc.pathname === "/oncology") return "Oncology & Cancer Care";
     if (loc.pathname === "/triage") return "Triage Desk";
     if (loc.pathname === "/lab") return "Lab Workspace";
@@ -456,61 +484,6 @@ export default function Layout({ children }: { children: ReactNode }) {
                   })}
                 </div>
               </div>
-
-              <div>
-                <div className="mb-2 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">Digital Twin</div>
-                <div className="space-y-0.5">
-                  {DOCTOR_TWIN_NAV.map((n) => {
-                    const isActive = loc.pathname + loc.search === n.to || (n.to.includes("?view=") && loc.search === "?" + n.to.split("?")[1]);
-                    return (
-                      <NavLink
-                        to={n.to}
-                        key={n.to}
-                        onClick={() => closeSidebarOnMobile()}
-                        className="flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-[12.5px] font-bold transition"
-                        style={{
-                          color: isActive ? "#0078d4" : "var(--muted)",
-                          background: isActive ? "rgba(0,120,212,.08)" : "transparent",
-                          border: isActive ? "1px solid rgba(0,120,212,.15)" : "1px solid transparent",
-                        }}
-                      >
-                        <n.icon size={15} className={isActive ? "text-[#0078d4]" : "text-slate-450"} />
-                        <span className="truncate">{n.label}</span>
-                      </NavLink>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div>
-                <div className="mb-2 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">System</div>
-                <div className="space-y-0.5">
-                  {DOCTOR_SYSTEM_NAV.map((n) => {
-                    const isActive = loc.pathname + loc.search === n.to || (n.to.includes("?view=") && loc.search === "?" + n.to.split("?")[1]);
-                    return (
-                      <NavLink
-                        to={n.to}
-                        key={n.to}
-                        onClick={() => closeSidebarOnMobile()}
-                        className="flex items-center justify-between rounded-xl px-3 py-1.5 text-[12.5px] font-bold transition"
-                        style={{
-                          color: isActive ? "#0078d4" : "var(--muted)",
-                          background: isActive ? "rgba(0,120,212,.08)" : "transparent",
-                          border: isActive ? "1px solid rgba(0,120,212,.15)" : "1px solid transparent",
-                        }}
-                      >
-                        <span className="flex items-center gap-2.5 min-w-0">
-                          <n.icon size={15} className={isActive ? "text-[#0078d4]" : "text-slate-450 shrink-0"} />
-                          <span className="truncate">{n.label}</span>
-                        </span>
-                        {n.badge ? (
-                          <span className="rounded-full bg-slate-100 px-1.5 py-0.2 text-[9px] font-extrabold text-[#0078d4]">{n.badge}</span>
-                        ) : null}
-                      </NavLink>
-                    );
-                  })}
-                </div>
-              </div>
             </div>
           ) : isCareTeam ? (
             <div className="space-y-1">
@@ -571,7 +544,55 @@ export default function Layout({ children }: { children: ReactNode }) {
       <div className={`min-w-0 pt-16 transition-[margin] duration-200 ${hasSidebar && sidebarOpen ? "lg:ml-[236px]" : "ml-0"}`}>
         <motion.main key={loc.pathname} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.25 }} className="mx-auto w-full min-w-0 max-w-[2560px] px-3 py-4 pb-6 sm:px-5 sm:py-5 lg:px-6 lg:py-6 2xl:px-8">
-          {children}
+          {isNurseExternalReadOnly && (
+            <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50/90 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-900 shadow-2xs">
+              <span className="flex items-center gap-2 font-bold">
+                <ShieldAlert size={15} className="text-amber-600 shrink-0" />
+                Nurse Read-Only View — Viewing live hospital data. Editing and form submissions are restricted to the Triage Desk.
+              </span>
+              <button
+                type="button"
+                onClick={() => nav("/triage")}
+                className="rounded-lg bg-white border border-amber-300 px-3 py-1 font-extrabold text-amber-800 hover:bg-amber-100 transition"
+              >
+                Go to Triage Desk
+              </button>
+            </div>
+          )}
+          {nurseGuardMsg && (
+            <div className="mb-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-bold text-rose-700">
+              {nurseGuardMsg}
+            </div>
+          )}
+          <div
+            ref={nurseReadOnlyRef}
+            onSubmitCapture={(e) => {
+              if (!isNurseExternalReadOnly) return;
+              e.preventDefault();
+              e.stopPropagation();
+              setNurseGuardMsg("Read-only access: Nurses can only edit and submit data in the Triage Desk.");
+              window.setTimeout(() => setNurseGuardMsg(null), 3500);
+            }}
+            onClickCapture={(e) => {
+              if (!isNurseExternalReadOnly) return;
+              const target = e.target as HTMLElement | null;
+              const btn = target?.closest?.("button") as HTMLButtonElement | null;
+              if (!btn) return;
+              const label = (btn.textContent || btn.getAttribute("aria-label") || "").trim();
+              if (
+                /^(save|submit|dispense|mark|release|reorder|check[\s-]?in|confirm|publish|upload|create|\+?\s*add|edit|delete|remove|cancel|pay|discharge|register|authorize|approve|update|adjust|book|start|complete|send|collect|clear|assign|order|generate|reset)\b/i.test(
+                  label
+                )
+              ) {
+                e.preventDefault();
+                e.stopPropagation();
+                setNurseGuardMsg("Read-only access: Nurses can only edit and submit data in the Triage Desk.");
+                window.setTimeout(() => setNurseGuardMsg(null), 3500);
+              }
+            }}
+          >
+            {children}
+          </div>
         </motion.main>
       </div>
 

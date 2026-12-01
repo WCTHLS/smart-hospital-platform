@@ -42,6 +42,7 @@ export interface PrescriptionRecord {
   rx_id: string;
   encounter_id?: string;
   status?: string;
+  dismissed_reason?: string | null;
   created_ts?: string;
   approved_ts?: string;
   doctor?: {
@@ -87,6 +88,33 @@ export default function PrescriptionsSection({
   const [paying, setPaying] = useState(false);
   const [paymentDone, setPaymentDone] = useState(false);
   const [optimisticPrepaidMap, setOptimisticPrepaidMap] = useState<Record<string, { number: string; room: string; floor: string; status?: string }>>({});
+
+  // Dismiss / Bought Outside States
+  const [dismissRx, setDismissRx] = useState<PrescriptionRecord | null>(null);
+  const [dismissReasonPreset, setDismissReasonPreset] = useState<string>("Bought from outside pharmacy");
+  const [dismissCustomReason, setDismissCustomReason] = useState<string>("");
+  const [dismissBusy, setDismissBusy] = useState(false);
+
+  const handleConfirmDismiss = async () => {
+    if (!dismissRx) return;
+    const finalReason =
+      dismissReasonPreset === "Other"
+        ? dismissCustomReason.trim() || "Purchased / arranged elsewhere"
+        : dismissReasonPreset;
+    setDismissBusy(true);
+    try {
+      await api.dismissPrescription(dismissRx.rx_id, finalReason);
+      setDismissRx(null);
+      setDismissCustomReason("");
+      qc.invalidateQueries({ queryKey: ["p360", patientId] });
+      if (refetchP360) await refetchP360();
+      if (refetchEnc) await refetchEnc();
+    } catch (e: any) {
+      alert(e?.message || "Failed to update prescription status.");
+    } finally {
+      setDismissBusy(false);
+    }
+  };
 
   // Format date helper without time (Date only: e.g. Aug 18, 2026)
   const formatDateDisplay = (dateStr?: string, ts?: string) => {
@@ -315,13 +343,16 @@ export default function PrescriptionsSection({
             const doc = rx.doctor;
             const appt = rx.appointment;
             const pickupToken = rx.pickup_token || optimisticPrepaidMap[rx.rx_id];
+            const isDismissed =
+              rx.status === "EXTERNAL_PURCHASE" || rx.status === "DISMISSED";
             const isDispensed =
               rx.status === "DISPENSED" ||
               rx.status === "COLLECTED" ||
               pickupToken?.status === "COMPLETED";
             const isPrepaid =
-              rx.status === "PREPAID" || Boolean(pickupToken) || isDispensed || Boolean(optimisticPrepaidMap[rx.rx_id]);
-            const showActiveToken = Boolean(pickupToken) && !isDispensed;
+              !isDismissed &&
+              (rx.status === "PREPAID" || Boolean(pickupToken) || isDispensed || Boolean(optimisticPrepaidMap[rx.rx_id]));
+            const showActiveToken = Boolean(pickupToken) && !isDispensed && !isDismissed;
 
             const subtotal = items.reduce((acc, itm) => {
               const qty = itm.quantity || 1;
@@ -404,7 +435,11 @@ export default function PrescriptionsSection({
                     )}
 
                     {/* Status Badge */}
-                    {isDispensed ? (
+                    {isDismissed ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200 px-2.5 py-0.5 text-[10.5px] font-bold">
+                        {rx.status === "EXTERNAL_PURCHASE" ? "Bought Outside" : "Dismissed"}
+                      </span>
+                    ) : isDispensed ? (
                       <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 text-[10.5px] font-extrabold">
                         <CheckCircle2 size={12} /> Dispensed
                       </span>
@@ -473,15 +508,15 @@ export default function PrescriptionsSection({
                     {/* Active Live Pharmacy Pickup Token */}
                     {showActiveToken && pickupToken && (
                       <div className="space-y-3 rounded-2xl border border-blue-200 bg-blue-50/30 p-4 mt-3">
-                        <div className="rounded-xl border border-blue-300/70 bg-gradient-to-r from-[#0078d4] to-[#005a9e] px-4 py-3 text-center text-white shadow-sm">
+                        <div className="rounded-xl border border-blue-300/70 bg-gradient-to-r from-[#0078d4] to-[#005a9e] px-4 py-3 text-center text-white-force shadow-sm">
                           <div className="text-[10px] font-black uppercase tracking-[0.2em] text-blue-100 flex items-center justify-center gap-1.5">
                             <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
                             Live Pharmacy Pickup Token
                           </div>
-                          <div className="mt-0.5 text-3xl sm:text-4xl font-black font-mono tracking-widest text-white drop-shadow-sm">
+                          <div className="mt-0.5 text-3xl sm:text-4xl font-black font-mono tracking-widest text-white-force drop-shadow-sm">
                             {pickupToken.number}
                           </div>
-                          <div className="mt-1 inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[11px] font-bold bg-white/15 text-white backdrop-blur-xs border border-white/20">
+                          <div className="mt-1 inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[11px] font-bold bg-white/15 text-white-force backdrop-blur-xs border border-white/20">
                             {pickupToken.status === "READY"
                               ? "🎉 Medicines Packed & Ready for Pickup"
                               : "⏳ Payment Confirmed · Packaging in Progress"}
@@ -579,22 +614,51 @@ export default function PrescriptionsSection({
                     </div>
 
                     {/* Pay & Collect Action or Status Confirmation */}
-                    {!isPrepaid ? (
+                    {isDismissed ? (
+                      <div className="pt-2 flex items-center justify-between gap-2 border-t border-slate-100 flex-wrap text-xs">
+                        <div className="flex items-center gap-2 text-slate-600 font-bold">
+                          <CheckCircle2 size={15} className="text-slate-500" />
+                          <span>
+                            {rx.status === "EXTERNAL_PURCHASE"
+                              ? "Bought Outside / Pharmacy Order Dismissed"
+                              : "Pharmacy Order Dismissed"}
+                          </span>
+                        </div>
+                        {rx.dismissed_reason && (
+                          <div className="text-slate-500 font-medium">
+                            Reason: {rx.dismissed_reason}
+                          </div>
+                        )}
+                      </div>
+                    ) : !isPrepaid ? (
                       <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-slate-100">
                         <div className="text-[12px] text-slate-500">
                           Total Payable Amount:{" "}
                           <b className="text-slate-800 text-[14px]">₹{total.toFixed(2)}</b> (Incl. 18% GST)
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => setActivePayRx(rx)}
-                          className="w-full sm:w-auto px-6 py-2 rounded-xl font-extrabold text-xs text-white shadow-sm transition flex items-center justify-center gap-2 hover:opacity-95"
-                          style={{
-                            background: "linear-gradient(135deg, #0078d4 0%, #0c3b63 100%)",
-                          }}
-                        >
-                          <CreditCard size={15} /> ⚡ Pay &amp; Collect Online (₹{total.toFixed(2)})
-                        </button>
+                        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDismissRx(rx);
+                              setDismissReasonPreset("Bought from outside pharmacy");
+                              setDismissCustomReason("");
+                            }}
+                            className="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs transition"
+                          >
+                            Bought Outside / Discard
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setActivePayRx(rx)}
+                            className="px-6 py-2 rounded-xl font-extrabold text-xs text-white-force shadow-sm transition flex items-center justify-center gap-2 hover:opacity-95"
+                            style={{
+                              background: "linear-gradient(135deg, #0078d4 0%, #0c3b63 100%)",
+                            }}
+                          >
+                            <CreditCard size={15} /> ⚡ Pay &amp; Collect Online (₹{total.toFixed(2)})
+                          </button>
+                        </div>
                       </div>
                     ) : isDispensed ? (
                       <div className="pt-2 flex items-center justify-between gap-2 border-t border-slate-100 flex-wrap text-xs">
@@ -707,7 +771,7 @@ export default function PrescriptionsSection({
                       type="button"
                       onClick={() => handlePay(activePayRx)}
                       disabled={paying}
-                      className="flex-1 py-2.5 rounded-xl font-extrabold text-white transition flex items-center justify-center gap-2 hover:opacity-95 shadow-sm"
+                      className="flex-1 py-2.5 rounded-xl font-extrabold text-white-force transition flex items-center justify-center gap-2 hover:opacity-95 shadow-sm"
                       style={{
                         background: "linear-gradient(135deg, #0078d4 0%, #0c3b63 100%)",
                       }}
@@ -724,6 +788,93 @@ export default function PrescriptionsSection({
                   </div>
                 </div>
               )}
+            </Card>
+          </div>,
+          document.body
+        )}
+
+      {/* Dismiss / Bought Outside Modal */}
+      {dismissRx &&
+        createPortal(
+          <div className="modal-overlay fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm animate-in fade-in duration-200">
+            <Card className="w-full max-w-md space-y-4 bg-white p-5 rounded-2xl shadow-2xl border border-slate-200 text-xs">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div>
+                  <h3 className="font-extrabold text-[14px] text-slate-900">
+                    Discard Hospital Pharmacy Order
+                  </h3>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    Prescribed by {dismissRx.doctor?.name || "Doctor"} · Rx {dismissRx.rx_id.slice(0, 8)}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={dismissBusy}
+                  onClick={() => setDismissRx(null)}
+                  className="h-7 w-7 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 font-bold"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <div className="space-y-2">
+                <label className="block font-bold text-slate-700">
+                  Select Reason
+                </label>
+                {[
+                  "Bought from outside pharmacy",
+                  "Already have these medicines at home",
+                  "Doctor advised not to take / discontinued",
+                  "Other",
+                ].map((opt) => (
+                  <label
+                    key={opt}
+                    className={`flex items-center gap-2.5 rounded-xl border px-3 py-2 cursor-pointer transition font-semibold ${
+                      dismissReasonPreset === opt
+                        ? "border-[#0078d4] bg-sky-50/70 text-[#0c3b63]"
+                        : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="rx-dismiss-reason"
+                      checked={dismissReasonPreset === opt}
+                      onChange={() => setDismissReasonPreset(opt)}
+                      className="accent-[#0078d4]"
+                    />
+                    <span>{opt}</span>
+                  </label>
+                ))}
+
+                {dismissReasonPreset === "Other" && (
+                  <input
+                    type="text"
+                    value={dismissCustomReason}
+                    onChange={(e) => setDismissCustomReason(e.target.value)}
+                    placeholder="Enter reason..."
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-medium text-slate-800 outline-none focus:border-[#0078d4]"
+                  />
+                )}
+              </div>
+
+              <div className="flex gap-2 pt-1">
+                <button
+                  type="button"
+                  disabled={dismissBusy}
+                  onClick={() => setDismissRx(null)}
+                  className="flex-1 py-2.5 rounded-xl border border-slate-200 font-bold text-slate-700 hover:bg-slate-50 transition"
+                >
+                  Keep Order
+                </button>
+                <button
+                  type="button"
+                  disabled={dismissBusy}
+                  onClick={handleConfirmDismiss}
+                  className="flex-1 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white-force font-extrabold transition shadow-xs"
+                >
+                  {dismissBusy ? "Updating..." : "Confirm & Discard"}
+                </button>
+              </div>
             </Card>
           </div>,
           document.body

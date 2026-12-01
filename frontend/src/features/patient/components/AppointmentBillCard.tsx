@@ -411,7 +411,7 @@ export const BillingSection: React.FC<BillingSectionProps> = ({
                       type="button"
                       disabled={payingBillId === latestBill.invoice_id}
                       onClick={() => handlePayBill(latestBill.invoice_id)}
-                      className="w-full py-2.5 px-4 rounded-xl bg-[#0078d4] hover:bg-[#0a6ec2] text-white font-extrabold text-[12.5px] shadow-sm transition flex items-center justify-center gap-2"
+                      className="w-full py-2.5 px-4 rounded-xl bg-[#0078d4] hover:bg-[#0a6ec2] text-white-force font-extrabold text-[12.5px] shadow-sm transition flex items-center justify-center gap-2"
                     >
                       {payingBillId === latestBill.invoice_id ? (
                         <RefreshCw className="animate-spin" size={15} />
@@ -663,7 +663,7 @@ export const BillingSection: React.FC<BillingSectionProps> = ({
                       handlePayBill(selectedBillForModal.invoice_id);
                       setSelectedBillForModal(null);
                     }}
-                    className="py-2 px-4 rounded-xl bg-[#0078d4] hover:bg-[#0a6ec2] text-white font-extrabold text-[12px] shadow-sm transition flex items-center gap-1.5"
+                    className="py-2 px-4 rounded-xl bg-[#0078d4] hover:bg-[#0a6ec2] text-white-force font-extrabold text-[12px] shadow-sm transition flex items-center gap-1.5"
                   >
                     <CreditCard size={14} /> Pay Now (₹{selectedBillForModal.due_amount.toFixed(2)})
                   </button>

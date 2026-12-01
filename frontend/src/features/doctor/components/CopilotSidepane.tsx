@@ -109,32 +109,29 @@ export default function CopilotSidepane({
     setCds(null);
   };
 
-  const handleSendChat = (e?: React.FormEvent, customText?: string) => {
+  const handleSendChat = async (e?: React.FormEvent, customText?: string) => {
     if (e) e.preventDefault();
-    const textToSend = customText || chatInput;
-    if (!textToSend.trim()) return;
+    const textToSend = (customText || chatInput).trim();
+    if (!textToSend || chatLoading) return;
 
     setChatHistory((h) => [...h, { sender: "user", text: textToSend }]);
     setChatInput("");
     setChatLoading(true);
-
-    setTimeout(() => {
-      let response = "I've analyzed the patient's record. Let me know if you need specific details.";
-      const lower = textToSend.toLowerCase();
-      
-      if (lower.includes("summarize") || lower.includes("summary")) {
-        response = p360Data?.ai_summary?.result?.summary || "Ahmed Khan (58 Y, Male) is admitted under suspicion of NSTEMI. Current vitals: BP 128/80, HR 76, SpO2 98%. Active allergies include Penicillin.";
-      } else if (lower.includes("interaction") || lower.includes("contraindication")) {
-        response = "Prescription analysis reveals a potential Major interaction: Clopidogrel and Omeprazole may interact to reduce antiplatelet efficacy. Consider Pantoprazole as a gastroprotective alternative.";
-      } else if (lower.includes("troponin") || lower.includes("labs")) {
-        response = "The patient's troponin I is elevated at 1.52 ng/mL (High). Serial troponin monitoring is recommended every 6 hours to rule out myocardial infarction.";
-      } else if (lower.includes("vital") || lower.includes("bp")) {
-        response = "Latest vitals captured at 10:15 AM: Blood Pressure: 128/80 mmHg (Normal), Heart Rate: 76 bpm (Stable), SpO2: 98% (Adequate).";
-      }
-
-      setChatHistory((h) => [...h, { sender: "copilot", text: response }]);
+    try {
+      const medsList = rxItems.map((it) => `${it.drug_name} ${it.dose || ""}`.trim()).join(", ");
+      const res = await api.aiCopilot({
+        message: textToSend,
+        role: "doctor",
+        patient_id: patientId,
+        encounter_id: encounterId,
+        context_note: `Active tab: ${tab}. Draft prescriptions: ${medsList || "None"}. Chief complaint: ${chiefComplaint || "N/A"}.`,
+      });
+      setChatHistory((h) => [...h, { sender: "copilot", text: res.reply }]);
+    } catch (err: any) {
+      setChatHistory((h) => [...h, { sender: "copilot", text: err?.message || "Copilot request failed." }]);
+    } finally {
       setChatLoading(false);
-    }, 800);
+    }
   };
 
   return (
@@ -142,10 +139,7 @@ export default function CopilotSidepane({
       {/* Header */}
       <div className="flex items-center justify-between border-b border-black/[0.06] px-4 py-3">
         <span className="flex items-center gap-1.5 text-[13px] font-extrabold text-[#0078d4]"><Sparkles size={14} /> Copilot Desk</span>
-        <div className="flex items-center gap-1 text-slate-400">
-          <button type="button" className="grid h-6 w-6 place-items-center rounded hover:bg-black/[0.04]"><ArrowUpRight size={13} /></button>
-          <button type="button" className="grid h-6 w-6 place-items-center rounded hover:bg-black/[0.04]"><Maximize2 size={12} /></button>
-        </div>
+        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Live AI</span>
       </div>
 
       {/* Tabs */}
@@ -204,14 +198,20 @@ export default function CopilotSidepane({
                 )}
               </div>
               {suggestions.length === 0 ? (
-                <div className={`${cardClass} space-y-2 text-center`}>
-                  <p className="text-[11.5px] leading-relaxed text-slate-500 font-semibold">Indicated diagnostics suggestions.</p>
-                  <button 
-                    onClick={onGetSuggestions} 
-                    disabled={loadingSuggestions} 
-                    className="btn w-full justify-center !py-1 text-xs font-bold border border-black/[0.08] hover:bg-slate-50 text-[#0078d4] bg-white rounded-xl shadow-[0_2px_6px_rgba(0,0,0,0.01)]"
+                <div className={`${cardClass} space-y-2.5 text-center`}>
+                  <p className="text-[11.5px] leading-relaxed text-slate-500 font-semibold">
+                    {loadingSuggestions
+                      ? "Analyzing chief complaint, vitals & history with Clinical AI..."
+                      : "Generate AI-recommended labs & imaging for this presentation."}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={onGetSuggestions}
+                    disabled={loadingSuggestions}
+                    className="w-full py-2 px-3 rounded-xl bg-[#0078d4] hover:bg-[#106ebe] disabled:opacity-60 text-white-force text-xs font-extrabold transition shadow-xs flex items-center justify-center gap-1.5"
                   >
-                    {loadingSuggestions ? "Checking..." : "Analyze & Get Suggestions"}
+                    <Sparkles size={13} />
+                    {loadingSuggestions ? "Analyzing Chart..." : "Analyze & Get Suggestions"}
                   </button>
                 </div>
               ) : (
@@ -220,20 +220,21 @@ export default function CopilotSidepane({
                     const isSelected = sel.includes(s.test);
                     return (
                       <div key={idx} className={`${cardClass} flex flex-col gap-1.5 p-2.5`}>
-                        <div className="flex justify-between items-center">
-                          <span className="font-extrabold text-slate-700 truncate max-w-[150px]">{s.test}</span>
+                        <div className="flex justify-between items-center gap-2">
+                          <span className="font-extrabold text-slate-800 truncate">{s.test}</span>
                           <button
+                            type="button"
                             onClick={() => toggle(s.test)}
-                            className={`text-[10px] font-extrabold px-2 py-0.5 rounded-lg border transition ${
+                            className={`text-[10.5px] font-extrabold px-2.5 py-0.5 rounded-lg border transition shrink-0 ${
                               isSelected
-                                ? "bg-emerald-50 text-emerald-600 border-emerald-200"
-                                : "bg-white text-slate-500 border-black/[0.08] hover:bg-slate-50"
+                                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                : "bg-[#0078d4] text-white-force border-[#0078d4] hover:bg-[#106ebe]"
                             }`}
                           >
-                            {isSelected ? "Selected" : "Add Order"}
+                            {isSelected ? "✓ Ordered" : "+ Add Order"}
                           </button>
                         </div>
-                        <div className="text-[10.5px] text-slate-400 leading-snug font-semibold">{s.reason}</div>
+                        <div className="text-[10.5px] text-slate-500 leading-snug font-medium">{s.reason}</div>
                       </div>
                     );
                   })}
@@ -247,7 +248,7 @@ export default function CopilotSidepane({
               <div className="flex flex-wrap gap-1.5">
                 {[
                   "Summarize this patient",
-                  "Explain high troponin",
+                  "Review abnormal labs & vitals",
                   "Check drug interactions"
                 ].map((q) => (
                   <button
@@ -261,18 +262,6 @@ export default function CopilotSidepane({
                     • {q}
                   </button>
                 ))}
-              </div>
-            </div>
-
-            {/* Patient Similarity Finder */}
-            <div>
-              <div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Patient Similarity Finder</div>
-              <div className={`${cardClass} p-2.5 text-left`}>
-                <div className="text-[11.5px] font-extrabold text-slate-700">Similar Patient Match</div>
-                <div className="text-[10.5px] text-slate-400 mt-1 font-semibold leading-snug">
-                  56 Y · Male · NSTEMI diagnosis. Currently showing 89% treatment similarity plan.
-                </div>
-                <button className="text-[10px] font-bold text-[#0078d4] hover:underline mt-1.5 block">Compare Treatment Plans</button>
               </div>
             </div>
 
@@ -308,7 +297,7 @@ export default function CopilotSidepane({
                 <div key={idx} className={`flex flex-col ${chat.sender === "user" ? "items-end" : "items-start"}`}>
                   <div className={`max-w-[85%] p-2.5 rounded-2xl text-[11.5px] leading-relaxed shadow-[0_2px_8px_rgba(0,0,0,0.01)] ${
                     chat.sender === "user" 
-                      ? "bg-[#0078d4] text-white rounded-tr-none font-semibold text-right" 
+                      ? "bg-[#0078d4] text-white-force rounded-tr-none font-semibold text-right" 
                       : "bg-white/80 border border-black/[0.05] text-slate-700 rounded-tl-none font-medium text-left"
                   }`}>
                     {chat.text}
@@ -333,7 +322,7 @@ export default function CopilotSidepane({
               />
               <button 
                 type="submit" 
-                className="bg-[#0078d4] hover:bg-[#0078d4]/90 text-white p-2 rounded-xl"
+                className="bg-[#0078d4] hover:bg-[#0078d4]/90 text-white-force p-2 rounded-xl"
               >
                 <Send size={14} />
               </button>

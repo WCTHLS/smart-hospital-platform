@@ -64,7 +64,35 @@ def _get_speaker_model():
     return _SPEAKER_MODEL or None
 
 
-def _label_speaker(encounter_id: str, wav_path: str) -> str | None:
+def _decode_audio_16k_mono(path: str):
+    """Decode an audio file to a 16 kHz mono float32 numpy array via PyAV.
+
+    Avoids faster-whisper's `av.open(..., metadata_errors=...)` call (incompatible
+    with PyAV 19+) and torchaudio/torchcodec's external FFmpeg shared-lib requirement.
+    """
+    import av
+    import numpy as np
+
+    chunks: list[np.ndarray] = []
+    with av.open(path, mode="r") as container:
+        if not container.streams.audio:
+            return np.zeros(0, dtype=np.float32)
+        resampler = av.AudioResampler(format="flt", layout="mono", rate=16000)
+        for frame in container.decode(audio=0):
+            for rframe in resampler.resample(frame):
+                arr = rframe.to_ndarray().reshape(-1)
+                if arr.size:
+                    chunks.append(arr.astype(np.float32, copy=False))
+        for rframe in resampler.resample(None):
+            arr = rframe.to_ndarray().reshape(-1)
+            if arr.size:
+                chunks.append(arr.astype(np.float32, copy=False))
+    if not chunks:
+        return np.zeros(0, dtype=np.float32)
+    return np.concatenate(chunks).astype(np.float32, copy=False)
+
+
+def _label_speaker(encounter_id: str, wav_path: str, audio_16k=None) -> str | None:
     """Return a stable "Speaker N" label for this audio chunk, clustering by voice similarity
     against previously-seen speakers in this same encounter. Best-effort — returns None (no
     label) if the speaker model isn't available or the clip is too short to embed reliably."""
@@ -73,13 +101,17 @@ def _label_speaker(encounter_id: str, wav_path: str) -> str | None:
         return None
     try:
         import torch
-        import torchaudio
 
-        wav, sr = torchaudio.load(wav_path)
-        if wav.shape[0] > 1:
-            wav = wav.mean(dim=0, keepdim=True)
-        if sr != 16000:
-            wav = torchaudio.functional.resample(wav, sr, 16000)
+        if audio_16k is not None:
+            wav = torch.from_numpy(audio_16k).unsqueeze(0)
+        else:
+            import torchaudio
+
+            wav, sr = torchaudio.load(wav_path)
+            if wav.shape[0] > 1:
+                wav = wav.mean(dim=0, keepdim=True)
+            if sr != 16000:
+                wav = torchaudio.functional.resample(wav, sr, 16000)
         if wav.shape[1] < 1600:  # shorter than ~0.1s — not enough signal to embed usefully
             return None
         with torch.no_grad():
@@ -140,15 +172,24 @@ def transcribe_audio(
     try:
         tmp.write(data)
         tmp.close()  # release python file lock on Windows
+        audio_input = None
+        try:
+            audio_input = _decode_audio_16k_mono(tmp.name)
+            if audio_input.size == 0:
+                return {"text": "", "speaker": None}
+        except Exception as dec_err:
+            print(f"[Whisper ASR] PyAV decode fallback to file path: {dec_err}")
+            audio_input = None
+
         segments, _info = model.transcribe(
-            tmp.name,
+            audio_input if audio_input is not None else tmp.name,
             language=language,
             beam_size=1,
             vad_filter=True,
             vad_parameters=dict(min_silence_duration_ms=400),
         )
         text = " ".join(seg.text.strip() for seg in segments if seg.text.strip()).strip()
-        speaker = _label_speaker(encounter_id, tmp.name) if text and encounter_id else None
+        speaker = _label_speaker(encounter_id, tmp.name, audio_16k=audio_input) if text and encounter_id else None
         return {"text": text, "speaker": speaker}
     finally:
         try:

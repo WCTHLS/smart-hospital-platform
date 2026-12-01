@@ -1,103 +1,19 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  Users, ClipboardList, BedDouble, TriangleAlert, LogOut, Filter, RefreshCw,
-  MoreHorizontal, Eye, EyeOff, Pencil, CheckSquare, Sparkles, Send, Clock, Stethoscope,
-  HeartPulse, UserPlus, Search, ArrowRight, CheckCircle, ShieldAlert,
-  ChevronDown, Check, Building2, User, Activity, AlertCircle, Plus, Lock
+  Users, ClipboardList, RefreshCw,
+  Eye, EyeOff, Check, CheckSquare, Sparkles, Send, Clock, Stethoscope,
+  UserPlus, Search, ArrowRight, CheckCircle,
+  User, Activity, AlertCircle, Lock
 } from "lucide-react";
 import { api } from "../../lib/api";
 import WalkInModal from "./components/WalkInModal";
 import LabPaymentCounter from "./components/LabPaymentCounter";
 
-/* ------------------------------------------------------------------ Static Demo Data from ClinIQ --- */
-
-const ADM_KPIS = [
-  { value: "24", label: "Admissions Today", sub: "↑ 12% vs yesterday", icon: Users, color: "#0078d4" },
-  { value: "11", label: "Pending Admissions", sub: "Needs bed assignment", icon: ClipboardList, color: "#CA5010" },
-  { value: "18", label: "Bed Availability", sub: "Across all floors", icon: BedDouble, color: "#107C10" },
-  { value: "16", label: "Waiting Queue (ER)", sub: "Avg. wait time 28 min", icon: TriangleAlert, color: "#D13438" },
-  { value: "12", label: "Discharges Today", sub: "↑ 5% vs yesterday", icon: LogOut, color: "#8764B8" },
-];
-
-const INITIAL_QUEUE = [
-  { priority: "High", name: "Ahmed Khan", sex: "♂", age: "58 Y / Male", mrn: "CLN-00012345", source: "ER", reason: "Chest pain, NSTEMI", wait: "45 min", status: "Bed Pending", first_name: "Ahmed", last_name: "Khan", dob: "1966-05-12", dob_display: "12 May 1966", gender: "Male", mobile: "0300-1234567", email: "ahmed.khan@example.com", blood_group: "B+", address: "House 45, Street 12, F-8/2, Islamabad" },
-  { priority: "High", name: "Sara Noor", sex: "♀", age: "44 Y / Female", mrn: "CLN-00012346", source: "ER", reason: "Severe Breathlessness", wait: "32 min", status: "Triage", first_name: "Sara", last_name: "Noor", dob: "1980-08-19", dob_display: "19 Aug 1980", gender: "Female", mobile: "0300-9876543", email: "sara.noor@example.com", blood_group: "O+", address: "Apt 4B, Blue Area, Islamabad" },
-  { priority: "Medium", name: "Imran Ali", sex: "♂", age: "63 Y / Male", mrn: "CLN-00012347", source: "Ref.", reason: "Uncontrolled Diabetes", wait: "25 min", status: "Registration", first_name: "Imran", last_name: "Ali", dob: "1961-03-22", dob_display: "22 Mar 1961", gender: "Male", mobile: "0300-5551234", email: "imran.ali@example.com", blood_group: "A+", address: "Sector G-9/1, Islamabad" },
-  { priority: "Medium", name: "Fatima Zahra", sex: "♀", age: "37 Y / Female", mrn: "CLN-00012348", source: "OPD", reason: "Abdominal Pain", wait: "18 min", status: "Bed Pending", first_name: "Fatima", last_name: "Zahra", dob: "1987-11-05", dob_display: "05 Nov 1987", gender: "Female", mobile: "0300-7778899", email: "fatima.z@example.com", blood_group: "AB+", address: "Sector F-10/3, Islamabad" },
-  { priority: "Low", name: "Bilal Ahmed", sex: "♂", age: "29 Y / Male", mrn: "CLN-00012349", source: "ER", reason: "Fever, Viral Infection", wait: "10 min", status: "Triage", first_name: "Bilal", last_name: "Ahmed", dob: "1995-02-14", dob_display: "14 Feb 1995", gender: "Male", mobile: "0300-3334455", email: "bilal.ahmed@example.com", blood_group: "O-", address: "Sector I-8/4, Islamabad" },
-];
-
-const INITIAL_BEDS = [
-  { bed: "ICU-07", loc: "ICU - Floor 3", status: "Available", sex: "Male", match: 95 },
-  { bed: "ICU-09", loc: "ICU - Floor 3", status: "Available", sex: "Male", match: 88 },
-  { bed: "HDU-04", loc: "HDU - Floor 2", status: "Available", sex: "Male", match: 80 },
-];
-
-const TRIAGE_STATUS = [
-  { label: "Red (Critical)", count: 2, sub: "Immediate attention", tone: "#D13438" },
-  { label: "Yellow (High)", count: 5, sub: "Within 30 min", tone: "#CA8A04" },
-  { label: "Green (Stable)", count: 7, sub: "Within 120 min", tone: "#16a34a" },
-  { label: "Blue (Low)", count: 2, sub: "Non-urgent", tone: "#0078d4" },
-];
-
-const INITIAL_CHECKLIST = [
-  { label: "Patient Registration", time: "09:10 AM", done: true },
-  { label: "Insurance Verification", time: "09:12 AM", done: true },
-  { label: "Initial Assessment", time: "09:15 AM", done: true },
-  { label: "Consent Form", time: "09:18 AM", done: true },
-  { label: "Bed Assignment", time: "", done: false },
-  { label: "Admission Orders", time: "", done: false },
-  { label: "Welcome Kit Provided", time: "", done: false },
-];
-
-const ADM_TIMELINE = [
-  { time: "09:05 AM", kind: "Registered", by: "ER Reception", done: true },
-  { time: "09:10 AM", kind: "Triage", by: "Dr. Sara Malik", done: true },
-  { time: "09:15 AM", kind: "Assessment", by: "Dr. Ahmed Ali", done: true },
-  { time: "09:18 AM", kind: "Insurance Verified", by: "System", done: true },
-  { time: "09:22 AM", kind: "Bed Assigned", by: "ICU-07", done: true },
-  { time: "", kind: "Pending", by: "Admission Orders", done: false },
-];
-
-const TRANSFERS = [
-  { name: "Fatima Zahra", from: "Ward B-12", to: "ICU-07", reason: "Clinical Deterioration", on: "10 May 09:25 AM", status: "Pending", tone: "#CA5010" },
-  { name: "Kashif Ali", from: "HDU-02", to: "Ward A-08", reason: "Step Down", on: "10 May 08:40 AM", status: "Approved", tone: "#16a34a" },
-];
-
-const ADM_INSIGHTS = [
-  { title: "High Troponin Cases", body: "5 patients admitted. Monitor and review ECGs.", time: "5 min ago", icon: TriangleAlert, tone: "#D13438" },
-  { title: "Bed Demand Alert", body: "ICU occupancy is 87%. Consider step-down planning.", time: "12 min ago", icon: BedDouble, tone: "#CA5010" },
-  { title: "Discharge Delays", body: "4 patients delayed >24h. Review and take action.", time: "18 min ago", icon: Clock, tone: "#CA8A04" },
-];
-
-const ADM_ACTIONS = [
-  { label: "Assign Bed for Patient", cta: "Open" },
-  { label: "Generate Admission Orders", cta: "Create" },
-  { label: "Review Consent Form", cta: "Open" },
-  { label: "Notify Care Team", cta: "Send" },
-];
-
 /* ------------------------------------------------------------------ UI Helpers --- */
 
 const card =
   "rounded-2xl border border-white/70 bg-[linear-gradient(135deg,rgba(255,255,253,.9),rgba(250,248,243,.74))] shadow-[0_10px_26px_rgba(28,33,51,.07),inset_0_1px_0_rgba(255,255,255,.9)]";
-
-function Spark({ color = "#0078d4" }: { color?: string }) {
-  return (
-    <svg width="66" height="20" viewBox="0 0 66 20" fill="none" className="shrink-0">
-      <polyline
-        points="0,14 10,10 18,13 26,6 34,9 42,4 50,8 58,5 66,7"
-        stroke={color}
-        strokeWidth="1.6"
-        fill="none"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        opacity="0.85"
-      />
-    </svg>
-  );
-}
 
 function PillBadge({ children, tone }: { children: React.ReactNode; tone: string }) {
   return (
@@ -110,43 +26,22 @@ function PillBadge({ children, tone }: { children: React.ReactNode; tone: string
   );
 }
 
-function ProgressBar({ pct, tone = "#16a34a" }: { pct: number; tone?: string }) {
-  return (
-    <div className="h-1.5 w-full overflow-hidden rounded-full bg-black/[0.07]">
-      <div className="h-full rounded-full transition-all duration-300" style={{ width: `${pct}%`, background: tone }} />
-    </div>
-  );
-}
-
-function calculateAge(dobStr: string): number {
-  if (!dobStr) return 30;
-  const birth = new Date(dobStr);
-  if (isNaN(birth.getTime())) return 30;
-  const diff = Date.now() - birth.getTime();
-  const ageDate = new Date(diff);
-  return Math.abs(ageDate.getUTCFullYear() - 1970);
-}
-
 /* ------------------------------------------------------------------ Main Component --- */
 
 export default function ReceptionWorkspace() {
   const qc = useQueryClient();
 
-  // Active top tab view: "admissions" | "liveQueue" | "labCounter"
-  const [activeTab, setActiveTab] = useState<"admissions" | "liveQueue" | "labCounter">("admissions");
+  // Active top tab view: "liveQueue" | "register" | "labCounter"
+  const [activeTab, setActiveTab] = useState<"liveQueue" | "register" | "labCounter">("liveQueue");
   
   // Copilot sidebar visibility and tab
   const [showCopilot, setShowCopilot] = useState(true);
   const [copilotTab, setCopilotTab] = useState<"Insights" | "Tasks" | "Ask Copilot">("Insights");
   const [copilotQuery, setCopilotQuery] = useState("");
+  const [copilotBusy, setCopilotBusy] = useState(false);
   const [copilotHistory, setCopilotHistory] = useState<Array<{ role: "user" | "ai"; text: string }>>([]);
 
-  // Queue state (allows dynamically registering new patients and adding to queue)
-  const [queuePatients, setQueuePatients] = useState(INITIAL_QUEUE);
-  const [selectedQueuePatient, setSelectedQueuePatient] = useState<any | null>(null);
-
-  // Operational Patient Registration Form State (Defaults empty as requested)
-  const [isEditingReg, setIsEditingReg] = useState(false);
+  // Operational Patient Registration Form State
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [regBusy, setRegBusy] = useState(false);
@@ -165,20 +60,6 @@ export default function ReceptionWorkspace() {
     password: "",
     confirm_password: "",
   });
-
-  // Insurance Details
-  const [insuranceData, setInsuranceData] = useState({
-    provider: "Jubilee Health Insurance",
-    policyNo: "JH-78654321",
-    planType: "Health Plus",
-    expiry: "31 Dec 2025",
-    verified: true,
-  });
-
-  // Bed Assignment & Checklist Interactive State
-  const [beds, setBeds] = useState(INITIAL_BEDS);
-  const [assignedBed, setAssignedBed] = useState<string | null>("ICU-07");
-  const [checklist, setChecklist] = useState(INITIAL_CHECKLIST);
 
   // Modals & Real Data States for Walk-in & Check-in Assistant
   const [showWalkInModal, setShowWalkInModal] = useState(false);
@@ -209,46 +90,8 @@ export default function ReceptionWorkspace() {
   });
   const hospitalAppointments = hospitalAppointmentsData?.appointments || [];
 
-  // Toggle checklist item
-  const toggleChecklist = (index: number) => {
-    setChecklist((prev) =>
-      prev.map((c, i) => (i === index ? { ...c, done: !c.done, time: !c.done ? new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "" } : c))
-    );
-  };
-
-  // Handle bed assignment
-  const handleAssignBed = (bedName: string) => {
-    setAssignedBed(bedName);
-    setChecklist((prev) =>
-      prev.map((c) => (c.label === "Bed Assignment" ? { ...c, done: true, time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) } : c))
-    );
-    const pName = regForm.first_name ? `${regForm.first_name} ${regForm.last_name}` : selectedQueuePatient?.name || "Patient";
-    alert(`Bed ${bedName} successfully assigned to ${pName}!`);
-  };
-
-  // Handle patient selection from queue
-  const handleSelectQueuePatient = (p: typeof INITIAL_QUEUE[0]) => {
-    setSelectedQueuePatient(p);
-    setRegForm({
-      first_name: p.first_name || p.name.split(" ")[0] || "",
-      last_name: p.last_name || p.name.split(" ").slice(1).join(" ") || "",
-      dob: p.dob || "",
-      gender: p.gender || (p.sex === "♂" ? "Male" : "Female"),
-      mobile: p.mobile || "",
-      email: p.email || "",
-      blood_group: p.blood_group || "",
-      address: p.address || "",
-      password: "1234",
-      confirm_password: "1234",
-    });
-    setIsEditingReg(false);
-    setRegSuccessMsg(null);
-    setRegErrorMsg(null);
-  };
-
   // Switch to clean New Patient Registration form
   const handleStartNewRegistration = () => {
-    setSelectedQueuePatient(null);
     setRegForm({
       first_name: "",
       last_name: "",
@@ -261,9 +104,9 @@ export default function ReceptionWorkspace() {
       password: "",
       confirm_password: "",
     });
-    setIsEditingReg(true);
     setRegSuccessMsg(null);
     setRegErrorMsg(null);
+    setActiveTab("register");
   };
 
   // Operational Patient Registration API submit
@@ -318,35 +161,9 @@ export default function ReceptionWorkspace() {
       });
 
       const profile = res.patient;
-      const assignedMrn = profile?.mrn || `MRN-${new Date().getFullYear()}-${Math.floor(10000 + Math.random() * 90000)}`;
+      const assignedMrn = profile?.mrn || "Registered";
       const fullName = `${regForm.first_name.trim()} ${regForm.last_name.trim()}`;
-      const patientAge = `${calculateAge(regForm.dob)} Y / ${regForm.gender}`;
 
-      // 2. Add to live queue
-      const newQueueItem = {
-        priority: "Medium",
-        name: fullName,
-        sex: regForm.gender === "Male" ? "♂" : regForm.gender === "Female" ? "♀" : "⚧",
-        age: patientAge,
-        mrn: assignedMrn,
-        source: "Reception",
-        reason: "General Admission",
-        wait: "Just now",
-        status: "Bed Pending",
-        first_name: regForm.first_name.trim(),
-        last_name: regForm.last_name.trim(),
-        dob: regForm.dob,
-        dob_display: new Date(regForm.dob).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }),
-        gender: regForm.gender,
-        mobile: cleanMob,
-        email: regForm.email.trim(),
-        blood_group: regForm.blood_group,
-        address: regForm.address.trim(),
-      };
-
-      setQueuePatients((prev) => [newQueueItem, ...prev]);
-      setSelectedQueuePatient(newQueueItem);
-      setIsEditingReg(false);
       setRegSuccessMsg(`Patient ${fullName} successfully registered! MRN: ${assignedMrn}`);
 
       // Refresh queries
@@ -362,24 +179,27 @@ export default function ReceptionWorkspace() {
     }
   };
 
-  // Copilot Ask handler
-  const handleCopilotSubmit = (qText?: string) => {
+  // Live AI Copilot handler
+  const handleCopilotSubmit = async (qText?: string) => {
     const q = (qText || copilotQuery).trim();
-    if (!q) return;
-    const userMsg = { role: "user" as const, text: q };
-    let reply = "11 pending admissions today; 2 high-priority awaiting a bed. Average ER wait time is 28 min.";
-    const s = q.toLowerCase();
-    if (s.includes("bed") || s.includes("availability")) {
-      reply = "3 ICU/HDU beds are available right now (ICU-07, ICU-09, HDU-04). With planned discharges, ~2 more beds will free up within 2 hours.";
-    } else if (s.includes("high risk") || s.includes("critical") || s.includes("priority")) {
-      reply = "High-risk admissions flagged today prioritized for immediate ICU bed assignment.";
-    } else if (s.includes("troponin") || s.includes("cardiac")) {
-      reply = "High Troponin cases: 5 patients admitted in the last 4 hours. ECG reviews and continuous telemonitoring recommended.";
-    } else if (s.includes("insurance") || s.includes("policy")) {
-      reply = "Insurance pre-authorization active. All emergency inpatient coverages confirmed.";
-    }
-    setCopilotHistory((prev) => [...prev, userMsg, { role: "ai" as const, text: reply }]);
+    if (!q || copilotBusy) return;
+    setCopilotHistory((prev) => [...prev, { role: "user" as const, text: q }]);
     setCopilotQuery("");
+    setCopilotBusy(true);
+    try {
+      const pendingCheckins = hospitalAppointments.filter((a: any) => ["BOOKED", "SCHEDULED"].includes(a.status)).length;
+      const checkedIn = hospitalAppointments.filter((a: any) => !["BOOKED", "SCHEDULED", "CANCELLED"].includes(a.status)).length;
+      const res = await api.aiCopilot({
+        message: q,
+        role: "receptionist",
+        context_note: `Today's appointments: ${hospitalAppointments.length}, Awaiting check-in: ${pendingCheckins}, Checked in/Active: ${checkedIn}, Avg wait: ${metrics?.avg_wait_min ?? "N/A"} min.`,
+      });
+      setCopilotHistory((prev) => [...prev, { role: "ai" as const, text: res.reply }]);
+    } catch (err: any) {
+      setCopilotHistory((prev) => [...prev, { role: "ai" as const, text: err?.message || "Copilot request failed." }]);
+    } finally {
+      setCopilotBusy(false);
+    }
   };
 
   // Live Check-in handler
@@ -403,8 +223,15 @@ export default function ReceptionWorkspace() {
       const apptObj = hospitalAppointments.find((a: any) => a.appointment_id === appointmentId);
       if (apptObj) patientName = apptObj.patient_name;
 
+      const tokenNum =
+        (typeof res.token === "string" ? res.token : res.token?.number) ||
+        res.token_number ||
+        res.token_data?.number ||
+        res.doctor_token ||
+        "Pending";
+
       setSuccessInfo({
-        token: res.token?.number || "A-000",
+        token: tokenNum,
         name: patientName,
       });
     } catch (err: any) {
@@ -437,9 +264,12 @@ export default function ReceptionWorkspace() {
     qc.invalidateQueries({ queryKey: ["triage-queue"] });
   };
 
-  const prioColor = (p: string) => (p === "High" ? "#D13438" : p === "Medium" ? "#CA5010" : "#16a34a");
-  const qstatColor = (s: string) => (s === "Bed Pending" ? "#CA5010" : s === "Triage" ? "#0078d4" : "#8764B8");
-  const doneCount = checklist.filter((c) => c.done).length;
+  const pendingCheckinAppts = hospitalAppointments.filter((a: any) =>
+    ["BOOKED", "SCHEDULED"].includes((a.status || "").toUpperCase())
+  );
+  const checkedInCount = hospitalAppointments.filter(
+    (a: any) => !["BOOKED", "SCHEDULED", "CANCELLED"].includes((a.status || "").toUpperCase())
+  ).length;
 
   return (
     <div className="space-y-4 animate-in fade-in duration-200">
@@ -448,36 +278,25 @@ export default function ReceptionWorkspace() {
         <div className="flex flex-wrap items-center gap-2 sm:gap-4 text-xs font-semibold text-slate-600">
           <div className="flex items-center gap-1.5 pr-3 border-r border-slate-200">
             <span className="h-2.5 w-2.5 rounded-full bg-emerald-500 shadow-[0_0_8px_#10b981]" />
-            <span className="font-bold text-slate-800">Operational</span>
+            <span className="font-bold text-slate-800">Reception Live</span>
           </div>
           <div className="pr-3 border-r border-slate-200">
-            Occupancy: <span className="font-bold text-slate-800">72% ↗</span>
+            Today's Appointments: <span className="font-bold text-slate-800">{hospitalAppointments.length}</span>
           </div>
           <div className="pr-3 border-r border-slate-200">
-            ER Wait Time: <span className="font-bold text-slate-800">11 min ↗</span>
+            Awaiting Check-In: <span className="font-bold text-amber-600">{pendingCheckinAppts.length}</span>
           </div>
           <div className="pr-3 border-r border-slate-200">
-            ICU Occupancy: <span className="font-bold text-slate-800">87% ↗</span>
+            Avg Wait: <span className="font-bold text-slate-800">{metrics?.avg_wait_min != null ? `${metrics.avg_wait_min} min` : "—"}</span>
           </div>
           <div>
-            Beds Available: <span className="font-bold text-emerald-600">18</span>
+            Active Queue: <span className="font-bold text-emerald-600">{metrics?.total_encounters ?? checkedInCount}</span>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {/* Main workspace view switchers */}
           <div className="flex rounded-xl bg-slate-100 p-1 text-xs font-bold">
-            <button
-              type="button"
-              onClick={() => setActiveTab("admissions")}
-              className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${
-                activeTab === "admissions"
-                  ? "bg-white text-[#0078d4] shadow-sm"
-                  : "text-slate-500 hover:text-slate-800"
-              }`}
-            >
-              <ClipboardList size={14} /> Admissions &amp; Bed Intake
-            </button>
             <button
               type="button"
               onClick={() => setActiveTab("liveQueue")}
@@ -488,6 +307,17 @@ export default function ReceptionWorkspace() {
               }`}
             >
               <Users size={14} /> Today's Live Queue ({hospitalAppointments.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("register")}
+              className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${
+                activeTab === "register"
+                  ? "bg-white text-[#0078d4] shadow-sm"
+                  : "text-slate-500 hover:text-slate-800"
+              }`}
+            >
+              <UserPlus size={14} /> Patient Registration
             </button>
             <button
               type="button"
@@ -504,10 +334,10 @@ export default function ReceptionWorkspace() {
 
           <button
             type="button"
-            onClick={handleStartNewRegistration}
-            className="flex items-center gap-1.5 rounded-xl bg-[#0078d4] px-3.5 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#106ebe]"
+            onClick={() => setShowWalkInModal(true)}
+            className="flex items-center gap-1.5 rounded-xl bg-[#0078d4] px-3.5 py-1.5 text-xs font-bold text-white-force shadow-sm transition hover:bg-[#106ebe]"
           >
-            <UserPlus size={14} /> + New Patient Registration
+            <UserPlus size={14} /> + Walk-In Check-In
           </button>
 
           <button
@@ -526,21 +356,21 @@ export default function ReceptionWorkspace() {
 
       {/* Success Notification / Printed Token */}
       {successInfo && (
-        <div className="p-4 bg-emerald-950/40 border border-emerald-500/20 text-emerald-300 rounded-2xl flex items-start gap-3 animate-in slide-in-from-top-4 duration-300">
-          <CheckCircle className="text-emerald-400 shrink-0 mt-0.5" size={18} />
+        <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-2xl flex items-start gap-3 animate-in slide-in-from-top-4 duration-300 shadow-sm">
+          <CheckCircle className="text-emerald-600 shrink-0 mt-0.5" size={18} />
           <div>
-            <div className="font-extrabold text-sm text-white">Check-In Successful!</div>
-            <div className="text-xs mt-1">
+            <div className="font-extrabold text-sm text-emerald-950">Check-In Successful!</div>
+            <div className="text-xs mt-1 text-emerald-800">
               Token <b>{successInfo.token}</b> generated for <b>{successInfo.name}</b>.
             </div>
-            <div className="mt-2.5">
-              <span className="tag mint font-bold uppercase text-[10px]">Token {successInfo.token}</span>
-              <span className="text-[11px] text-[var(--muted)] ml-2">Direct patient to Triage Desk for initial vital assessment.</span>
+            <div className="mt-2.5 flex items-center gap-2">
+              <span className="rounded-full bg-emerald-600 px-2.5 py-0.5 font-bold uppercase text-[10px] text-white-force">Token {successInfo.token}</span>
+              <span className="text-[11px] text-emerald-700">Direct patient to Triage Desk for initial vital assessment.</span>
             </div>
           </div>
           <button
             onClick={() => setSuccessInfo(null)}
-            className="ml-auto text-[var(--muted)] hover:text-white text-xs font-bold"
+            className="ml-auto text-emerald-700 hover:text-emerald-950 text-xs font-bold"
           >
             Dismiss
           </button>
@@ -553,175 +383,37 @@ export default function ReceptionWorkspace() {
         {/* LEFT COLUMN: ACTIVE VIEW CONTENT */}
         <div className="space-y-4 min-w-0">
 
-          {activeTab === "admissions" && (
-            <>
-              {/* KPI row */}
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
-                {ADM_KPIS.map((k) => (
-                  <div key={k.label} className={`${card} relative overflow-hidden p-3.5`}>
-                    <span className="absolute inset-x-0 top-0 h-1" style={{ background: k.color }} />
-                    <div className="mb-2 grid h-9 w-9 place-items-center rounded-xl" style={{ background: `${k.color}1a`, color: k.color }}>
-                      <k.icon size={18} />
-                    </div>
-                    <div className="text-[22px] font-extrabold leading-none text-slate-800" style={{ fontVariantNumeric: "tabular-nums" }}>
-                      {k.value}
-                    </div>
-                    <div className="mt-1 text-[11.5px] font-medium text-slate-500">{k.label}</div>
-                    <div className="mt-0.5 text-[10px] text-slate-400">{k.sub}</div>
-                    <div className="mt-1">
-                      <Spark color={k.color} />
-                    </div>
+          {activeTab === "register" && (
+            <div className={`${card} p-5 max-w-2xl`}>
+              <div className="mb-3 flex items-center justify-between border-b border-black/[0.06] pb-3">
+                <div className="flex items-center gap-2">
+                  <UserPlus size={16} className="text-[#0078d4]" />
+                  <div>
+                    <h3 className="text-sm font-bold text-[#0c3b63]">New Patient Registration</h3>
+                    <p className="text-[11px] text-slate-500">Creates a permanent patient profile and MRN in the hospital directory.</p>
                   </div>
-                ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={handleStartNewRegistration}
+                  className="text-[11px] font-bold text-[#0078d4] hover:underline"
+                >
+                  Clear Form
+                </button>
               </div>
 
-              {/* Admission Queue + Registration/Insurance */}
-              <div className="grid gap-3 xl:grid-cols-[1.5fr_1fr]">
-                {/* Admission Queue Table */}
-                <div className={`${card} p-3.5`}>
-                  <div className="mb-3 flex items-center justify-between">
-                    <h3 className="flex items-center gap-2 text-[13px] font-bold text-[#0c3b63]">
-                      Admission Queue <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">{queuePatients.length}</span>
-                    </h3>
-                    <div className="flex items-center gap-1.5">
-                      <button type="button" className="flex items-center gap-1 rounded-lg border border-black/[0.08] bg-white/70 px-2.5 py-1 text-[10.5px] font-semibold text-slate-600">
-                        <Filter size={12} /> Filters
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          refetchHospitalAppointments();
-                          refetchMetrics();
-                        }}
-                        className="flex items-center gap-1 rounded-lg border border-black/[0.08] bg-white/70 px-2.5 py-1 text-[10.5px] font-semibold text-slate-600"
-                      >
-                        <RefreshCw size={12} /> Refresh
-                      </button>
-                    </div>
-                  </div>
-                  <div className="overflow-x-auto">
-                    <table className="w-full min-w-[700px] text-left text-[11.5px]">
-                      <thead>
-                        <tr className="border-b border-black/[0.06] text-[10px] uppercase tracking-wide text-slate-400">
-                          <th className="pb-2 pr-3 font-bold">Priority</th>
-                          <th className="pb-2 pr-3 font-bold">Patient</th>
-                          <th className="pb-2 pr-3 font-bold">Age / Gender</th>
-                          <th className="pb-2 pr-3 font-bold">MRN</th>
-                          <th className="pb-2 pr-3 font-bold">Source</th>
-                          <th className="pb-2 pr-3 font-bold">Diagnosis / Reason</th>
-                          <th className="pb-2 pr-3 font-bold">Waiting</th>
-                          <th className="pb-2 pr-3 font-bold">Status</th>
-                          <th className="pb-2 font-bold text-center">Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {queuePatients.map((r) => {
-                          const isSelected = selectedQueuePatient?.mrn === r.mrn;
-                          return (
-                            <tr
-                              key={r.mrn}
-                              onClick={() => handleSelectQueuePatient(r)}
-                              className={`border-t border-black/[0.05] cursor-pointer transition ${
-                                isSelected ? "bg-sky-500/10 font-medium" : "hover:bg-black/[0.02]"
-                              }`}
-                            >
-                              <td className="py-2 pr-3">
-                                <PillBadge tone={prioColor(r.priority)}>{r.priority}</PillBadge>
-                              </td>
-                              <td className="py-2 pr-3">
-                                <span className="font-bold text-slate-800">
-                                  {r.name} <span className="text-slate-400 text-[10px]">{r.sex}</span>
-                                </span>
-                              </td>
-                              <td className="py-2 pr-3 text-slate-500">{r.age}</td>
-                              <td className="py-2 pr-3 font-mono text-[11px] text-slate-500">{r.mrn}</td>
-                              <td className="py-2 pr-3">
-                                <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500">{r.source}</span>
-                              </td>
-                              <td className="py-2 pr-3 text-slate-600">{r.reason}</td>
-                              <td className="py-2 pr-3 text-slate-500">{r.wait}</td>
-                              <td className="py-2 pr-3">
-                                <PillBadge tone={qstatColor(r.status)}>{r.status}</PillBadge>
-                              </td>
-                              <td className="py-2 text-center">
-                                <div className="inline-flex gap-2 text-slate-400">
-                                  <Eye size={14} className="hover:text-slate-700" />
-                                  <MoreHorizontal size={14} className="hover:text-slate-700" />
-                                </div>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("liveQueue")}
-                    className="mx-auto mt-3 block text-[11px] font-bold text-[#0078d4] hover:underline"
-                  >
-                    View All Queue &amp; Appointments →
-                  </button>
+              {regSuccessMsg && (
+                <div className="mb-3 rounded-lg border border-emerald-300 bg-emerald-50/80 p-2.5 text-xs text-emerald-800 font-medium flex items-center gap-2">
+                  <CheckCircle size={15} className="text-emerald-600 shrink-0" />
+                  <span>{regSuccessMsg}</span>
                 </div>
-
-                {/* Patient Registration & Insurance Verification */}
-                <div className="space-y-3">
-                  {/* Patient Registration (Exact fields matching Patient Registration form, 1 Page) */}
-                  <div className={`${card} p-3.5`}>
-                    <div className="mb-2 flex items-center justify-between">
-                      <div className="flex items-center gap-1.5">
-                        <UserPlus size={15} className="text-[#0078d4]" />
-                        <h3 className="text-[13px] font-bold text-[#0c3b63]">Patient Registration</h3>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        {isEditingReg ? (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setIsEditingReg(false);
-                              setRegErrorMsg(null);
-                            }}
-                            className="text-[11px] font-bold text-slate-500 hover:text-slate-700"
-                          >
-                            Cancel
-                          </button>
-                        ) : (
-                          <>
-                            <button
-                              type="button"
-                              onClick={handleStartNewRegistration}
-                              className="flex items-center gap-1 text-[10.5px] font-bold text-emerald-600 hover:text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md"
-                            >
-                              <Plus size={11} /> New
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setIsEditingReg(true)}
-                              className="flex items-center gap-1 text-[11px] font-bold text-[#0078d4] hover:text-[#106ebe]"
-                            >
-                              <Pencil size={12} /> Edit
-                            </button>
-                          </>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Operational Feedback Alerts */}
-                    {regSuccessMsg && (
-                      <div className="mb-2.5 rounded-lg border border-emerald-300 bg-emerald-50/80 p-2 text-[11px] text-emerald-800 font-medium flex items-center gap-1.5">
-                        <CheckCircle size={14} className="text-emerald-600 shrink-0" />
-                        <span>{regSuccessMsg}</span>
-                      </div>
-                    )}
-                    {regErrorMsg && (
-                      <div className="mb-2.5 rounded-lg border border-rose-300 bg-rose-50/80 p-2 text-[11px] text-rose-800 font-medium flex items-center gap-1.5">
-                        <AlertCircle size={14} className="text-rose-600 shrink-0" />
-                        <span>{regErrorMsg}</span>
-                      </div>
-                    )}
-
-                    {isEditingReg ? (
-                      /* Operational Registration Form with EXACT same fields from Patient Registration */
+              )}
+              {regErrorMsg && (
+                <div className="mb-3 rounded-lg border border-rose-300 bg-rose-50/80 p-2.5 text-xs text-rose-800 font-medium flex items-center gap-2">
+                  <AlertCircle size={15} className="text-rose-600 shrink-0" />
+                  <span>{regErrorMsg}</span>
+                </div>
+              )}
                       <form onSubmit={handleRegisterPatientSubmit} className="space-y-2 text-xs">
                         <div className="grid grid-cols-2 gap-2">
                           <div>
@@ -890,7 +582,7 @@ export default function ReceptionWorkspace() {
                           <button
                             type="submit"
                             disabled={regBusy}
-                            className="flex-1 rounded-xl bg-[#0078d4] py-2 text-xs font-bold text-white shadow-sm hover:bg-[#106ebe] transition disabled:opacity-50 flex items-center justify-center gap-1.5"
+                            className="flex-1 rounded-xl bg-[#0078d4] py-2 text-xs font-bold text-white-force shadow-sm hover:bg-[#106ebe] transition disabled:opacity-50 flex items-center justify-center gap-1.5"
                           >
                             {regBusy ? (
                               <span>Registering Patient...</span>
@@ -902,302 +594,7 @@ export default function ReceptionWorkspace() {
                           </button>
                         </div>
                       </form>
-                    ) : (
-                      /* Display View matching Screenshot 2 with empty states */
-                      <div className="grid grid-cols-2 gap-2.5">
-                        <div>
-                          <div className="mb-0.5 text-[9.5px] font-bold uppercase tracking-wide text-slate-400">First Name</div>
-                          <div className={`rounded-lg border border-black/[0.08] bg-white/70 px-2.5 py-1.5 text-[11.5px] ${regForm.first_name ? "font-semibold text-slate-700" : "text-slate-400 italic"}`}>
-                            {regForm.first_name || "Enter first name"}
-                          </div>
-                        </div>
-
-                        <div>
-                          <div className="mb-0.5 text-[9.5px] font-bold uppercase tracking-wide text-slate-400">Last Name</div>
-                          <div className={`rounded-lg border border-black/[0.08] bg-white/70 px-2.5 py-1.5 text-[11.5px] ${regForm.last_name ? "font-semibold text-slate-700" : "text-slate-400 italic"}`}>
-                            {regForm.last_name || "Enter last name"}
-                          </div>
-                        </div>
-
-                        <div>
-                          <div className="mb-0.5 text-[9.5px] font-bold uppercase tracking-wide text-slate-400">Date of Birth</div>
-                          <div className={`rounded-lg border border-black/[0.08] bg-white/70 px-2.5 py-1.5 text-[11.5px] ${regForm.dob ? "text-slate-700 font-medium" : "text-slate-400 italic"}`}>
-                            {regForm.dob ? new Date(regForm.dob).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "dd-mm-yyyy"}
-                          </div>
-                        </div>
-
-                        <div>
-                          <div className="mb-0.5 text-[9.5px] font-bold uppercase tracking-wide text-slate-400">Mobile Number</div>
-                          <div className={`rounded-lg border border-black/[0.08] bg-white/70 px-2.5 py-1.5 text-[11.5px] font-mono ${regForm.mobile ? "text-slate-700 font-medium" : "text-slate-400 italic"}`}>
-                            {regForm.mobile || "Enter mobile number"}
-                          </div>
-                        </div>
-
-                        <div>
-                          <div className="mb-0.5 text-[9.5px] font-bold uppercase tracking-wide text-slate-400">Email</div>
-                          <div className={`rounded-lg border border-black/[0.08] bg-white/70 px-2.5 py-1.5 text-[11.5px] truncate ${regForm.email ? "text-slate-700 font-medium" : "text-slate-400 italic"}`}>
-                            {regForm.email || "patient@example.com"}
-                          </div>
-                        </div>
-
-                        <div>
-                          <div className="mb-0.5 text-[9.5px] font-bold uppercase tracking-wide text-slate-400">Gender</div>
-                          <div className={`rounded-lg border border-black/[0.08] bg-white/70 px-2.5 py-1.5 text-[11.5px] ${regForm.gender ? "text-slate-700 font-medium" : "text-slate-400 italic"}`}>
-                            {regForm.gender || "Select gender"}
-                          </div>
-                        </div>
-
-                        <div>
-                          <div className="mb-0.5 text-[9.5px] font-bold uppercase tracking-wide text-slate-400">Blood Group</div>
-                          <div className={`rounded-lg border border-black/[0.08] bg-white/70 px-2.5 py-1.5 text-[11.5px] ${regForm.blood_group ? "font-bold text-rose-600" : "text-slate-400 italic"}`}>
-                            {regForm.blood_group || "Select blood group"}
-                          </div>
-                        </div>
-
-                        <div>
-                          <div className="mb-0.5 text-[9.5px] font-bold uppercase tracking-wide text-slate-400">Address</div>
-                          <div className={`rounded-lg border border-black/[0.08] bg-white/70 px-2.5 py-1.5 text-[11.5px] truncate ${regForm.address ? "text-slate-700 font-medium" : "text-slate-400 italic"}`}>
-                            {regForm.address || "City, State"}
-                          </div>
-                        </div>
-
-                        <div>
-                          <div className="mb-0.5 text-[9.5px] font-bold uppercase tracking-wide text-slate-400">Password</div>
-                          <div className="rounded-lg border border-black/[0.08] bg-white/70 px-2.5 py-1.5 text-[11.5px] font-mono text-slate-500">
-                            {regForm.password ? "••••••••" : "Create a password"}
-                          </div>
-                        </div>
-
-                        <div>
-                          <div className="mb-0.5 text-[9.5px] font-bold uppercase tracking-wide text-slate-400">Confirm Password</div>
-                          <div className="rounded-lg border border-black/[0.08] bg-white/70 px-2.5 py-1.5 text-[11.5px] font-mono text-slate-500">
-                            {regForm.confirm_password || regForm.password ? "••••••••" : "Re-enter password"}
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Insurance Verification */}
-                  <div className={`${card} p-3.5`}>
-                    <div className="mb-2 flex items-center justify-between">
-                      <h3 className="text-[13px] font-bold text-[#0c3b63]">Insurance Verification</h3>
-                      <PillBadge tone="#16a34a">
-                        <span className="flex items-center gap-1">
-                          <CheckSquare size={11} /> Verified
-                        </span>
-                      </PillBadge>
-                    </div>
-                    <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
-                      <div>
-                        <div className="text-[9.5px] font-bold uppercase tracking-wide text-slate-400">Provider</div>
-                        <div className="text-[12px] font-bold text-slate-800">{insuranceData.provider}</div>
-                      </div>
-                      <div>
-                        <div className="text-[9.5px] font-bold uppercase tracking-wide text-slate-400">Policy No.</div>
-                        <div className="text-[12px] font-mono font-bold text-slate-800">{insuranceData.policyNo}</div>
-                      </div>
-                      <div>
-                        <div className="text-[9.5px] font-bold uppercase tracking-wide text-slate-400">Plan Type</div>
-                        <div className="text-[12px] font-semibold text-slate-700">{insuranceData.planType}</div>
-                      </div>
-                      <div>
-                        <div className="text-[9.5px] font-bold uppercase tracking-wide text-slate-400">Expiry</div>
-                        <div className="text-[12px] font-semibold text-slate-700">{insuranceData.expiry}</div>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => alert(`Active Insurance Policy: ${insuranceData.provider} · Coverage limit up to ₹500,000.`)}
-                      className="mt-2 text-[11px] font-bold text-[#0078d4] hover:underline"
-                    >
-                      View Policy Details →
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Bed Assignment + Triage + Checklist */}
-              <div className="grid gap-3 lg:grid-cols-3">
-                {/* Bed Assignment */}
-                <div className={`${card} p-3.5`}>
-                  <div className="mb-2 flex items-center gap-2">
-                    <BedDouble size={15} className="text-[#0078d4]" />
-                    <h3 className="text-[13px] font-bold text-[#0c3b63]">Bed Assignment</h3>
-                  </div>
-                  <div className="mb-2 flex gap-3 border-b border-black/[0.06] text-[11.5px]">
-                    <span className="border-b-2 border-[#0078d4] pb-1 font-bold text-[#0078d4]">Suggested Beds (3)</span>
-                    <span className="pb-1 text-slate-400">All Floors</span>
-                  </div>
-                  <div className="space-y-2">
-                    {beds.map((b) => {
-                      const isAssigned = assignedBed === b.bed;
-                      return (
-                        <div key={b.bed} className="flex items-center gap-2 rounded-xl border border-black/[0.06] bg-white/70 p-2 shadow-xs">
-                          <BedDouble size={16} className={isAssigned ? "text-emerald-600" : "text-slate-400"} />
-                          <div className="min-w-0 flex-1">
-                            <div className="text-[12px] font-bold text-slate-800">{b.bed}</div>
-                            <div className="text-[10px] text-slate-400">{b.loc}</div>
-                          </div>
-                          <PillBadge tone="#16a34a">{b.status}</PillBadge>
-                          <span className="text-[10px] text-slate-400 font-semibold">{b.sex}</span>
-                          <button
-                            type="button"
-                            onClick={() => handleAssignBed(b.bed)}
-                            className={`rounded-lg px-2.5 py-1 text-[11px] font-bold text-white transition ${
-                              isAssigned ? "bg-emerald-600" : "bg-[#0078d4] hover:bg-[#106ebe]"
-                            }`}
-                          >
-                            {isAssigned ? "Assigned ✓" : "Assign"}
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => alert("Bed Management: 18 beds available across Floor 1, 2, and 3.")}
-                    className="mt-2 text-[11px] font-bold text-[#0078d4] hover:underline"
-                  >
-                    View All Available Beds →
-                  </button>
-                </div>
-
-                {/* Triage Status */}
-                <div className={`${card} p-3.5`}>
-                  <div className="mb-2 flex items-center gap-2">
-                    <TriangleAlert size={15} className="text-[#CA5010]" />
-                    <h3 className="text-[13px] font-bold text-[#0c3b63]">Triage Status</h3>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    {TRIAGE_STATUS.map((t) => (
-                      <div
-                        key={t.label}
-                        className="rounded-xl border p-2.5"
-                        style={{ borderColor: `${t.tone}30`, background: `${t.tone}0d` }}
-                      >
-                        <div className="flex items-center gap-1.5">
-                          <span className="h-2 w-2 rounded-full" style={{ background: t.tone }} />
-                          <span className="text-[10.5px] font-bold" style={{ color: t.tone }}>
-                            {t.label}
-                          </span>
-                        </div>
-                        <div className="mt-1 text-[20px] font-extrabold text-slate-800">{t.count}</div>
-                        <div className="text-[9.5px] text-slate-400">{t.sub}</div>
-                      </div>
-                    ))}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => alert("Triage Board: 2 Red critical cases are under active care in ER.")}
-                    className="mt-2 text-[11px] font-bold text-[#0078d4] hover:underline"
-                  >
-                    View Triage Board →
-                  </button>
-                </div>
-
-                {/* Admission Checklist */}
-                <div className={`${card} p-3.5`}>
-                  <div className="mb-1 flex items-center justify-between">
-                    <h3 className="text-[13px] font-bold text-[#0c3b63]">Admission Checklist</h3>
-                    <span className="text-[10.5px] font-bold text-slate-500">
-                      {doneCount} / {checklist.length} Completed
-                    </span>
-                  </div>
-                  <div className="mb-2.5">
-                    <ProgressBar pct={Math.round((doneCount / checklist.length) * 100)} tone="#16a34a" />
-                  </div>
-                  <div className="space-y-2">
-                    {checklist.map((c, idx) => (
-                      <div
-                        key={c.label}
-                        onClick={() => toggleChecklist(idx)}
-                        className="flex items-center gap-2 cursor-pointer rounded-lg p-1 hover:bg-black/[0.02] transition"
-                      >
-                        {c.done ? (
-                          <CheckSquare size={15} className="text-[#16a34a]" />
-                        ) : (
-                          <span className="h-4 w-4 rounded border border-slate-300" />
-                        )}
-                        <span className={`flex-1 text-[11.5px] font-medium ${c.done ? "text-slate-700 line-through opacity-80" : "text-slate-600"}`}>
-                          {c.label}
-                        </span>
-                        {c.time && <span className="text-[10px] text-slate-400 font-mono">{c.time}</span>}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              {/* Timeline + Transfers */}
-              <div className="grid gap-3 lg:grid-cols-[1.3fr_1fr]">
-                {/* Timeline */}
-                <div className={`${card} p-3.5`}>
-                  <div className="mb-3 flex items-center justify-between">
-                    <h3 className="text-[13px] font-bold text-[#0c3b63]">Admission Timeline</h3>
-                    <span className="text-[11px] font-bold text-[#0078d4]">Live Patient Flow</span>
-                  </div>
-                  <div className="flex gap-1 overflow-x-auto pb-1">
-                    {ADM_TIMELINE.map((e, i) => (
-                      <div key={i} className="flex items-start gap-1">
-                        <div className="w-[110px] shrink-0 text-center">
-                          <div className="text-[9.5px] text-slate-400 font-mono">{e.time || "—"}</div>
-                          <div className="my-1 flex justify-center">
-                            {e.done ? (
-                              <span className="grid h-6 w-6 place-items-center rounded-full bg-[#16a34a] text-white shadow-xs">
-                                <Check size={13} />
-                              </span>
-                            ) : (
-                              <span className="h-6 w-6 rounded-full border-2 border-slate-300" />
-                            )}
-                          </div>
-                          <div className="text-[11px] font-bold text-slate-700">{e.kind}</div>
-                          <div className="text-[9.5px] text-slate-400">{e.by}</div>
-                        </div>
-                        {i < ADM_TIMELINE.length - 1 && (
-                          <div className="mt-[26px] h-0.5 w-4 shrink-0" style={{ background: e.done ? "#16a34a" : "#e2e8f0" }} />
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Transfer Requests */}
-                <div className={`${card} p-3.5`}>
-                  <div className="mb-2 flex items-center justify-between">
-                    <h3 className="flex items-center gap-2 text-[13px] font-bold text-[#0c3b63]">
-                      Transfer Requests <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">2</span>
-                    </h3>
-                  </div>
-                  <div className="overflow-x-auto">
-                    <table className="w-full min-w-[380px] text-left text-[11.5px]">
-                      <thead>
-                        <tr className="border-b border-black/[0.06] text-[10px] uppercase tracking-wide text-slate-400">
-                          <th className="pb-1.5 pr-2 font-bold">Patient</th>
-                          <th className="pb-1.5 pr-2 font-bold">From</th>
-                          <th className="pb-1.5 pr-2 font-bold">To</th>
-                          <th className="pb-1.5 pr-2 font-bold">Reason</th>
-                          <th className="pb-1.5 font-bold">Status</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {TRANSFERS.map((t) => (
-                          <tr key={t.name} className="border-t border-black/[0.05]">
-                            <td className="py-2 pr-2 font-bold text-slate-800">{t.name}</td>
-                            <td className="py-2 pr-2 text-slate-500">{t.from}</td>
-                            <td className="py-2 pr-2 font-semibold text-slate-700">{t.to}</td>
-                            <td className="py-2 pr-2 text-slate-500">{t.reason}</td>
-                            <td className="py-2">
-                              <PillBadge tone={t.tone}>{t.status}</PillBadge>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              </div>
-            </>
+            </div>
           )}
 
           {activeTab === "liveQueue" && (
@@ -1231,7 +628,7 @@ export default function ReceptionWorkspace() {
                     type="button"
                     onClick={() => triggerSearch()}
                     disabled={searchMobile.length !== 10 || searching}
-                    className="rounded-xl bg-[#0078d4] px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#106ebe] transition disabled:opacity-50"
+                    className="rounded-xl bg-[#0078d4] px-4 py-2 text-xs font-bold text-white-force shadow-sm hover:bg-[#106ebe] transition disabled:opacity-50"
                   >
                     {searching ? "Searching..." : "Search"}
                   </button>
@@ -1392,7 +789,7 @@ export default function ReceptionWorkspace() {
                               <button
                                 disabled={isChecking}
                                 onClick={() => handleCheckIn(appt.appointment_id, appt.patient_id)}
-                                className="rounded-lg bg-[#0078d4] px-3 py-1 text-[11px] font-bold text-white shadow-xs hover:bg-[#106ebe] transition flex items-center gap-1"
+                                className="rounded-lg bg-[#0078d4] px-3 py-1 text-[11px] font-bold text-white-force shadow-xs hover:bg-[#106ebe] transition flex items-center gap-1"
                               >
                                 {isChecking ? "Checking In..." : <>Check In <ArrowRight size={12} /></>}
                               </button>
@@ -1418,14 +815,14 @@ export default function ReceptionWorkspace() {
           )}
         </div>
 
-        {/* RIGHT COLUMN: AI COPILOT SIDEPANE (From ClinIQ) */}
+        {/* RIGHT COLUMN: LIVE RECEPTION COPILOT */}
         {showCopilot && (
           <aside className={`${card} p-3.5 space-y-4 self-start`}>
             {/* Copilot Header */}
             <div className="flex items-center justify-between border-b border-black/[0.06] pb-2.5">
               <div className="flex items-center gap-2">
                 <Sparkles size={16} className="text-[#0078d4]" />
-                <h3 className="text-[13px] font-bold text-[#0c3b63]">AI Copilot</h3>
+                <h3 className="text-[13px] font-bold text-[#0c3b63]">Reception Copilot</h3>
               </div>
               <div className="flex rounded-lg bg-slate-100 p-0.5 text-[10.5px] font-bold">
                 {(["Insights", "Tasks", "Ask Copilot"] as const).map((tab) => (
@@ -1437,115 +834,72 @@ export default function ReceptionWorkspace() {
                       copilotTab === tab ? "bg-white text-[#0078d4] shadow-xs" : "text-slate-500 hover:text-slate-800"
                     }`}
                   >
-                    {tab === "Tasks" ? "Tasks (4)" : tab}
+                    {tab === "Tasks" ? `Check-Ins (${pendingCheckinAppts.length})` : tab}
                   </button>
                 ))}
               </div>
             </div>
 
-            {/* Copilot Tab Content */}
             {copilotTab === "Insights" && (
               <div className="space-y-3 text-xs">
-                {/* Admission Insights */}
                 <div>
                   <div className="mb-2 text-[10px] font-bold uppercase tracking-wide text-slate-400">
-                    Admission Insights
+                    Live Front Desk Summary
                   </div>
                   <div className="space-y-2">
-                    {ADM_INSIGHTS.map((n) => (
-                      <div key={n.title} className="flex gap-2.5 rounded-xl border border-black/[0.06] bg-white/80 p-2.5 shadow-xs">
-                        <span
-                          className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg"
-                          style={{ background: `${n.tone}1a`, color: n.tone }}
-                        >
-                          <n.icon size={14} />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center justify-between">
-                            <span className="font-bold text-slate-800 text-[11.5px]">{n.title}</span>
-                            <span className="text-[9.5px] text-slate-400">{n.time}</span>
-                          </div>
-                          <div className="mt-0.5 text-[10.5px] text-slate-600 leading-snug">{n.body}</div>
+                    <div className="flex gap-2.5 rounded-xl border border-black/[0.06] bg-white/80 p-2.5 shadow-xs">
+                      <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-amber-50 text-amber-600">
+                        <Clock size={14} />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="font-bold text-slate-800 text-[11.5px]">Pending Appointment Check-Ins</div>
+                        <div className="mt-0.5 text-[10.5px] text-slate-600">
+                          {pendingCheckinAppts.length} booked patient{pendingCheckinAppts.length === 1 ? "" : "s"} awaiting check-in today.
                         </div>
                       </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Bed Suggestions */}
-                <div className="border-t border-black/[0.06] pt-3">
-                  <div className="mb-2 text-[10px] font-bold uppercase tracking-wide text-slate-400">
-                    Bed Suggestions
-                  </div>
-                  <div className="rounded-xl border border-black/[0.06] bg-white/80 p-2.5 shadow-xs space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-slate-800 text-[11.5px]">
-                        Best match for {regForm.first_name ? `${regForm.first_name} ${regForm.last_name}` : "Patient"}
-                      </span>
-                      <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">
-                        95% Match
-                      </span>
                     </div>
-                    <div className="text-[10.5px] text-slate-600">
-                      <b>ICU-07 · Floor 3</b> · Available · Male Bed
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleAssignBed("ICU-07")}
-                      className="w-full mt-1 rounded-lg bg-[#0078d4] py-1.5 text-[11px] font-bold text-white hover:bg-[#106ebe] transition"
-                    >
-                      Assign ICU-07
-                    </button>
-                  </div>
-                </div>
-
-                {/* Insurance Alerts */}
-                <div className="border-t border-black/[0.06] pt-3">
-                  <div className="mb-2 text-[10px] font-bold uppercase tracking-wide text-slate-400">
-                    Insurance Alerts
-                  </div>
-                  <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-2.5 text-[11px] text-amber-900 space-y-1">
-                    <div className="font-bold">Jubilee Health Insurance</div>
-                    <p className="text-[10px] text-amber-800">
-                      Pre-authorization required for Angiography on inpatient basis.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => alert("Pre-authorization verified online with Jubilee Health Insurance.")}
-                      className="text-[10px] font-bold text-[#0078d4] underline"
-                    >
-                      View Details →
-                    </button>
-                  </div>
-                </div>
-
-                {/* Recommended Next Actions */}
-                <div className="border-t border-black/[0.06] pt-3">
-                  <div className="mb-2 text-[10px] font-bold uppercase tracking-wide text-slate-400">
-                    Recommended Next Actions
-                  </div>
-                  <div className="space-y-1.5">
-                    {ADM_ACTIONS.map((a) => (
-                      <div
-                        key={a.label}
-                        className="flex items-center justify-between rounded-lg border border-black/[0.06] bg-white/70 px-2.5 py-1.5"
-                      >
-                        <span className="flex items-center gap-1.5 text-[11px] font-medium text-slate-700">
-                          <CheckSquare size={13} className="text-[#0078d4]" /> {a.label}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (a.cta === "Open" && a.label.includes("Bed")) handleAssignBed("ICU-07");
-                            else alert(`${a.label} initiated.`);
-                          }}
-                          className="rounded border border-[#0078d4]/30 bg-white px-2 py-0.5 text-[10px] font-bold text-[#0078d4] hover:bg-sky-50"
-                        >
-                          {a.cta}
-                        </button>
+                    <div className="flex gap-2.5 rounded-xl border border-black/[0.06] bg-white/80 p-2.5 shadow-xs">
+                      <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-emerald-50 text-emerald-600">
+                        <Users size={14} />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="font-bold text-slate-800 text-[11.5px]">Checked-In &amp; Active Visits</div>
+                        <div className="mt-0.5 text-[10.5px] text-slate-600">
+                          {checkedInCount} checked-in visit{checkedInCount === 1 ? "" : "s"} recorded today. Avg wait: {metrics?.avg_wait_min != null ? `${metrics.avg_wait_min} min` : "—"}.
+                        </div>
                       </div>
-                    ))}
+                    </div>
                   </div>
+                </div>
+
+                <div className="border-t border-black/[0.06] pt-3 space-y-1.5">
+                  <div className="mb-1 text-[10px] font-bold uppercase tracking-wide text-slate-400">
+                    Quick Front Desk Actions
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowWalkInModal(true)}
+                    className="w-full flex items-center justify-between rounded-lg border border-black/[0.06] bg-white/70 px-2.5 py-2 text-[11px] font-semibold text-slate-700 hover:bg-sky-50"
+                  >
+                    <span className="flex items-center gap-1.5"><UserPlus size={13} className="text-[#0078d4]" /> New Walk-In Check-In</span>
+                    <ArrowRight size={12} className="text-[#0078d4]" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleStartNewRegistration}
+                    className="w-full flex items-center justify-between rounded-lg border border-black/[0.06] bg-white/70 px-2.5 py-2 text-[11px] font-semibold text-slate-700 hover:bg-sky-50"
+                  >
+                    <span className="flex items-center gap-1.5"><ClipboardList size={13} className="text-[#0078d4]" /> Register New Patient</span>
+                    <ArrowRight size={12} className="text-[#0078d4]" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("labCounter")}
+                    className="w-full flex items-center justify-between rounded-lg border border-black/[0.06] bg-white/70 px-2.5 py-2 text-[11px] font-semibold text-slate-700 hover:bg-sky-50"
+                  >
+                    <span className="flex items-center gap-1.5"><Activity size={13} className="text-[#0078d4]" /> Open Lab Payment Counter</span>
+                    <ArrowRight size={12} className="text-[#0078d4]" />
+                  </button>
                 </div>
               </div>
             )}
@@ -1553,32 +907,42 @@ export default function ReceptionWorkspace() {
             {copilotTab === "Tasks" && (
               <div className="space-y-2 text-xs">
                 <div className="mb-2 text-[10px] font-bold uppercase tracking-wide text-slate-400">
-                  Pending Admission Tasks
+                  Patients Awaiting Check-In Today
                 </div>
-                {[
-                  { title: "Assign Bed for Intake", sub: "Priority High", tag: "ICU" },
-                  { title: "Verify Star Health Insurance", sub: "Policy #ST-9912", tag: "Insurance" },
-                  { title: "Print Triage Token", sub: "Ref. OPD", tag: "Reception" },
-                  { title: "Collect Lab Copay", sub: "₹500", tag: "Cashier" },
-                ].map((t, idx) => (
-                  <div key={idx} className="rounded-xl border border-black/[0.06] bg-white/80 p-2.5 shadow-xs">
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-slate-800 text-[11.5px]">{t.title}</span>
-                      <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[9.5px] font-bold text-slate-600">{t.tag}</span>
-                    </div>
-                    <div className="text-[10.5px] text-slate-500 mt-0.5">{t.sub}</div>
+                {pendingCheckinAppts.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-slate-200 p-4 text-center text-[11px] text-slate-400">
+                    No booked appointments awaiting check-in right now.
                   </div>
-                ))}
+                ) : (
+                  pendingCheckinAppts.slice(0, 8).map((appt: any) => (
+                    <div key={appt.appointment_id} className="rounded-xl border border-black/[0.06] bg-white/80 p-2.5 shadow-xs space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-slate-800 text-[11.5px] truncate">{appt.patient_name}</span>
+                        <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[9.5px] font-bold text-amber-700">{appt.status}</span>
+                      </div>
+                      <div className="text-[10.5px] text-slate-500 flex items-center justify-between">
+                        <span>{appt.doctor_name || appt.department || "OPD"}</span>
+                        <button
+                          type="button"
+                          disabled={busyCheckinId === appt.appointment_id}
+                          onClick={() => handleCheckIn(appt.appointment_id, appt.patient_id)}
+                          className="rounded bg-[#0078d4] px-2 py-0.5 text-[10px] font-bold text-white-force hover:bg-[#106ebe]"
+                        >
+                          {busyCheckinId === appt.appointment_id ? "..." : "Check In"}
+                        </button>
+                      </div>
+                    </div>
+                  ))
+                )}
               </div>
             )}
 
             {copilotTab === "Ask Copilot" && (
               <div className="space-y-3 text-xs">
-                {/* Chat History */}
                 <div className="max-h-[260px] space-y-2 overflow-y-auto pr-1">
                   {copilotHistory.length === 0 ? (
                     <div className="text-center py-6 text-slate-400 text-[11px]">
-                      Ask Copilot anything about bed availability, pending admissions, or triage queue.
+                      Ask Copilot about today's queue, pending check-ins, or front desk workflows.
                     </div>
                   ) : (
                     copilotHistory.map((msg, i) => (
@@ -1595,11 +959,13 @@ export default function ReceptionWorkspace() {
                       </div>
                     ))
                   )}
+                  {copilotBusy && (
+                    <div className="text-[11px] text-slate-400 italic">Thinking…</div>
+                  )}
                 </div>
 
-                {/* Quick Prompts */}
                 <div className="space-y-1">
-                  {["Show high risk admissions", "Which beds will be free in 2 hrs?", "Show pending admissions"].map((qp) => (
+                  {["Summarize today's reception queue", "How many patients are awaiting check-in?", "Steps to check in a walk-in patient"].map((qp) => (
                     <button
                       key={qp}
                       type="button"
@@ -1611,7 +977,6 @@ export default function ReceptionWorkspace() {
                   ))}
                 </div>
 
-                {/* Ask Input */}
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
@@ -1623,12 +988,13 @@ export default function ReceptionWorkspace() {
                     type="text"
                     value={copilotQuery}
                     onChange={(e) => setCopilotQuery(e.target.value)}
-                    placeholder="Ask anything about admissions..."
+                    placeholder="Ask anything about queue..."
                     className="input flex-1 text-xs py-1.5 px-2.5"
                   />
                   <button
                     type="submit"
-                    className="rounded-xl bg-[#0078d4] px-3 py-1.5 text-white shadow-xs hover:bg-[#106ebe]"
+                    disabled={copilotBusy}
+                    className="rounded-xl bg-[#0078d4] px-3 py-1.5 text-white-force shadow-xs hover:bg-[#106ebe] disabled:opacity-50"
                   >
                     <Send size={13} />
                   </button>

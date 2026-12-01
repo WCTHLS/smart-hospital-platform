@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, FileText, X } from "lucide-react";
+import { CheckCircle2, ChevronDown, Clock, FileText, FlaskConical, Sparkles, X } from "lucide-react";
 import { api } from "../../../lib/api";
 import { Card, Tag, Empty, AgentBadge } from "../../../components/ui";
 
@@ -34,6 +34,17 @@ const MASTER_TEST_CATALOG = [
 ];
 
 const POPULAR_QUICK_MENU = ["CT scan for brain", "MRI Brain", "Chest CT Scan", "Chest X-ray", "ECG", "CBC", "HbA1c", "Lipid Profile"];
+const POPULAR_QUICK_LABS = ["CBC", "CRP", "HbA1c", "Lipid Profile", "TSH", "RFT", "LFT", "ECG"];
+const POPULAR_QUICK_IMAGING = ["Knee X-ray", "Chest X-ray", "Hand X-ray", "CT scan for brain", "Chest CT Scan", "MRI Brain", "MRI Knee Joint"];
+const LAB_CATEGORIES = new Set(["Pathology", "Cardiology"]);
+const IMAGING_CATEGORIES = new Set(["X-Ray", "CT Scan", "MRI"]);
+
+function isImagingTestName(name?: string | null): boolean {
+  if (!name) return false;
+  const found = MASTER_TEST_CATALOG.find((i) => i.name.toLowerCase() === name.toLowerCase());
+  if (found) return IMAGING_CATEGORIES.has(found.category);
+  return /(x-?ray|ct\b|mri|scan|ultrasound|sonography|imaging|radiolog)/i.test(name);
+}
 
 function storedAiFlag(summary?: string | null): { flag: string; label: string } | null {
   if (!summary) return null;
@@ -94,9 +105,28 @@ interface OrdersAndLabsProps {
   sel: string[];
   setSel: React.Dispatch<React.SetStateAction<string[]>>;
   doctorName?: string | null;
+  onHoldForLabs?: () => void;
+  onDischarge?: () => void;
+  discharging?: boolean;
+  suggestions?: any[];
+  loadingSuggestions?: boolean;
+  onGetSuggestions?: () => void;
+  mode?: "all" | "labs" | "imaging";
 }
 
-export default function OrdersAndLabs({ encounterId, sel, setSel, doctorName }: OrdersAndLabsProps) {
+export default function OrdersAndLabs({
+  encounterId,
+  sel,
+  setSel,
+  doctorName,
+  onHoldForLabs,
+  onDischarge,
+  discharging,
+  suggestions = [],
+  loadingSuggestions = false,
+  onGetSuggestions,
+  mode = "all",
+}: OrdersAndLabsProps) {
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [ai, setAi] = useState<Record<string, any>>({});
@@ -132,11 +162,34 @@ export default function OrdersAndLabs({ encounterId, sel, setSel, doctorName }: 
     }
   }
 
+  const matchesMode = (categoryOrName: string, isCategory = false) => {
+    if (mode === "all") return true;
+    const isImg = isCategory ? IMAGING_CATEGORIES.has(categoryOrName) : isImagingTestName(categoryOrName);
+    return mode === "imaging" ? isImg : !isImg;
+  };
+
   const filteredCatalog = MASTER_TEST_CATALOG.filter((item) => {
+    if (!matchesMode(item.category, true)) return false;
     const matchesCat = selectedCategory === "ALL" || item.category === selectedCategory;
     const matchesSearch = item.name.toLowerCase().includes(searchQuery.toLowerCase()) || item.category.toLowerCase().includes(searchQuery.toLowerCase());
     return matchesCat && matchesSearch;
   });
+
+  const activePopularMenu =
+    mode === "labs"
+      ? POPULAR_QUICK_LABS
+      : mode === "imaging"
+      ? POPULAR_QUICK_IMAGING
+      : POPULAR_QUICK_MENU;
+
+  const visibleSuggestions = suggestions.filter((s: any) => matchesMode(s.test || ""));
+  const visibleOrders = (data?.orders || []).filter((o: any) =>
+    mode === "all"
+      ? true
+      : mode === "imaging"
+      ? o.category === "RADIOLOGY" || isImagingTestName(o.test)
+      : o.category !== "RADIOLOGY" && !isImagingTestName(o.test)
+  );
 
   async function publish(id: string) {
     const r = await api.publishResult(id);
@@ -170,14 +223,26 @@ export default function OrdersAndLabs({ encounterId, sel, setSel, doctorName }: 
 
   const flagTone = (f: string) => (f === "N" ? "green" : f === "H" || f === "L" ? "amber" : "red");
 
-  const CATEGORIES = ["ALL", "CT Scan", "MRI", "X-Ray", "Cardiology", "Pathology"];
+  const CATEGORIES =
+    mode === "labs"
+      ? ["ALL", "Pathology", "Cardiology"]
+      : mode === "imaging"
+      ? ["ALL", "X-Ray", "CT Scan", "MRI"]
+      : ["ALL", "CT Scan", "MRI", "X-Ray", "Cardiology", "Pathology"];
+
+  const catalogTitle =
+    mode === "labs"
+      ? "Laboratory Order Catalog"
+      : mode === "imaging"
+      ? "Radiology & Imaging Catalog"
+      : "CPOE Diagnostic Catalog";
 
   return (
     <div className="grid gap-3 lg:grid-cols-[400px_1fr] animate-in fade-in duration-300">
       <div>
         <Card className="rounded-2xl border border-black/[0.08] bg-white p-4 text-slate-800 shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
           <div className="flex items-center justify-between font-extrabold text-[#0c3b63]">
-            <span>CPOE Diagnostic Catalog</span>
+            <span>{catalogTitle}</span>
             <span className="text-[9.5px] font-extrabold px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-600 border border-blue-500/20">✦ Direct Order</span>
           </div>
 
@@ -185,7 +250,7 @@ export default function OrdersAndLabs({ encounterId, sel, setSel, doctorName }: 
           <div className="mt-3">
             <p className="text-[10.5px] font-bold text-slate-400 mb-1.5 uppercase tracking-wider">Quick Popular Orders:</p>
             <div className="flex flex-wrap gap-1">
-              {POPULAR_QUICK_MENU.map((t) => {
+              {activePopularMenu.map((t) => {
                 const ordered = isAlreadyOrdered(t);
                 return (
                   <button
@@ -294,7 +359,120 @@ export default function OrdersAndLabs({ encounterId, sel, setSel, doctorName }: 
       </div>
 
       <div className="space-y-3">
-        {!data?.orders?.length ? <Empty>No lab orders yet.</Empty> : data.orders.map((o: any) => (
+        {(loadingSuggestions || visibleSuggestions.length > 0 || onGetSuggestions) && (
+          <div className="rounded-2xl border border-[#0078d4]/20 bg-gradient-to-r from-sky-50/90 via-blue-50/40 to-white p-3.5 shadow-2xs space-y-2.5 text-left">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="grid h-6 w-6 place-items-center rounded-lg bg-[#0078d4]/10 text-[#0078d4]">
+                  <Sparkles size={13} />
+                </span>
+                <div>
+                  <h4 className="text-[12.5px] font-extrabold text-[#0c3b63]">
+                    {mode === "imaging" ? "AI Recommended Imaging Studies" : mode === "labs" ? "AI Recommended Laboratory Tests" : "AI Recommended Labs & Imaging"}
+                  </h4>
+                  <p className="text-[10.5px] text-slate-500 font-medium">
+                    Clinical AI suggestions based on chief complaint, triage vitals &amp; history
+                  </p>
+                </div>
+              </div>
+              {onGetSuggestions && (
+                <button
+                  type="button"
+                  onClick={onGetSuggestions}
+                  disabled={loadingSuggestions}
+                  className="px-2.5 py-1 rounded-lg border border-[#0078d4]/30 bg-white hover:bg-sky-50 text-[#0078d4] text-[11px] font-extrabold transition shrink-0 disabled:opacity-50"
+                >
+                  {loadingSuggestions ? "Analyzing..." : suggestions.length > 0 ? "Refresh AI" : "Get AI Suggestions"}
+                </button>
+              )}
+            </div>
+
+            {loadingSuggestions && visibleSuggestions.length === 0 ? (
+              <div className="text-xs text-slate-500 font-semibold py-2">
+                Analyzing clinical presentation for indicated diagnostics...
+              </div>
+            ) : visibleSuggestions.length > 0 ? (
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                {visibleSuggestions.map((s: any, idx: number) => {
+                  const ordered = isAlreadyOrdered(s.test) || sel.includes(s.test);
+                  return (
+                    <div
+                      key={idx}
+                      className="rounded-xl border border-black/[0.06] bg-white p-2.5 flex flex-col justify-between gap-2 shadow-[0_1px_3px_rgba(0,0,0,0.02)]"
+                    >
+                      <div>
+                        <div className="font-extrabold text-xs text-slate-800">{s.test}</div>
+                        <p className="mt-0.5 text-[10.5px] text-slate-500 leading-snug">{s.reason}</p>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={busy || ordered}
+                        onClick={async () => {
+                          await handleDirectOrder(s.test);
+                          setSel((prev) => (prev.includes(s.test) ? prev : [...prev, s.test]));
+                        }}
+                        className={`w-full py-1 px-2 rounded-lg text-[11px] font-extrabold border transition ${
+                          ordered
+                            ? "bg-emerald-50 text-emerald-700 border-emerald-200 cursor-default"
+                            : "bg-[#0078d4] hover:bg-[#106ebe] text-white-force border-[#0078d4]"
+                        }`}
+                      >
+                        {ordered ? "✓ Ordered" : "+ Add Order"}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="text-[11px] text-slate-500 italic">
+                No {mode === "imaging" ? "imaging" : "laboratory"} AI suggestions indicated yet — choose from the catalog on the left or refresh AI.
+              </div>
+            )}
+          </div>
+        )}
+
+        {Boolean(visibleOrders.length) && (
+          <div className="rounded-2xl border border-blue-200/80 bg-gradient-to-r from-blue-50/80 via-sky-50/40 to-emerald-50/50 p-4 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 animate-in fade-in">
+            <div className="space-y-0.5 text-left">
+              <div className="flex items-center gap-2">
+                <span className="grid h-7 w-7 place-items-center rounded-lg bg-[#0078d4] text-white-force">
+                  <FlaskConical size={15} />
+                </span>
+                <h4 className="text-[13.5px] font-extrabold text-slate-800">
+                  {mode === "imaging" ? "Imaging Orders" : mode === "labs" ? "Laboratory Orders" : "Diagnostic Orders"} ({visibleOrders.length} {visibleOrders.length === 1 ? "Test" : "Tests"})
+                </h4>
+              </div>
+              <p className="text-[11.5px] text-slate-500 pl-9">
+                Inspect attached scans/results, run local AI verification, or complete consultation.
+              </p>
+            </div>
+            <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
+              {onHoldForLabs && (
+                <button
+                  type="button"
+                  onClick={onHoldForLabs}
+                  className="px-3.5 py-1.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 text-[11.5px] font-extrabold transition flex items-center gap-1.5 shadow-xs cursor-pointer"
+                  title="Hold consultation while patient visits diagnostics department"
+                >
+                  <Clock size={13} className="text-amber-600" /> Send to Lab & Hold
+                </button>
+              )}
+              {onDischarge && (
+                <button
+                  type="button"
+                  disabled={discharging}
+                  onClick={onDischarge}
+                  className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white-force text-[11.5px] font-extrabold transition flex items-center gap-1.5 shadow-xs disabled:opacity-50 cursor-pointer"
+                  title="Complete visit and discharge patient with advice notes"
+                >
+                  <CheckCircle2 size={13} /> {discharging ? "Discharging..." : "Complete & Discharge"}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {!visibleOrders.length ? <Empty>{mode === "imaging" ? "No imaging orders yet." : "No laboratory orders yet."}</Empty> : visibleOrders.map((o: any) => (
           <Card key={o.lab_order_id} className="rounded-2xl border border-black/[0.08] bg-white p-3.5 text-slate-800 shadow-[0_2px_10px_rgba(0,0,0,0.015)]">
             <div className="flex items-center justify-between text-left">
               <div>
@@ -319,7 +497,13 @@ export default function OrdersAndLabs({ encounterId, sel, setSel, doctorName }: 
                     {analyzing[o.lab_order_id] ? "Analyzing..." : "⚡ Run Local AI Analysis"}
                   </button>
                 )}
-                {o.status === "RESULTED" ? <Tag tone="green">RESULTED</Tag> : (
+                {o.status === "RESULTED" ? (
+                  o.attachment_uri && !o.ai_analysis_summary && !(o.results || []).some((r: any) => r.value != null) ? (
+                    <Tag tone="blue">UPLOADED · REVIEW</Tag>
+                  ) : (
+                    <Tag tone="green">RESULTED</Tag>
+                  )
+                ) : (
                   <>
                     {o.status === "CONFIRMED" && (
                       <button className="border border-black/[0.08] bg-white text-slate-700 text-[10.5px] font-extrabold px-2.5 py-1 rounded-lg hover:bg-slate-50 transition shadow-[0_1px_2px_rgba(0,0,0,0.01)]" onClick={() => publish(o.lab_order_id)}>Simulate result</button>
@@ -349,20 +533,23 @@ export default function OrdersAndLabs({ encounterId, sel, setSel, doctorName }: 
                   </tr>
                 </thead>
                 <tbody>
-                  {o.results.map((r: any, i: number) => (
-                    <tr key={i}>
-                      <td>{r.analyte}</td>
-                      <td>{r.value} {r.unit}</td>
-                      <td style={{ color: "var(--dim)" }}>{r.reference_low}–{r.reference_high}</td>
-                      <td><Tag tone={flagTone(r.flag)}>{r.flag}</Tag></td>
-                    </tr>
-                  ))}
+                  {o.results.map((r: any, i: number) => {
+                    const isUnreviewed = r.value == null && !r.flag;
+                    return (
+                      <tr key={i}>
+                        <td>{r.analyte}</td>
+                        <td>{isUnreviewed ? "External file attached" : `${r.value} ${r.unit || ""}`}</td>
+                        <td style={{ color: "var(--dim)" }}>{isUnreviewed ? "Pending Review" : `${r.reference_low ?? ""}–${r.reference_high ?? ""}`}</td>
+                        <td>{isUnreviewed ? <Tag tone="blue">Pending Review</Tag> : <Tag tone={flagTone(r.flag)}>{r.flag}</Tag>}</td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             )}
 
             {o.status === "RESULTED" && (o.notes || o.ai_analysis_summary || o.attachment_uri) && (
-              <div className="mt-2.5 pt-2 border-t border-white/5 space-y-2 text-[12.5px] bg-white/[0.01] p-3 rounded-xl">
+              <div className="mt-2.5 pt-2 border-t border-slate-200 space-y-2 text-[12.5px] bg-slate-50 p-3 rounded-xl">
                 <div className="flex items-center justify-between gap-2 w-full min-w-0">
                   {storedAiFlag(o.ai_analysis_summary) && (
                     <div className="flex items-center gap-1.5 min-w-0 flex-1">
@@ -432,31 +619,31 @@ export default function OrdersAndLabs({ encounterId, sel, setSel, doctorName }: 
                   </div>
                 </div>
                 {o.notes && !o.notes.includes("LOCAL PYTORCH") && (
-                  <div style={{ color: "var(--muted)" }}>
-                    <b className="text-slate-300 block mb-1">Technician Notes:</b>
-                    <div className="whitespace-pre-wrap text-slate-300 text-[12px] leading-relaxed p-2 rounded-lg bg-black/10 border border-white/5">
+                  <div>
+                    <b className="text-slate-700 block mb-1">Technician Notes:</b>
+                    <div className="whitespace-pre-wrap text-slate-700 text-[12px] leading-relaxed p-2 rounded-lg bg-slate-50 border border-slate-200">
                       {o.notes}
                     </div>
                   </div>
                 )}
                 {o.ai_analysis_summary && expandedAnalysis[o.lab_order_id] && (
-                  <div className="space-y-2" style={{ color: "var(--muted)" }}>
-                    <b className="text-sky-400 block mb-1">AI Imaging Assessment:</b>
-                    <div className="whitespace-pre-wrap text-slate-200 text-[12px] leading-relaxed font-mono bg-black/20 p-2.5 rounded-lg border border-white/5">
+                  <div className="space-y-2">
+                    <b className="text-[#0078d4] block mb-1">AI Imaging Assessment:</b>
+                    <div className="whitespace-pre-wrap text-slate-800 text-[12px] leading-relaxed font-mono bg-sky-50 p-2.5 rounded-lg border border-sky-200">
                       {doctorFacingAiSummary(o.ai_analysis_summary)}
                     </div>
                   </div>
                 )}
                 {expandedAnalysis[o.lab_order_id] && /LOCAL PYTORCH|AI IMAGING ASSESSMENT/.test(o.ai_analysis_summary || o.notes || "") && (
-                  <div className="p-2 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-[11.5px] font-bold flex items-center gap-1.5 shadow-sm">
+                  <div className="p-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-[11.5px] font-bold flex items-center gap-1.5 shadow-sm">
                     <span>⚠️ Preliminary AI Finding — Requires Physician Verification</span>
                   </div>
                 )}
               </div>
             )}
             {!o.attachment_uri && (
-              <div className="mt-2.5 rounded-lg border border-dashed border-white/10 bg-white/[0.01] p-2.5 text-[11px] text-[var(--muted)]">
-                Document: <span className="font-semibold text-slate-400">No document uploaded.</span>
+              <div className="mt-2.5 rounded-lg border border-dashed border-slate-300 bg-slate-50 p-2.5 text-[11px] text-slate-500">
+                Document: <span className="font-semibold text-slate-700">No document uploaded.</span>
               </div>
             )}
           </Card>

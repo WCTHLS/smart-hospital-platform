@@ -229,7 +229,7 @@ export default function Prescription({
         </div>
 
         {items.length === 0 ? (
-          <div className="text-center py-6 text-xs text-[var(--dim)] border border-dashed border-white/5 rounded-xl">
+          <div className="text-center py-6 text-xs text-slate-500 border border-dashed border-slate-300 rounded-xl">
             No medications added yet. Click "+ Add" or use the preset buttons to start.
           </div>
         ) : (
@@ -368,7 +368,7 @@ export default function Prescription({
         <Card className="mt-4 space-y-3 border border-[var(--cyan)]/20">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h4 className="font-bold text-slate-100">Saved Prescription — This Visit</h4>
+          <h4 className="font-bold text-slate-900">Saved Prescription — This Visit</h4>
               <p className="mt-0.5 text-[11px] text-[var(--dim)]">
                 Persisted against the current encounter only.
               </p>
@@ -376,9 +376,9 @@ export default function Prescription({
             <span className="tag blue">{savedPrescription.status}</span>
           </div>
 
-          <div className="overflow-x-auto rounded-xl border border-white/5">
+          <div className="overflow-x-auto rounded-xl border border-slate-200">
             <table className="w-full min-w-[560px] text-left text-xs">
-              <thead className="bg-white/[0.03] text-[var(--dim)]">
+              <thead className="bg-slate-50 text-slate-600">
                 <tr>
                   <th className="px-3 py-2">Medicine</th>
                   <th className="px-3 py-2">Dose</th>
@@ -390,8 +390,8 @@ export default function Prescription({
               </thead>
               <tbody>
                 {savedPrescription.items.map((item: any, index: number) => (
-                  <tr key={`${item.drug_name}-${index}`} className="border-t border-white/5 text-slate-200">
-                    <td className="px-3 py-2.5 font-semibold text-white">{item.drug_name}</td>
+                  <tr key={`${item.drug_name}-${index}`} className="border-t border-slate-200 text-slate-700">
+                    <td className="px-3 py-2.5 font-semibold text-slate-900">{item.drug_name}</td>
                     <td className="px-3 py-2.5">{item.dose || "—"}</td>
                     <td className="px-3 py-2.5">{item.frequency || "—"}</td>
                     <td className="px-3 py-2.5">{item.duration_days ? `${item.duration_days} days` : "—"}</td>

@@ -20,7 +20,8 @@ import {
   AlertCircle,
   Check,
   LoaderCircle,
-  CalendarPlus
+  CalendarPlus,
+  Video
 } from "lucide-react";
 import { api } from "../../../lib/api";
 
@@ -93,12 +94,17 @@ interface LabReportsSectionProps {
   scansAndDiagnostics?: LabReportRecord[];
   refetchP360?: () => void;
   hasFollowUpBooked?: boolean;
+  eligibleFollowUpEncounterIds?: string[];
+  reviewedEncounterIds?: string[];
+  bookedFollowUps?: any[];
+  onViewAppointments?: () => void;
   onBookFollowUp?: (
     doctorName?: string,
     specialty?: string,
     doctorId?: string,
     testNames?: string,
-    encounterId?: string
+    encounterId?: string,
+    consultationType?: "PHYSICAL" | "ECONSULT"
   ) => void;
 }
 
@@ -107,6 +113,10 @@ export default function LabReportsSection({
   scansAndDiagnostics = [],
   refetchP360,
   hasFollowUpBooked = false,
+  eligibleFollowUpEncounterIds,
+  reviewedEncounterIds = [],
+  bookedFollowUps = [],
+  onViewAppointments,
   onBookFollowUp,
 }: LabReportsSectionProps) {
   const [searchQuery, setSearchQuery] = useState("");
@@ -347,7 +357,7 @@ export default function LabReportsSection({
           type="button"
           onClick={() => setActiveTab("ALL")}
           className={`rounded-xl px-3.5 py-1.5 text-[12px] font-bold transition ${activeTab === "ALL"
-              ? "bg-[#0078d4] text-white shadow-sm"
+              ? "bg-[#0078d4] text-white-force shadow-sm"
               : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"
             }`}
         >
@@ -357,7 +367,7 @@ export default function LabReportsSection({
           type="button"
           onClick={() => setActiveTab("LAB")}
           className={`rounded-xl px-3.5 py-1.5 text-[12px] font-bold transition flex items-center gap-1.5 ${activeTab === "LAB"
-              ? "bg-[#0078d4] text-white shadow-sm"
+              ? "bg-[#0078d4] text-white-force shadow-sm"
               : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"
             }`}
         >
@@ -367,7 +377,7 @@ export default function LabReportsSection({
           type="button"
           onClick={() => setActiveTab("IMAGING")}
           className={`rounded-xl px-3.5 py-1.5 text-[12px] font-bold transition flex items-center gap-1.5 ${activeTab === "IMAGING"
-              ? "bg-[#0078d4] text-white shadow-sm"
+              ? "bg-[#0078d4] text-white-force shadow-sm"
               : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"
             }`}
         >
@@ -396,13 +406,50 @@ export default function LabReportsSection({
             const labCount = group.orders.filter((o) => !o.is_imaging).length;
             const scanCount = group.orders.filter((o) => o.is_imaging).length;
 
-            const isGroupAllCompleted =
-              !hasFollowUpBooked &&
+            const allOrdersCompleted =
               group.orders.length > 0 &&
               group.orders.every((o) => {
                 const st = (o.raw_status || o.status || "").toUpperCase();
                 return st === "COMPLETED" || st === "RESULTED" || st === "DISCHARGED";
               });
+
+            const matchingFollowUp = allOrdersCompleted
+              ? bookedFollowUps.find((appt: any) => {
+                  const st = (appt.status || "").toUpperCase();
+                  if (["DISCHARGED", "COMPLETED", "CANCELLED", "MISSED", "EXPIRED"].includes(st)) {
+                    return false;
+                  }
+                  if (appt.encounter_id && group.encounter_id && appt.encounter_id === group.encounter_id) {
+                    return false;
+                  }
+                  const reasonLower = (appt.reason || "").toLowerCase();
+                  const isFollowUpKind =
+                    appt.appointment_type === "FOLLOWUP" ||
+                    appt.appointment_type === "E_CONSULT" ||
+                    appt.appointment_type === "REVISIT" ||
+                    reasonLower.includes("e-consult") ||
+                    reasonLower.includes("follow-up") ||
+                    reasonLower.includes("follow up") ||
+                    reasonLower.includes("review test results");
+                  const sameDoctor =
+                    (doc as any)?.doctor_id && appt.doctor_id
+                      ? (doc as any).doctor_id === appt.doctor_id
+                      : doc?.name && appt.doctor?.name
+                      ? doc.name.toLowerCase() === appt.doctor.name.toLowerCase()
+                      : true;
+                  return isFollowUpKind && sameDoctor;
+                })
+              : null;
+
+            const isGroupReviewed = Boolean(
+              group.encounter_id && reviewedEncounterIds.includes(group.encounter_id)
+            );
+            const isGroupEligibleForFollowUp = eligibleFollowUpEncounterIds
+              ? Boolean(group.encounter_id && eligibleFollowUpEncounterIds.includes(group.encounter_id))
+              : !hasFollowUpBooked;
+
+            const isGroupAllCompleted =
+              !isGroupReviewed && isGroupEligibleForFollowUp && !matchingFollowUp && allOrdersCompleted;
 
             return (
               <div
@@ -465,25 +512,19 @@ export default function LabReportsSection({
                       </span>
                     </span>
 
-                    {/* Header Quick Follow-Up CTA if all tests completed */}
-                    {isGroupAllCompleted && onBookFollowUp && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onBookFollowUp(
-                            doc?.name,
-                            doc?.specialty,
-                            (doc as any)?.doctor_id,
-                            group.orders.map((o) => o.name || o.test || "").filter(Boolean).join(", "),
-                            group.encounter_id
-                          );
-                        }}
-                        className="inline-flex items-center gap-1 rounded-lg bg-[#0078d4] hover:bg-[#0a6ec2] text-white px-2.5 py-1 text-[11px] font-bold shadow-xs transition"
-                      >
-                        <CalendarPlus size={12} /> Book Follow-Up
-                      </button>
-                    )}
+                    {matchingFollowUp ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-purple-100 text-purple-800 border border-purple-200 px-2.5 py-0.5 text-[10.5px] font-extrabold">
+                        <CheckCircle2 size={11} />
+                        {matchingFollowUp.appointment_type === "E_CONSULT" || matchingFollowUp.channel === "VIDEO"
+                          ? "E-Consult Scheduled"
+                          : "Follow-Up Booked"}
+                      </span>
+                    ) : isGroupReviewed ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 text-[10.5px] font-extrabold">
+                        <CheckCircle2 size={11} />
+                        Reviewed by Doctor
+                      </span>
+                    ) : null}
 
                     {/* Expand/Collapse Button for Past Consultations */}
                     {!isLatestGroup && (
@@ -512,17 +553,51 @@ export default function LabReportsSection({
                 {/* 2. EXPANDED GROUP BODY: LIST OF PRESCRIBED TESTS */}
                 {isGroupExpanded && (
                   <div className="p-4 pt-0 border-t border-slate-100/80 space-y-3 animate-in fade-in duration-150">
-                    {/* Follow-Up Card when all tests are completed */}
+                    {matchingFollowUp && (
+                      <div className="mt-3 p-3.5 rounded-xl bg-gradient-to-r from-purple-50 via-indigo-50/60 to-blue-50/40 border border-purple-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+                        <div className="flex items-center gap-3">
+                          <div className="grid h-9 w-9 place-items-center rounded-xl bg-purple-600 text-white-force font-bold shrink-0 shadow-xs">
+                            <CheckCircle2 size={18} />
+                          </div>
+                          <div>
+                            <div className="text-[13px] font-extrabold text-slate-900 flex items-center gap-2 flex-wrap">
+                              <span>
+                                {matchingFollowUp.appointment_type === "E_CONSULT" || matchingFollowUp.channel === "VIDEO"
+                                  ? "Online E-Consult Scheduled"
+                                  : "Follow-Up Visit Scheduled"}
+                              </span>
+                              <span className="bg-purple-100 text-purple-800 border border-purple-200 text-[10px] font-black px-2 py-0.5 rounded-full">
+                                {matchingFollowUp.date} {matchingFollowUp.time ? `· ${matchingFollowUp.time}` : ""}
+                              </span>
+                            </div>
+                            <p className="text-[11.5px] text-slate-600 mt-0.5">
+                              Your diagnostic reports will be reviewed with <b>{doc?.name || "your attending doctor"}</b>.
+                            </p>
+                          </div>
+                        </div>
+                        {onViewAppointments && (
+                          <button
+                            type="button"
+                            onClick={onViewAppointments}
+                            className="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white-force text-[11.5px] font-bold shadow-xs transition shrink-0 cursor-pointer"
+                          >
+                            View Appointment ›
+                          </button>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Follow-Up Card when all tests are completed and no follow-up booked yet */}
                     {isGroupAllCompleted && (
                       <div className="mt-3 p-3.5 rounded-xl bg-gradient-to-r from-emerald-50 via-teal-50 to-blue-50 border border-emerald-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
                         <div className="flex items-center gap-3">
-                          <div className="grid h-9 w-9 place-items-center rounded-xl bg-emerald-600 text-white font-bold shrink-0 shadow-xs">
+                          <div className="grid h-9 w-9 place-items-center rounded-xl bg-emerald-600 text-white-force font-bold shrink-0 shadow-xs">
                             <CheckCircle2 size={18} />
                           </div>
                           <div>
                             <div className="text-[13px] font-extrabold text-emerald-950 flex items-center gap-2 flex-wrap">
                               <span>All Prescribed Investigations Resulted!</span>
-                              <span className="bg-emerald-600 text-white text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider">
+                              <span className="bg-emerald-600 text-white-force text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider">
                                 Free Follow-Up · ₹0 Fee
                               </span>
                             </div>
@@ -531,22 +606,42 @@ export default function LabReportsSection({
                             </p>
                           </div>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onBookFollowUp?.(
-                              doc?.name,
-                              doc?.specialty,
-                              (doc as any)?.doctor_id,
-                              group.orders.map((o) => o.name || o.test || "").filter(Boolean).join(", "),
-                              group.encounter_id
-                            )
-                          }
-                          className="shrink-0 px-4 py-2 rounded-xl bg-[#0078d4] hover:bg-[#0a6ec2] text-white text-[12px] font-bold shadow-sm transition flex items-center justify-center gap-1.5 cursor-pointer"
-                        >
-                          <CalendarPlus size={14} />
-                          <span>Book Free Follow-Up</span>
-                        </button>
+                        <div className="flex items-center gap-2 flex-wrap shrink-0">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onBookFollowUp?.(
+                                doc?.name,
+                                doc?.specialty,
+                                (doc as any)?.doctor_id,
+                                group.orders.map((o) => o.name || o.test || "").filter(Boolean).join(", "),
+                                group.encounter_id,
+                                "PHYSICAL"
+                              )
+                            }
+                            className="px-3.5 py-2 rounded-xl bg-[#0078d4] hover:bg-[#0a6ec2] text-white-force text-[11.5px] font-bold shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                          >
+                            <CalendarPlus size={14} />
+                            <span>Book Physical Visit</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onBookFollowUp?.(
+                                doc?.name,
+                                doc?.specialty,
+                                (doc as any)?.doctor_id,
+                                group.orders.map((o) => o.name || o.test || "").filter(Boolean).join(", "),
+                                group.encounter_id,
+                                "ECONSULT"
+                              )
+                            }
+                            className="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white-force text-[11.5px] font-bold shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                          >
+                            <Video size={14} />
+                            <span>Book E-Consult</span>
+                          </button>
+                        </div>
                       </div>
                     )}
 
@@ -571,13 +666,27 @@ export default function LabReportsSection({
                           !isSampleCollected &&
                           !isBooked &&
                           (rawStatus === "CREATED" || rawStatus === "PENDING");
-                        const isAbnormal = Boolean(item.flag && item.flag !== "N");
+                        const effectiveItemFlag = item.flag || item.results?.[0]?.abnormal_flag;
+                        const isAbnormal = Boolean(
+                          effectiveItemFlag && !["N", "PENDING_REVIEW"].includes(String(effectiveItemFlag).toUpperCase())
+                        );
                         const results = item.results || [];
                         const hasAnalytes = results.length > 0;
                         const findingsNotes =
                           item.notes && !item.notes.includes("LOCAL PYTORCH")
                             ? item.notes
                             : null;
+                        const hasMeasuredAnalyte = results.some(
+                          (r: any) => r.value !== null && r.value !== undefined && String(r.value).trim() !== ""
+                        );
+                        const isUnreviewedExternalUpload =
+                          Boolean(item.attachment_uri) &&
+                          !isGroupReviewed &&
+                          !(item as any).ai_analysis_summary &&
+                          !hasMeasuredAnalyte &&
+                          (!findingsNotes ||
+                            findingsNotes.toLowerCase().includes("attached") ||
+                            findingsNotes.toLowerCase().includes("external report uploaded"));
                         const testName = item.test || item.name || "Diagnostic Test";
                         const panelName =
                           item.panel ||
@@ -618,10 +727,16 @@ export default function LabReportsSection({
                               {/* Status Badge & Upload Action */}
                               <div className="flex items-center gap-2 flex-wrap">
                                 {isCompleted ? (
-                                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 text-[10.5px] font-extrabold">
-                                    <CheckCircle2 size={12} />{" "}
-                                    {isAbnormal ? "Resulted (Flagged)" : "Resulted / Ready"}
-                                  </span>
+                                  isUnreviewedExternalUpload ? (
+                                    <span className="inline-flex items-center gap-1 rounded-full bg-sky-100 text-[#0078d4] border border-sky-200 px-2.5 py-0.5 text-[10.5px] font-extrabold">
+                                      <Clock size={11} /> Uploaded · Pending Doctor Review
+                                    </span>
+                                  ) : (
+                                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 text-[10.5px] font-extrabold">
+                                      <CheckCircle2 size={12} />{" "}
+                                      {isAbnormal ? "Resulted (Flagged)" : "Resulted / Ready"}
+                                    </span>
+                                  )
                                 ) : isSampleCollected ? (
                                   <span className="inline-flex items-center gap-1 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-200 px-2.5 py-0.5 text-[10.5px] font-extrabold">
                                     ● Sample Collected · In Lab Analysis
@@ -703,12 +818,19 @@ export default function LabReportsSection({
                                     <tbody className="divide-y divide-slate-100">
                                       {results.map((r, i) => {
                                         const flag = (r.abnormal_flag || "").toUpperCase();
-                                        const isRowAbnormal = flag && flag !== "N";
-                                        const refRange =
-                                          r.reference_range ||
-                                          (r.reference_low != null && r.reference_high != null
-                                            ? `${r.reference_low} - ${r.reference_high} ${r.unit || ""}`
-                                            : "--");
+                                        const rowStatus = (r.status || "").toUpperCase();
+                                        const hasVal =
+                                          r.value !== null && r.value !== undefined && String(r.value).trim() !== "";
+                                        const isRowPendingReview =
+                                          rowStatus === "UPLOADED" ||
+                                          (!hasVal && (!flag || isUnreviewedExternalUpload));
+                                        const isRowAbnormal = !isRowPendingReview && flag && flag !== "N";
+                                        const refRange = isRowPendingReview
+                                          ? "Pending Doctor Review"
+                                          : r.reference_range ||
+                                            (r.reference_low != null && r.reference_high != null
+                                              ? `${r.reference_low} - ${r.reference_high} ${r.unit || ""}`
+                                              : "--");
 
                                         return (
                                           <tr key={i} className="hover:bg-slate-50/60 transition">
@@ -716,21 +838,31 @@ export default function LabReportsSection({
                                               {r.analyte}
                                             </td>
                                             <td className="px-3 py-2 font-bold tabular-nums">
-                                              <span
-                                                className={
-                                                  isRowAbnormal
-                                                    ? "text-red-700 font-black"
-                                                    : "text-slate-900"
-                                                }
-                                              >
-                                                {r.value} {r.unit || ""}
-                                              </span>
+                                              {isRowPendingReview && !hasVal ? (
+                                                <span className="text-[#0078d4] font-semibold">
+                                                  External File Attached
+                                                </span>
+                                              ) : (
+                                                <span
+                                                  className={
+                                                    isRowAbnormal
+                                                      ? "text-red-700 font-black"
+                                                      : "text-slate-900"
+                                                  }
+                                                >
+                                                  {r.value} {r.unit || ""}
+                                                </span>
+                                              )}
                                             </td>
                                             <td className="px-3 py-2 text-slate-600 font-medium">
                                               {refRange}
                                             </td>
                                             <td className="px-3 py-2 text-right">
-                                              {isRowAbnormal ? (
+                                              {isRowPendingReview ? (
+                                                <span className="inline-flex items-center gap-1 rounded-full bg-sky-100 text-[#0078d4] border border-sky-200 px-2 py-0.5 text-[9.5px] font-extrabold">
+                                                  Uploaded · Pending Review
+                                                </span>
+                                              ) : isRowAbnormal ? (
                                                 <span className="inline-flex items-center gap-1 rounded-full bg-red-100 text-red-700 border border-red-200 px-2 py-0.5 text-[9.5px] font-extrabold">
                                                   ⚠ Flagged ({flag})
                                                 </span>
@@ -777,7 +909,7 @@ export default function LabReportsSection({
                                   }
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1 text-[11px] text-white bg-[#0078d4] hover:bg-[#0a6ec2] font-bold px-2.5 py-1 rounded-lg transition shadow-2xs shrink-0"
+                                  className="inline-flex items-center gap-1 text-[11px] text-white-force bg-[#0078d4] hover:bg-[#0a6ec2] font-bold px-2.5 py-1 rounded-lg transition shadow-2xs shrink-0"
                                 >
                                   <Download size={11} /> View PDF
                                 </a>
@@ -850,7 +982,7 @@ export default function LabReportsSection({
                     type="file"
                     accept=".pdf,.jpg,.jpeg,.png,.webp"
                     onChange={(e) => setUploadFile(e.target.files?.[0] || null)}
-                    className="w-full rounded-xl border border-slate-300 bg-white p-2 text-[12px] text-slate-700 outline-none focus:border-[#0078d4] shadow-sm file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-[#0078d4] file:text-white cursor-pointer"
+                    className="w-full rounded-xl border border-slate-300 bg-white p-2 text-[12px] text-slate-700 outline-none focus:border-[#0078d4] shadow-sm file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-[#0078d4] file:text-white-force cursor-pointer"
                     required
                   />
                   {uploadFile && (
@@ -884,7 +1016,7 @@ export default function LabReportsSection({
                   <button
                     type="submit"
                     disabled={!uploadFile || uploadingBusy}
-                    className="flex-1 py-2 rounded-xl bg-[#0078d4] hover:bg-[#0a6ec2] text-white text-[12px] font-bold shadow-sm flex items-center justify-center gap-1.5 disabled:opacity-50"
+                    className="flex-1 py-2 rounded-xl bg-[#0078d4] hover:bg-[#0a6ec2] text-white-force text-[12px] font-bold shadow-sm flex items-center justify-center gap-1.5 disabled:opacity-50"
                   >
                     {uploadingBusy ? <LoaderCircle size={14} className="animate-spin" /> : <Upload size={14} />}
                     <span>{uploadingBusy ? "Uploading..." : "Submit & Complete Test"}</span>

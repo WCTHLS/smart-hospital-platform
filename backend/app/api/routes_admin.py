@@ -1,6 +1,7 @@
 """Admin API module — Doctor profile management and scheduling."""
 from __future__ import annotations
 
+from datetime import date
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -90,16 +91,54 @@ def list_doctors(db: Session = Depends(get_db)) -> list[dict]:
 def list_active_encounters(db: Session = Depends(get_db)) -> list[dict]:
     encs = db.scalars(
         select(models.Encounter)
-        .where(models.Encounter.status != "DISCHARGED")
+        .where(models.Encounter.status.notin_(["DISCHARGED", "MISSED", "CANCELLED", "EXPIRED"]))
+        .order_by(models.Encounter.arrival_ts.desc())
     ).all()
+    patient_ids = list({e.patient_id for e in encs if e.patient_id})
+    patients_map = {
+        p.patient_id: p
+        for p in db.scalars(
+            select(models.Patient).where(models.Patient.patient_id.in_(patient_ids or [""]))
+        ).all()
+    }
+    appts_map = {
+        a.appointment_id: a
+        for a in db.scalars(
+            select(models.Appointment).where(
+                models.Appointment.appointment_id.in_([e.appointment_id for e in encs if e.appointment_id] or [""])
+            )
+        ).all()
+    }
     return [
         {
             "encounter_id": e.encounter_id,
             "patient_id": e.patient_id,
+            "patient_name": (
+                f"{patients_map[e.patient_id].first_name} {patients_map[e.patient_id].last_name}".strip()
+                if patients_map[e.patient_id].last_name
+                else patients_map[e.patient_id].first_name
+            )
+            if e.patient_id in patients_map
+            else None,
+            "patient_mrn": patients_map[e.patient_id].mrn if e.patient_id in patients_map else None,
+            "patient_age": (
+                date.today().year
+                - patients_map[e.patient_id].dob.year
+                - (
+                    (date.today().month, date.today().day)
+                    < (patients_map[e.patient_id].dob.month, patients_map[e.patient_id].dob.day)
+                )
+            )
+            if e.patient_id in patients_map and patients_map[e.patient_id].dob
+            else None,
+            "patient_gender": patients_map[e.patient_id].gender if e.patient_id in patients_map else None,
+            "patient_mobile": patients_map[e.patient_id].mobile if e.patient_id in patients_map else None,
             "doctor_id": e.doctor_id,
             "status": e.status,
             "department": e.department,
             "visit_type": e.visit_type,
+            "arrival": e.arrival_ts.isoformat() if e.arrival_ts else None,
+            "reason": appts_map[e.appointment_id].reason if e.appointment_id in appts_map else None,
         }
         for e in encs
     ]

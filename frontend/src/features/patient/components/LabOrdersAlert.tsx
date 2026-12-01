@@ -325,7 +325,7 @@ export default function LabOrdersAlert({
           <div className="space-y-3.5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-amber-200/80 pb-2.5">
               <div className="flex items-center gap-2">
-                <span className="grid h-7 w-7 place-items-center rounded-lg bg-amber-500 text-white font-bold text-xs">
+                <span className="grid h-7 w-7 place-items-center rounded-lg bg-amber-500 text-white-force font-bold text-xs">
                   ⚠️
                 </span>
                 <div>
@@ -436,7 +436,7 @@ export default function LabOrdersAlert({
                   type="button"
                   disabled={selectedOrderIds.length === 0}
                   onClick={() => setStep("date")}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0078d4] hover:bg-[#0a6ec2] text-white font-bold text-[12.5px] px-5 py-2.5 shadow-sm transition disabled:opacity-50"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0078d4] hover:bg-[#0a6ec2] text-white-force font-bold text-[12.5px] px-5 py-2.5 shadow-sm transition disabled:opacity-50"
                 >
                   Book Slot &amp; Pay <ChevronRight size={15} />
                 </button>
@@ -478,7 +478,7 @@ export default function LabOrdersAlert({
                 Cancel
               </button>
               <button 
-                className="py-1.5 px-4 rounded-lg bg-[#0078d4] hover:bg-[#0a6ec2] text-white font-bold text-[12px] shadow-sm disabled:opacity-50"
+                className="py-1.5 px-4 rounded-lg bg-[#0078d4] hover:bg-[#0a6ec2] text-white-force font-bold text-[12px] shadow-sm disabled:opacity-50"
                 disabled={!selectedDate} 
                 onClick={() => setStep("slots")}
               >
@@ -515,7 +515,7 @@ export default function LabOrdersAlert({
                       onClick={() => setSelectedSlot(timeStr)}
                       className={`shrink-0 py-1.5 px-3 rounded-lg text-[11.5px] font-bold border transition whitespace-nowrap ${
                         active 
-                          ? "bg-[#0078d4] border-[#0078d4] text-white shadow-sm"
+                          ? "bg-[#0078d4] border-[#0078d4] text-white-force shadow-sm"
                           : booked
                             ? "border-slate-200 text-slate-300 line-through cursor-not-allowed bg-slate-50"
                             : "border-slate-200 text-slate-700 bg-slate-50 hover:bg-white hover:border-[#0078d4]"
@@ -538,7 +538,7 @@ export default function LabOrdersAlert({
               </button>
               <button 
                 type="button"
-                className="py-1.5 px-4 rounded-lg bg-[#0078d4] hover:bg-[#0a6ec2] text-white font-bold text-[12px] shadow-sm disabled:opacity-50"
+                className="py-1.5 px-4 rounded-lg bg-[#0078d4] hover:bg-[#0a6ec2] text-white-force font-bold text-[12px] shadow-sm disabled:opacity-50"
                 disabled={!selectedSlot} 
                 onClick={() => setStep("payment")}
               >
@@ -579,7 +579,7 @@ export default function LabOrdersAlert({
                 type="button"
                 disabled={bookingBusy}
                 onClick={handleConfirmBooking}
-                className="py-2 px-5 rounded-xl bg-[#0078d4] hover:bg-[#0a6ec2] text-white font-bold text-[13px] shadow-sm flex items-center gap-1.5 disabled:opacity-50"
+                className="py-2 px-5 rounded-xl bg-[#0078d4] hover:bg-[#0a6ec2] text-white-force font-bold text-[13px] shadow-sm flex items-center gap-1.5 disabled:opacity-50"
               >
                 {bookingBusy ? "Processing Payment..." : `Pay ₹${totalCharges} & Confirm Booking`}
               </button>
@@ -626,7 +626,7 @@ export default function LabOrdersAlert({
                   type="button"
                   onClick={handleCheckIn}
                   disabled={checkInBusy}
-                  className="py-1.5 px-3.5 rounded-lg bg-[#0078d4] hover:bg-[#0a6ec2] text-white font-bold text-[11.5px] shadow-sm flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                  className="py-1.5 px-3.5 rounded-lg bg-[#0078d4] hover:bg-[#0a6ec2] text-white-force font-bold text-[11.5px] shadow-sm flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
                 >
                   <FlaskConical size={14} />
                   <span>{checkInBusy ? "Checking In..." : "Check In for Lab Test"}</span>
@@ -719,7 +719,7 @@ export default function LabOrdersAlert({
                     type="file"
                     accept=".pdf,.jpg,.jpeg,.png,.dcm,.dicom"
                     onChange={(e) => setUploadFile(e.target.files?.[0] || null)}
-                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white p-2.5 text-[12px] text-slate-700 outline-none focus:border-[#0078d4] shadow-sm file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-[#0078d4] file:text-white"
+                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white p-2.5 text-[12px] text-slate-700 outline-none focus:border-[#0078d4] shadow-sm file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-[#0078d4] file:text-white-force"
                   />
                   {uploadFile && (
                     <div className="mt-1 text-[11px] text-emerald-700 font-semibold flex items-center gap-1">
@@ -750,7 +750,7 @@ export default function LabOrdersAlert({
                   <button
                     type="submit"
                     disabled={!uploadFile || uploadingBusy}
-                    className="flex-1 py-2 rounded-xl bg-[#0078d4] hover:bg-[#0a6ec2] text-white text-[12px] font-bold shadow-sm flex items-center justify-center gap-1.5 disabled:opacity-50"
+                    className="flex-1 py-2 rounded-xl bg-[#0078d4] hover:bg-[#0a6ec2] text-white-force text-[12px] font-bold shadow-sm flex items-center justify-center gap-1.5 disabled:opacity-50"
                   >
                     {uploadingBusy ? "Uploading Report..." : "Submit & Complete Test"}
                   </button>

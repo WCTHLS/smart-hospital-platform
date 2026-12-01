@@ -248,15 +248,15 @@ export default function PrescriptionSlip({
       {/* Live Pharmacy Pickup Token Card (Active when prepaid and waiting/ready) */}
       {showActiveToken && pickupToken && (
         <div className="space-y-3 rounded-2xl border border-blue-200 bg-blue-50/30 p-4 animate-in fade-in">
-          <div className="rounded-xl border border-blue-300/70 bg-gradient-to-r from-[#0078d4] to-[#005a9e] px-4 py-4 text-center text-white shadow-sm">
+          <div className="rounded-xl border border-blue-300/70 bg-gradient-to-r from-[#0078d4] to-[#005a9e] px-4 py-4 text-center text-white-force shadow-sm">
             <div className="text-[10px] font-black uppercase tracking-[0.2em] text-blue-100 flex items-center justify-center gap-1.5">
               <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
               Live Pharmacy Pickup Token
             </div>
-            <div className="mt-1 text-4xl sm:text-5xl font-black font-mono tracking-widest text-white drop-shadow-sm">
+            <div className="mt-1 text-4xl sm:text-5xl font-black font-mono tracking-widest text-white-force drop-shadow-sm">
               {pickupToken.number}
             </div>
-            <div className="mt-1.5 inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[11px] font-bold bg-white/15 text-white backdrop-blur-xs border border-white/20">
+            <div className="mt-1.5 inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[11px] font-bold bg-white/15 text-white-force backdrop-blur-xs border border-white/20">
               {pickupToken.status === "READY"
                 ? "🎉 Medicines Packed & Ready for Pickup"
                 : "⏳ Payment Confirmed · Packaging in Progress"}
@@ -355,7 +355,7 @@ export default function PrescriptionSlip({
           <button
             type="button"
             onClick={() => setShowPayModal(true)}
-            className="w-full sm:w-auto px-6 py-2.5 rounded-xl font-extrabold text-xs text-white shadow-sm transition flex items-center justify-center gap-2 hover:opacity-95"
+            className="w-full sm:w-auto px-6 py-2.5 rounded-xl font-extrabold text-xs text-white-force shadow-sm transition flex items-center justify-center gap-2 hover:opacity-95"
             style={{ background: "linear-gradient(135deg, #0078d4 0%, #0c3b63 100%)" }}
           >
             <CreditCard size={15} /> ⚡ Pay &amp; Collect Online (₹{total.toFixed(2)})
@@ -468,7 +468,7 @@ export default function PrescriptionSlip({
                     type="button"
                     onClick={handlePay}
                     disabled={paying}
-                    className="px-6 py-2 rounded-xl text-xs font-bold text-white shadow-sm transition flex items-center gap-1.5 hover:opacity-95"
+                    className="px-6 py-2 rounded-xl text-xs font-bold text-white-force shadow-sm transition flex items-center gap-1.5 hover:opacity-95"
                     style={{ background: "linear-gradient(135deg, #10b981 0%, #047857 100%)" }}
                   >
                     {paying ? "Processing..." : `Pay ₹${total.toFixed(2)} & Get Pickup Token`}

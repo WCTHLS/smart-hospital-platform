@@ -76,7 +76,7 @@ export default function CareTeamSection({
       return {
         label: "Attending Doctor",
         badgeBg: "bg-blue-50 text-[#0078d4] border-blue-200",
-        avatarBg: "bg-gradient-to-br from-blue-500 to-[#0078d4] text-white",
+        avatarBg: "bg-gradient-to-br from-blue-500 to-[#0078d4] text-white-force",
         avatarRing: "ring-blue-100",
         icon: Stethoscope,
         category: "DOCTOR",
@@ -86,7 +86,7 @@ export default function CareTeamSection({
       return {
         label: "Triage Nurse",
         badgeBg: "bg-emerald-50 text-emerald-700 border-emerald-200",
-        avatarBg: "bg-gradient-to-br from-emerald-500 to-teal-600 text-white",
+        avatarBg: "bg-gradient-to-br from-emerald-500 to-teal-600 text-white-force",
         avatarRing: "ring-emerald-100",
         icon: UserCheck,
         category: "NURSE",
@@ -96,7 +96,7 @@ export default function CareTeamSection({
       return {
         label: "Front Desk / Reception",
         badgeBg: "bg-amber-50 text-amber-800 border-amber-200",
-        avatarBg: "bg-gradient-to-br from-amber-500 to-orange-500 text-white",
+        avatarBg: "bg-gradient-to-br from-amber-500 to-orange-500 text-white-force",
         avatarRing: "ring-amber-100",
         icon: Building2,
         category: "RECEPTION",
@@ -106,7 +106,7 @@ export default function CareTeamSection({
       return {
         label: "Diagnostic Technologist",
         badgeBg: "bg-purple-50 text-purple-700 border-purple-200",
-        avatarBg: "bg-gradient-to-br from-purple-500 to-indigo-600 text-white",
+        avatarBg: "bg-gradient-to-br from-purple-500 to-indigo-600 text-white-force",
         avatarRing: "ring-purple-100",
         icon: FlaskConical,
         category: "LAB_TECH",
@@ -116,7 +116,7 @@ export default function CareTeamSection({
       return {
         label: "Hospital Pharmacist",
         badgeBg: "bg-teal-50 text-teal-700 border-teal-200",
-        avatarBg: "bg-gradient-to-br from-teal-500 to-emerald-600 text-white",
+        avatarBg: "bg-gradient-to-br from-teal-500 to-emerald-600 text-white-force",
         avatarRing: "ring-teal-100",
         icon: Pill,
         category: "PHARMACIST",
@@ -125,7 +125,7 @@ export default function CareTeamSection({
     return {
       label: "Healthcare Staff",
       badgeBg: "bg-slate-50 text-slate-700 border-slate-200",
-      avatarBg: "bg-gradient-to-br from-slate-500 to-slate-700 text-white",
+      avatarBg: "bg-gradient-to-br from-slate-500 to-slate-700 text-white-force",
       avatarRing: "ring-slate-100",
       icon: Users,
       category: "STAFF",
@@ -194,7 +194,7 @@ export default function CareTeamSection({
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="grid h-8 w-8 place-items-center rounded-xl bg-[#0078d4] text-white shadow-2xs">
+              <span className="grid h-8 w-8 place-items-center rounded-xl bg-[#0078d4] text-white-force shadow-2xs">
                 <Users size={16} />
               </span>
               <h2 className="text-[18px] font-black text-slate-900 tracking-tight">

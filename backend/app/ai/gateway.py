@@ -47,7 +47,7 @@ class ModelGateway:
         gkey = settings.grok_api_key or settings.grok_api
         if gkey:
             if gkey.startswith("gsk_"):
-                return "llama-3.3-70b-versatile"
+                return "openai/gpt-oss-120b"
             return "grok-beta"
         return settings.ollama_model
 
@@ -61,10 +61,10 @@ class ModelGateway:
     ) -> str | None:
         if api_key.startswith("gsk_"):
             url = "https://api.groq.com/openai/v1/chat/completions"
-            model = "llama-3.3-70b-versatile"
+            models_to_try = ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"]
         else:
             url = "https://api.x.ai/v1/chat/completions"
-            model = "grok-beta"
+            models_to_try = ["grok-beta"]
 
         headers = {
             "Content-Type": "application/json",
@@ -75,30 +75,31 @@ class ModelGateway:
             messages.append({"role": "system", "content": system})
         messages.append({"role": "user", "content": prompt})
         
-        payload = {
-            "messages": messages,
-            "model": model,
-            "stream": False,
-            "temperature": temperature
-        }
-        if json_mode:
-            payload["response_format"] = {"type": "json_object"}
-            
-        try:
-            resp = httpx.post(url, json=payload, headers=headers, timeout=self._timeout)
-            resp.raise_for_status()
-            data = resp.json()
-            choices = data.get("choices") or []
-            if choices:
-                text = choices[0].get("message", {}).get("content")
-                if text:
-                    print(f"\033[92m[ModelGateway] Grok/Groq API call success (model={model}). Prompt: ~{len(prompt)//4} tokens, Response: {len(text)} chars\033[0m")
-                    logger.info("Grok/Groq API call success")
-                    return text.strip()
-            return None
-        except Exception as e:
-            logger.warning("Grok/Groq API call failed: %s", str(e))
-            return None
+        for model in models_to_try:
+            payload = {
+                "messages": messages,
+                "model": model,
+                "stream": False,
+                "temperature": temperature
+            }
+            if json_mode:
+                payload["response_format"] = {"type": "json_object"}
+                
+            try:
+                resp = httpx.post(url, json=payload, headers=headers, timeout=self._timeout)
+                resp.raise_for_status()
+                data = resp.json()
+                choices = data.get("choices") or []
+                if choices:
+                    text = choices[0].get("message", {}).get("content")
+                    if text:
+                        print(f"\033[92m[ModelGateway] Groq API call success (model={model}). Prompt: ~{len(prompt)//4} tokens, Response: {len(text)} chars\033[0m")
+                        logger.info("Groq API call success with %s", model)
+                        return text.strip()
+            except Exception as e:
+                logger.warning("Groq model %s failed: %s; trying next...", model, str(e))
+                continue
+        return None
 
     def generate(
         self,

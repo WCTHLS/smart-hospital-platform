@@ -408,7 +408,7 @@ export default function CareTimelineSection({
                 {/* Appointment Header */}
                 <div className="p-4 sm:p-5 bg-gradient-to-r from-blue-50/70 via-slate-50 to-white border-b border-slate-200/80 flex flex-col md:flex-row md:items-center justify-between gap-3">
                   <div className="flex items-start gap-3.5 min-w-0">
-                    <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[#0078d4] text-white font-black text-[15px] shadow-sm">
+                    <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[#0078d4] text-white-force font-black text-[15px] shadow-sm">
                       <Stethoscope size={20} />
                     </div>
                     <div className="min-w-0 space-y-0.5">

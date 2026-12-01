@@ -152,7 +152,7 @@ export default function DoctorNotesSection({
                 {/* 1. Appointment Card Header */}
                 <div className="p-4 sm:p-5 bg-gradient-to-r from-blue-50/70 via-slate-50 to-white border-b border-slate-200/80 flex flex-col md:flex-row md:items-center justify-between gap-4">
                   <div className="flex items-start gap-3.5 min-w-0">
-                    <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#0078d4] text-white font-black text-[15px] shadow-sm">
+                    <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#0078d4] text-white-force font-black text-[15px] shadow-sm">
                       <Stethoscope size={22} />
                     </div>
                     <div className="min-w-0 space-y-0.5">
@@ -207,7 +207,7 @@ export default function DoctorNotesSection({
                       <button
                         type="button"
                         onClick={() => onBookFollowUp(note.doctor_name, note.department)}
-                        className="px-3 py-1.5 rounded-xl bg-[#0078d4] hover:bg-[#0a6ec2] text-white text-[11.5px] font-bold flex items-center gap-1.5 shadow-2xs transition cursor-pointer"
+                        className="px-3 py-1.5 rounded-xl bg-[#0078d4] hover:bg-[#0a6ec2] text-white-force text-[11.5px] font-bold flex items-center gap-1.5 shadow-2xs transition cursor-pointer"
                       >
                         <CalendarPlus size={13} /> Book Follow-Up
                       </button>
@@ -276,7 +276,7 @@ export default function DoctorNotesSection({
                             key={aIdx}
                             className="p-2.5 rounded-xl bg-white/90 border border-amber-200/70 text-[11.5px] text-slate-800 leading-snug flex items-start gap-2 shadow-2xs"
                           >
-                            <span className="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-amber-500 text-white font-black text-[9px] mt-0.5">
+                            <span className="grid h-4 w-4 shrink-0 place-items-center rounded-full bg-amber-500 text-white-force font-black text-[9px] mt-0.5">
                               {aIdx + 1}
                             </span>
                             <span className="font-medium text-slate-800">{item}</span>

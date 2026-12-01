@@ -66,7 +66,20 @@ LAB_CATALOG: dict[str, dict] = {
         ("Urea", "mg/dL", 15.0, 40.0, 32.0),
         ("Creatinine", "mg/dL", 0.6, 1.3, 1.1),
     ]},
-    "Chest X-ray": {"code": "36643-5", "price": 800.0, "analytes": []},  # imaging
+    "LFT": {"code": "24325-3", "price": 550.0, "analytes": [
+        ("Bilirubin Total", "mg/dL", 0.2, 1.2, 0.9),
+        ("ALT (SGPT)", "U/L", 7.0, 56.0, 34.0),
+    ]},
+    "ECG": {"code": "11524-6", "price": 350.0, "analytes": []},
+    "Chest X-ray": {"code": "36643-5", "price": 500.0, "analytes": []},  # imaging
+    "Hand X-ray": {"code": "37133-6", "price": 600.0, "analytes": []},
+    "Knee X-ray": {"code": "37632-7", "price": 600.0, "analytes": []},
+    "CT scan for brain": {"code": "24725-4", "price": 2500.0, "analytes": []},
+    "Chest CT Scan": {"code": "24627-2", "price": 3000.0, "analytes": []},
+    "Abdominal CT Scan": {"code": "24558-9", "price": 3500.0, "analytes": []},
+    "MRI Brain": {"code": "24590-2", "price": 4500.0, "analytes": []},
+    "MRI Knee Joint": {"code": "24769-2", "price": 4500.0, "analytes": []},
+    "MRI Spine": {"code": "24815-3", "price": 5000.0, "analytes": []},
 }
 
 

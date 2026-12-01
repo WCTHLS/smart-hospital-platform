@@ -31,7 +31,7 @@ export default function ConsultationSummary({
       {notes && (
         <div className="space-y-2 text-[12.5px]">
           <div className="p-3 rounded-xl border bg-white/5" style={{ borderColor: "var(--glass-border)" }}>
-            <div className="font-semibold text-white mb-1">Doctor's Advice &amp; Instructions:</div>
+            <div className="font-semibold text-slate-900 mb-1">Doctor's Advice &amp; Instructions:</div>
             <p className="text-slate-200 whitespace-pre-line">
               {notes}
             </p>
@@ -43,7 +43,7 @@ export default function ConsultationSummary({
       {note?.status === "APPROVED" && note.final_text && (
         <div className="space-y-2 text-[12.5px]">
           <div className="p-3 rounded-xl border bg-white/5" style={{ borderColor: "var(--glass-border)" }}>
-            <div className="font-semibold text-white mb-1">Diagnosis &amp; Assessment:</div>
+            <div className="font-semibold text-slate-900 mb-1">Diagnosis &amp; Assessment:</div>
             <p className="text-slate-200 whitespace-pre-line">
               {note.final_text}
             </p>

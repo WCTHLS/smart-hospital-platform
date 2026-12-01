@@ -100,7 +100,7 @@ function PageHead({ title, sub, cta }: { title: string; sub: string; cta?: { lab
         <p className="text-[13px] text-slate-500">{sub}</p>
       </div>
       {cta && (
-        <button type="button" onClick={cta.onClick} className="flex items-center gap-1.5 rounded-xl bg-[#0078d4] px-4 py-2.5 text-[13px] font-semibold text-white shadow-sm">
+        <button type="button" onClick={cta.onClick} className="flex items-center gap-1.5 rounded-xl bg-[#0078d4] px-4 py-2.5 text-[13px] font-semibold text-white-force shadow-sm">
           <cta.icon size={16} /> {cta.label}
         </button>
       )}
@@ -186,7 +186,7 @@ function HomeView({ s, name, go }: { s?: PortalSummary; name: string; go: (label
               <>
                 <div className="flex flex-wrap gap-4">
                   <div className="flex items-center gap-3">
-                    <span className="grid h-14 w-14 place-items-center rounded-2xl bg-[#0c3b63] text-[16px] font-bold text-white">{nextAppt.init}</span>
+                    <span className="grid h-14 w-14 place-items-center rounded-2xl bg-[#0c3b63] text-[16px] font-bold text-white-force">{nextAppt.init}</span>
                     <div>
                       <div className="flex items-center gap-1.5 text-[15px] font-bold text-slate-800">{nextAppt.dr} <CheckCircle2 size={14} className="text-[#0078d4]" /></div>
                       <div className="text-[12px] text-slate-500">{nextAppt.spec}</div>
@@ -203,7 +203,7 @@ function HomeView({ s, name, go }: { s?: PortalSummary; name: string; go: (label
                   </div>
                 </div>
                 <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  <button type="button" className="flex items-center justify-center gap-1.5 rounded-xl bg-[#0078d4] py-2.5 text-[12px] font-semibold text-white"><CheckCircle2 size={14} /> Check-In</button>
+                  <button type="button" className="flex items-center justify-center gap-1.5 rounded-xl bg-[#0078d4] py-2.5 text-[12px] font-semibold text-white-force"><CheckCircle2 size={14} /> Check-In</button>
                   <button type="button" className="flex items-center justify-center gap-1.5 rounded-xl border border-black/[0.08] py-2.5 text-[12px] font-semibold text-slate-600"><Calendar size={14} /> Reschedule</button>
                   <button type="button" className="flex items-center justify-center gap-1.5 rounded-xl border border-black/[0.08] py-2.5 text-[12px] font-semibold text-slate-600"><Navigation size={14} /> Directions</button>
                   <button type="button" className="flex items-center justify-center gap-1.5 rounded-xl border border-black/[0.08] py-2.5 text-[12px] font-semibold text-slate-600"><CalendarPlus size={14} /> Add to Calendar</button>
@@ -213,7 +213,7 @@ function HomeView({ s, name, go }: { s?: PortalSummary; name: string; go: (label
               <div className="grid place-items-center gap-2 py-6 text-center">
                 <span className="grid h-11 w-11 place-items-center rounded-2xl bg-slate-100 text-slate-400"><Calendar size={20} /></span>
                 <div className="text-[12.5px] font-semibold text-slate-600">No upcoming appointments</div>
-                <button type="button" onClick={() => go("Appointments")} className="rounded-xl bg-[#0078d4] px-3 py-1.5 text-[11.5px] font-semibold text-white">Book Appointment</button>
+                <button type="button" onClick={() => go("Appointments")} className="rounded-xl bg-[#0078d4] px-3 py-1.5 text-[11.5px] font-semibold text-white-force">Book Appointment</button>
               </div>
             )}
           </div>
@@ -392,13 +392,13 @@ function ApptCard({ a }: { a: PortalAppointment }) {
           <>
             <button type="button" className="flex items-center gap-1.5 rounded-xl border border-black/[0.08] px-3 py-2 text-[11.5px] font-semibold text-slate-600"><FileText size={13} /> View Summary</button>
             <button type="button" className="flex items-center gap-1.5 rounded-xl border border-black/[0.08] px-3 py-2 text-[11.5px] font-semibold text-slate-600"><Download size={13} /> Prescription</button>
-            <button type="button" className="flex items-center gap-1.5 rounded-xl bg-[#0078d4] px-3 py-2 text-[11.5px] font-semibold text-white"><CalendarPlus size={13} /> Book Follow-up</button>
+            <button type="button" className="flex items-center gap-1.5 rounded-xl bg-[#0078d4] px-3 py-2 text-[11.5px] font-semibold text-white-force"><CalendarPlus size={13} /> Book Follow-up</button>
           </>
         ) : (
           <>
             {a.mode === "Video"
-              ? <button type="button" className="flex items-center gap-1.5 rounded-xl bg-[#0078d4] px-3 py-2 text-[11.5px] font-semibold text-white"><Video size={13} /> Join Call</button>
-              : <button type="button" className="flex items-center gap-1.5 rounded-xl bg-[#0078d4] px-3 py-2 text-[11.5px] font-semibold text-white"><CheckCircle2 size={13} /> Check-In</button>}
+              ? <button type="button" className="flex items-center gap-1.5 rounded-xl bg-[#0078d4] px-3 py-2 text-[11.5px] font-semibold text-white-force"><Video size={13} /> Join Call</button>
+              : <button type="button" className="flex items-center gap-1.5 rounded-xl bg-[#0078d4] px-3 py-2 text-[11.5px] font-semibold text-white-force"><CheckCircle2 size={13} /> Check-In</button>}
             <button type="button" className="flex items-center gap-1.5 rounded-xl border border-black/[0.08] px-3 py-2 text-[11.5px] font-semibold text-slate-600"><Calendar size={13} /> Reschedule</button>
             {a.mode !== "Video" && <button type="button" className="flex items-center gap-1.5 rounded-xl border border-black/[0.08] px-3 py-2 text-[11.5px] font-semibold text-slate-600"><Navigation size={13} /> Directions</button>}
             <button type="button" className="flex items-center gap-1.5 rounded-xl border border-[#D13438]/30 px-3 py-2 text-[11.5px] font-semibold text-[#D13438]"><XCircle size={13} /> Cancel</button>
@@ -460,7 +460,7 @@ function AppointmentsView({ s }: { s?: PortalSummary }) {
               <div><div className="mb-1 text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">Preferred Date</div>
                 <input type="date" className="w-full rounded-xl border border-black/[0.08] bg-slate-50 px-3 py-2 text-[12.5px] text-slate-700 outline-none" />
               </div>
-              <button type="button" className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#0078d4] py-2.5 text-[12.5px] font-semibold text-white"><Search size={14} /> Find Slots</button>
+              <button type="button" className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#0078d4] py-2.5 text-[12.5px] font-semibold text-white-force"><Search size={14} /> Find Slots</button>
             </div>
           </div>
           <div className={`${card} p-4`}>
@@ -528,7 +528,7 @@ function MedicationsView({ s }: { s?: PortalSummary }) {
                 </div>
               </div>
               <div className="mt-3 flex gap-2">
-                <button type="button" className="flex-1 rounded-xl bg-[#0078d4] py-2 text-[11.5px] font-semibold text-white">Refill</button>
+                <button type="button" className="flex-1 rounded-xl bg-[#0078d4] py-2 text-[11.5px] font-semibold text-white-force">Refill</button>
                 <button type="button" className="flex-1 rounded-xl border border-black/[0.08] py-2 text-[11.5px] font-semibold text-slate-600">Set Reminder</button>
               </div>
             </div>
@@ -561,7 +561,7 @@ function RadiologyView({ s }: { s?: PortalSummary }) {
                 </div>
               </div>
               <div className="mt-3 flex gap-2">
-                <button type="button" className="flex-1 rounded-xl bg-[#0078d4] py-2 text-[11.5px] font-semibold text-white">View Study</button>
+                <button type="button" className="flex-1 rounded-xl bg-[#0078d4] py-2 text-[11.5px] font-semibold text-white-force">View Study</button>
                 {im.uri && <a href={im.uri} target="_blank" rel="noreferrer" className="flex-1 rounded-xl border border-black/[0.08] py-2 text-center text-[11.5px] font-semibold text-slate-600">Download</a>}
               </div>
             </div>
@@ -726,7 +726,7 @@ function CarePlanView({ s }: { s?: PortalSummary }) {
             <SectionHead title="Care Team" />
             {team.length ? <div className="space-y-2.5">{team.map((t, i) => (
               <div key={i} className="flex items-center gap-2.5">
-                <span className="grid h-8 w-8 place-items-center rounded-full bg-[#0c3b63] text-[11px] font-bold text-white">{portalInitials(t.name)}</span>
+                <span className="grid h-8 w-8 place-items-center rounded-full bg-[#0c3b63] text-[11px] font-bold text-white-force">{portalInitials(t.name)}</span>
                 <div className="min-w-0 flex-1"><div className="truncate text-[12.5px] font-semibold text-slate-700">{t.name}</div><div className="text-[10.5px] text-slate-400">{t.role}</div></div>
                 <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[9.5px] font-semibold text-slate-500">{t.badge}</span>
               </div>
@@ -814,7 +814,7 @@ function FamilyHealthView({ name }: { name: string }) {
       <div className={`${card} flex items-center gap-3 p-4`}>
         <span className="grid h-10 w-10 place-items-center rounded-xl bg-[rgba(0,120,212,.1)] text-[#0078d4]"><Users size={18} /></span>
         <div className="flex-1"><div className="text-[12.5px] font-semibold text-slate-700">Shared family access</div><div className="text-[11px] text-slate-400">Members can view shared reports and appointments with your consent.</div></div>
-        <button type="button" className="rounded-xl bg-[#0078d4] px-3 py-2 text-[11.5px] font-semibold text-white">Manage Access</button>
+        <button type="button" className="rounded-xl bg-[#0078d4] px-3 py-2 text-[11.5px] font-semibold text-white-force">Manage Access</button>
       </div>
     </div>
   );
@@ -859,7 +859,7 @@ function AIAssistantView({ s, name }: { s?: PortalSummary; name: string }) {
           {messages.map((m, i) => (
             <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
               {m.role === "ai" && <span className="mr-2 grid h-8 w-8 shrink-0 place-items-center self-end rounded-xl text-white" style={{ background: "linear-gradient(150deg,#7c3aed,#4f46e5)" }}><Sparkles size={15} /></span>}
-              <div className={`max-w-[75%] rounded-2xl px-3.5 py-2.5 text-[12.5px] ${m.role === "user" ? "bg-[#0078d4] text-white" : "bg-slate-100 text-slate-700"}`}>{m.text}</div>
+              <div className={`max-w-[75%] rounded-2xl px-3.5 py-2.5 text-[12.5px] ${m.role === "user" ? "bg-[#0078d4] text-white-force" : "bg-slate-100 text-slate-700"}`}>{m.text}</div>
             </div>
           ))}
         </div>
@@ -962,7 +962,7 @@ function Placeholder({ label, onHome }: { label: string; onHome: () => void }) {
         <span className="grid h-14 w-14 place-items-center rounded-2xl text-white" style={{ background: "linear-gradient(150deg,#3a96e0,#0078d4)" }}><Sparkles size={24} /></span>
         <div className="text-[16px] font-bold text-slate-800">{label}</div>
         <p className="text-[12.5px] text-slate-500">This section is coming soon. We're building a premium {label.toLowerCase()} experience for you.</p>
-        <button type="button" onClick={onHome} className="mt-1 rounded-xl bg-[#0078d4] px-4 py-2 text-[12.5px] font-semibold text-white">Back to Home</button>
+        <button type="button" onClick={onHome} className="mt-1 rounded-xl bg-[#0078d4] px-4 py-2 text-[12.5px] font-semibold text-white-force">Back to Home</button>
       </div>
     </div>
   );
@@ -1042,7 +1042,7 @@ export default function PatientPortal() {
             <button type="button" className="relative grid h-10 w-10 place-items-center rounded-xl text-slate-500 hover:bg-slate-100"><Bell size={19} /><span className="absolute right-1.5 top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-[#D13438] px-1 text-[8px] font-bold text-white">{s?.problems.length ?? 0}</span></button>
             <button type="button" className="grid h-10 w-10 place-items-center rounded-xl text-slate-500 hover:bg-slate-100"><MessageSquare size={19} /></button>
             <button type="button" className="flex items-center gap-2 rounded-xl py-1 pl-1 pr-2 hover:bg-slate-100">
-              <span className="grid h-9 w-9 place-items-center rounded-full bg-[#0c3b63] text-[12px] font-bold text-white">{portalInitials(name)}</span>
+              <span className="grid h-9 w-9 place-items-center rounded-full bg-[#0c3b63] text-[12px] font-bold text-white-force">{portalInitials(name)}</span>
               <span className="hidden text-left leading-tight sm:block"><span className="block text-[13px] font-bold text-slate-700">{name}</span><span className="block text-[10px] text-slate-400">MRN: {mrn}</span></span>
               <ChevronDown size={15} className="text-slate-400" />
             </button>

@@ -204,33 +204,33 @@ export default function LabResultForm({
       )}
 
       <Card className="h-full">
-        <h3 className="text-md font-bold mb-3 flex items-center gap-2 text-slate-100" style={{ color: "var(--ink)" }}>
+        <h3 className="text-md font-bold mb-3 flex items-center gap-2 text-slate-900">
           <FlaskConical size={16} /> {selectedOrder?.status === "RESULTED" ? "Edit Published Lab Results" : "Enter Lab Results"}
         </h3>
 
         {selectedOrder ? (
           <div className="space-y-4">
-            <div className="p-3 border border-[var(--glass-border)] rounded-xl bg-white/5 space-y-1.5 text-[13px]">
-              <div className="flex items-center gap-2 text-[var(--cyan)] font-bold">
+            <div className="p-3 border border-slate-200 rounded-xl bg-slate-50 space-y-1.5 text-[13px]">
+              <div className="flex items-center gap-2 text-[#0078d4] font-bold">
                 <User size={14} /> Patient Information
               </div>
-              <div className="text-slate-200">Name: <b>{selectedOrder.patient_name}</b></div>
-              <div className="text-slate-300">Test Ordered: <b>{selectedOrder.test_name}</b></div>
-              <div className="text-slate-300">Order Reference: <b>{selectedOrder.qr_code}</b></div>
+              <div className="text-slate-800">Name: <b>{selectedOrder.patient_name}</b></div>
+              <div className="text-slate-700">Test Ordered: <b>{selectedOrder.test_name}</b></div>
+              <div className="text-slate-700">Order Reference: <b>{selectedOrder.qr_code}</b></div>
             </div>
 
             {selectedOrder.status === "RESULTED" ? (
-              <div className="p-3 border border-amber-500/30 bg-amber-500/10 rounded-xl text-xs space-y-1 text-amber-300">
+              <div className="p-3 border border-amber-200 bg-amber-50 rounded-xl text-xs space-y-1 text-amber-900">
                 <div className="font-bold flex items-center justify-between">
                   <span>✏️ Editing Published Results</span>
-                  <span className="text-[10px] text-amber-200/80 bg-amber-950/40 px-2 py-0.5 rounded-md border border-amber-500/20">Override Mode</span>
+                  <span className="text-[10px] text-amber-800 bg-amber-100 px-2 py-0.5 rounded-md border border-amber-300">Override Mode</span>
                 </div>
-                <div className="text-slate-300">
+                <div className="text-amber-800">
                   Modifying findings or uploading a new diagnostic scan will override and update the existing published report.
                 </div>
               </div>
             ) : (
-              <label className="flex items-start gap-2 p-3 border border-emerald-500/20 bg-emerald-500/5 rounded-xl text-xs cursor-pointer">
+              <label className="flex items-start gap-2 p-3 border border-emerald-200 bg-emerald-50 rounded-xl text-xs cursor-pointer">
                 <input
                   type="checkbox"
                   checked={identityVerified}
@@ -238,10 +238,10 @@ export default function LabResultForm({
                   className="mt-0.5"
                 />
                 <span>
-                  <span className="font-bold flex items-center gap-1.5 text-emerald-400">
-                    <CheckCircle2 size={13} className="text-emerald-400" /> Confirm patient identity
+                  <span className="font-bold flex items-center gap-1.5 text-emerald-700">
+                    <CheckCircle2 size={13} className="text-emerald-600" /> Confirm patient identity
                   </span>
-                  <span className="text-slate-300">
+                  <span className="text-slate-700">
                     I have verified this patient's name and mobile number ({selectedOrder.patient_name}) against the order before proceeding.
                   </span>
                 </span>
@@ -266,7 +266,7 @@ export default function LabResultForm({
 
                   {(ANALYTE_MAP[selectedOrder.test_name] || []).map((a) => (
                     <div key={a.name} className="grid grid-cols-[1fr_80px] gap-2 items-center">
-                      <label className="text-[13px] text-slate-300 font-medium">
+                      <label className="text-[13px] text-slate-700 font-semibold">
                         {a.name} {a.unit && `(${a.unit})`}
                       </label>
                       <input
@@ -334,21 +334,20 @@ export default function LabResultForm({
                   )}
 
                   {/* Clinical Notes Field */}
-                  <div className="space-y-1 pt-2 border-t border-white/5">
-                    <label className="block font-bold text-slate-300 text-xs">Clinical Findings / Notes</label>
+                  <div className="space-y-1 pt-2 border-t border-slate-200">
+                    <label className="block font-bold text-slate-700 text-xs">Clinical Findings / Notes</label>
                     <textarea
                       value={notes}
                       onChange={(e) => setNotes(e.target.value)}
                       placeholder="e.g. Lung fields appear clear, no active consolidation seen."
-                      className="input text-xs"
+                      className="input text-xs text-slate-800"
                       rows={3}
-                      style={{ background: "var(--panel)", borderColor: "var(--glass-border)" }}
                     />
                   </div>
 
                   {/* File Upload Selector */}
                   <div className="space-y-1.5 pt-2">
-                    <label className="block font-bold text-slate-300 text-xs">Upload Diagnostic Scan Attachment</label>
+                    <label className="block font-bold text-slate-700 text-xs">Upload Diagnostic Scan Attachment</label>
                     <div className="flex items-center gap-3">
                       <input
                         type="file"
@@ -359,17 +358,17 @@ export default function LabResultForm({
                       />
                       <label
                         htmlFor="lab-upload"
-                        className="btn ghost !py-1 !px-3 text-xs inline-flex items-center gap-1.5 cursor-pointer hover:bg-white/10"
+                        className="btn ghost !py-1 !px-3 text-xs inline-flex items-center gap-1.5 cursor-pointer text-slate-700 border border-slate-300"
                       >
                         Choose File
                       </label>
-                      <span className="text-[11px] text-[var(--muted)] overflow-hidden text-ellipsis whitespace-nowrap max-w-[220px]">
+                      <span className="text-[11px] text-slate-500 overflow-hidden text-ellipsis whitespace-nowrap max-w-[220px]">
                         {uploading ? "Uploading file..." : attachmentName || "No file uploaded"}
                       </span>
                     </div>
                     {attachmentUri && !uploading && (
-                      <div className="text-[11px] text-emerald-400 flex items-center gap-1 pt-0.5">
-                        <CheckCircle2 size={12} /> File uploaded ✅ — {attachmentName}
+                      <div className="text-[11px] text-emerald-700 font-semibold flex items-center gap-1 pt-0.5">
+                        <CheckCircle2 size={12} /> File uploaded — {attachmentName}
                       </div>
                     )}
                     <p className="text-[10.5px] text-[var(--dim)] pt-0.5">

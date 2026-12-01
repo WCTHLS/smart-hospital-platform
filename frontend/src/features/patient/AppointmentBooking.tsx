@@ -197,7 +197,8 @@ export default function AppointmentBooking() {
       setBusy(false);
     }
   }
-  return (
+
+  return (
     <div className="mx-auto max-w-3xl space-y-4 sm:space-y-5 p-4 sm:p-6 font-sans text-slate-700">
       <div className="rounded-2xl border border-black/[0.06] bg-gradient-to-r from-white via-blue-50/20 to-white px-5 py-4 shadow-sm flex items-center justify-between">
         <div>
@@ -222,19 +223,19 @@ export default function AppointmentBooking() {
 
         {/* Stepper indicator */}
         <div className="flex items-center gap-2 pb-2 border-b border-slate-100 flex-wrap">
-          <span className={`px-2.5 py-1 rounded-md text-[11px] font-bold ${step === "reason" ? "bg-[#0078d4] text-white" : "bg-slate-100 text-slate-600"}`}>
+          <span className={`px-2.5 py-1 rounded-md text-[11px] font-bold ${step === "reason" ? "bg-[#0078d4] text-white-force" : "bg-slate-100 text-slate-600"}`}>
             1. Reason for Visit
           </span>
           <span className="text-slate-300">›</span>
-          <span className={`px-2.5 py-1 rounded-md text-[11px] font-bold ${step === "date" ? "bg-[#0078d4] text-white" : "bg-slate-100 text-slate-600"}`}>
+          <span className={`px-2.5 py-1 rounded-md text-[11px] font-bold ${step === "date" ? "bg-[#0078d4] text-white-force" : "bg-slate-100 text-slate-600"}`}>
             2. Select Date
           </span>
           <span className="text-slate-300">›</span>
-          <span className={`px-2.5 py-1 rounded-md text-[11px] font-bold ${step === "slots" ? "bg-[#0078d4] text-white" : "bg-slate-100 text-slate-600"}`}>
+          <span className={`px-2.5 py-1 rounded-md text-[11px] font-bold ${step === "slots" ? "bg-[#0078d4] text-white-force" : "bg-slate-100 text-slate-600"}`}>
             3. Choose Doctor & Slot
           </span>
           <span className="text-slate-300">›</span>
-          <span className={`px-2.5 py-1 rounded-md text-[11px] font-bold ${step === "payment" ? "bg-[#0078d4] text-white" : "bg-slate-100 text-slate-600"}`}>
+          <span className={`px-2.5 py-1 rounded-md text-[11px] font-bold ${step === "payment" ? "bg-[#0078d4] text-white-force" : "bg-slate-100 text-slate-600"}`}>
             4. Review & Payment
           </span>
         </div>
@@ -261,7 +262,7 @@ export default function AppointmentBooking() {
               </button>
               <button
                 type="button"
-                className="flex items-center gap-1.5 rounded-xl bg-[#0078d4] hover:bg-[#0a6ec2] text-white font-bold text-[13px] px-6 py-2.5 shadow-sm disabled:opacity-50 transition"
+                className="flex items-center gap-1.5 rounded-xl bg-[#0078d4] hover:bg-[#0a6ec2] text-white-force font-bold text-[13px] px-6 py-2.5 shadow-sm disabled:opacity-50 transition"
                 disabled={!reason.trim()}
                 onClick={() => setStep("date")}
               >
@@ -297,7 +298,7 @@ export default function AppointmentBooking() {
               </button>
               <button
                 type="button"
-                className="flex items-center gap-1.5 rounded-xl bg-[#0078d4] hover:bg-[#0a6ec2] text-white font-bold text-[13px] px-6 py-2.5 shadow-sm disabled:opacity-50 transition"
+                className="flex items-center gap-1.5 rounded-xl bg-[#0078d4] hover:bg-[#0a6ec2] text-white-force font-bold text-[13px] px-6 py-2.5 shadow-sm disabled:opacity-50 transition"
                 disabled={busy || !date}
                 onClick={() => void findAvailability()}
               >
@@ -358,7 +359,7 @@ export default function AppointmentBooking() {
                           type="button"
                           className={`py-2 px-3 rounded-xl text-[12px] font-bold border transition ${
                             selected
-                              ? "bg-[#0078d4] border-[#0078d4] text-white shadow-sm"
+                              ? "bg-[#0078d4] border-[#0078d4] text-white-force shadow-sm"
                               : "border-slate-200 hover:border-[#0078d4] text-slate-700 bg-slate-50/60"
                           }`}
                           key={`${slot.doctor_id}-${slot.scheduled_start}-${slot.scheduled_end}-${slotIndex}`}
@@ -378,7 +379,7 @@ export default function AppointmentBooking() {
                 <ArrowLeft size={14} /> Change Date
               </button>
               <button
-                className="rounded-xl bg-[#0078d4] hover:bg-[#0a6ec2] text-white font-bold text-[13px] px-6 py-2.5 shadow-sm disabled:opacity-50 transition"
+                className="rounded-xl bg-[#0078d4] hover:bg-[#0a6ec2] text-white-force font-bold text-[13px] px-6 py-2.5 shadow-sm disabled:opacity-50 transition"
                 disabled={!selectedSlot}
                 onClick={() => setStep("payment")}
               >
@@ -421,7 +422,7 @@ export default function AppointmentBooking() {
                 <ArrowLeft size={14} /> Back
               </button>
               <button
-                className="flex items-center gap-2 rounded-xl bg-[#0078d4] hover:bg-[#0a6ec2] text-white font-bold text-[13px] px-6 py-2.5 shadow-sm disabled:opacity-50 transition"
+                className="flex items-center gap-2 rounded-xl bg-[#0078d4] hover:bg-[#0a6ec2] text-white-force font-bold text-[13px] px-6 py-2.5 shadow-sm disabled:opacity-50 transition"
                 disabled={busy || selectedSlot.opd_fee == null || (checkoutEmail.trim() !== "" && !/^\S+@\S+\.\S+$/.test(checkoutEmail.trim()))}
                 onClick={payAndBook}
               >
@@ -454,7 +455,7 @@ export default function AppointmentBooking() {
               <button className="py-2 px-4 rounded-lg border border-red-200 text-red-600 font-bold text-[12px] hover:bg-red-50" disabled={busy} onClick={cancelAndReturn}>
                 Cancel Appointment
               </button>
-              <button className="py-2.5 px-6 rounded-xl bg-[#0078d4] text-white font-bold text-[13px] shadow-sm hover:bg-[#0a6ec2]" onClick={() => nav(redirect, { replace: true })}>
+              <button className="py-2.5 px-6 rounded-xl bg-[#0078d4] text-white-force font-bold text-[13px] shadow-sm hover:bg-[#0a6ec2]" onClick={() => nav(redirect, { replace: true })}>
                 Go to Patient Dashboard
               </button>
             </div>
@@ -469,7 +470,7 @@ export default function AppointmentBooking() {
             <h3 className="text-[17px] font-extrabold text-slate-800">Payment Successful</h3>
             <p className="text-[12.5px] text-slate-500">Your appointment has been booked successfully.</p>
             <button
-              className="w-full py-2.5 rounded-xl bg-[#0078d4] text-white font-bold text-[13px] shadow-sm hover:bg-[#0a6ec2]"
+              className="w-full py-2.5 rounded-xl bg-[#0078d4] text-white-force font-bold text-[13px] shadow-sm hover:bg-[#0a6ec2]"
               onClick={() => {
                 setShowPaymentDone(false);
                 setStep("details");

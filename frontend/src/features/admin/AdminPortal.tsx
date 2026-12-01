@@ -318,6 +318,14 @@ export default function AdminPortal() {
       payloadDept = "Reception";
       payloadSpec = "Front Desk & Patient Check-in";
       payloadFee = 0.0;
+    } else if (role === "CARE_TEAM") {
+      payloadDept = "Care Team";
+      payloadSpec = specialty || "Care Coordination";
+      payloadFee = 0.0;
+    } else if (role === "INVENTORY") {
+      payloadDept = "Inventory";
+      payloadSpec = specialty || "Supply & Inventory";
+      payloadFee = 0.0;
     }
 
     try {
@@ -383,26 +391,26 @@ export default function AdminPortal() {
       </div>
 
       {/* Administration Navigation Tabs */}
-      <div className="flex flex-wrap gap-2 p-1 bg-white/[0.02] border border-white/5 rounded-xl w-fit">
+      <div className="flex flex-wrap gap-2 p-1 bg-slate-100 border border-slate-200 rounded-xl w-fit">
         <button
           onClick={() => setAdminTab("OPD")}
           className={`px-4 py-2 rounded-lg text-xs font-bold transition flex items-center gap-2 ${
             adminTab === "OPD"
-              ? "bg-white/10 text-white shadow-sm"
-              : "text-[var(--muted)] hover:text-white"
+              ? "bg-[#0078d4] text-white-force shadow-sm"
+              : "text-slate-600 hover:text-slate-900"
           }`}
         >
-          <Users size={14} className="text-sky-500" /> 👨‍⚕️ Clinical Directory &amp; OPD Rosters
+          <Users size={14} className={adminTab === "OPD" ? "text-white" : "text-sky-600"} /> Clinical Directory &amp; OPD Rosters
         </button>
         <button
           onClick={() => setAdminTab("LAB")}
           className={`px-4 py-2 rounded-lg text-xs font-bold transition flex items-center gap-2 ${
             adminTab === "LAB"
-              ? "bg-white/10 text-white shadow-sm"
-              : "text-[var(--muted)] hover:text-white"
+              ? "bg-[#0078d4] text-white-force shadow-sm"
+              : "text-slate-600 hover:text-slate-900"
           }`}
         >
-          <Clock size={14} className="text-[var(--cyan)]" /> 🧪 Lab Slots &amp; Operating Timings
+          <Clock size={14} className={adminTab === "LAB" ? "text-white" : "text-[var(--cyan)]"} /> Lab Slots &amp; Operating Timings
         </button>
       </div>
 
@@ -410,20 +418,20 @@ export default function AdminPortal() {
       {adminTab === "LAB" && (
         <div className="space-y-6 animate-in fade-in duration-300">
           {/* Lab Department Filter Bar */}
-          <div className="flex flex-wrap gap-2 p-1 bg-white/[0.02] border border-white/5 rounded-xl w-fit">
+          <div className="flex flex-wrap gap-2 p-1 bg-slate-100 border border-slate-200 rounded-xl w-fit">
             {[
-              { id: "ALL", label: "🏢 All Lab Departments" },
-              { id: "PATHOLOGY", label: "🧪 Pathology (Blood/Urine)" },
-              { id: "RADIOLOGY", label: "🩻 Radiology (X-Ray/Imaging)" },
-              { id: "CARDIOLOGY", label: "❤️ Cardiology (ECG)" },
+              { id: "ALL", label: "All Lab Departments" },
+              { id: "PATHOLOGY", label: "Pathology (Blood/Urine)" },
+              { id: "RADIOLOGY", label: "Radiology (X-Ray/Imaging)" },
+              { id: "CARDIOLOGY", label: "Cardiology (ECG)" },
             ].map((d) => (
               <button
                 key={d.id}
                 onClick={() => setLabCategory(d.id)}
                 className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition ${
                   labCategory === d.id
-                    ? "bg-[var(--cyan)]/20 border border-[var(--cyan)]/40 text-[var(--cyan)]"
-                    : "text-[var(--muted)] hover:text-white"
+                    ? "bg-[#0078d4] text-white-force shadow-sm"
+                    : "text-slate-600 hover:text-slate-900"
                 }`}
               >
                 {d.label}
@@ -436,7 +444,7 @@ export default function AdminPortal() {
             <div className="space-y-4">
               <SectionTitle plain>Configure Operating Hours &amp; Slots</SectionTitle>
               <Card className="space-y-4 relative overflow-hidden" style={{ background: "radial-gradient(150px 50px at 0% 0%, rgba(37,100,207,0.06), transparent)" }}>
-                <div className="flex items-center justify-between mb-1 pb-2 border-b border-white/5">
+                <div className="flex items-center justify-between mb-1 pb-2 border-b border-slate-200">
                   <div className="flex items-center gap-2">
                     <Clock className="text-[var(--cyan)]" size={16} />
                     <span className="font-extrabold text-[12px] text-[var(--cyan)] uppercase tracking-wider">
@@ -451,9 +459,9 @@ export default function AdminPortal() {
                     {DAYS_OF_WEEK.map((dayName, idx) => {
                       const dayState = labScheduleDays[idx] || { active: idx < 6, start: "08:00", end: "18:00", duration: "20", capacity: "5" };
                       return (
-                        <div key={idx} className={`p-3 rounded-xl border transition ${dayState.active ? "border-white/10 bg-white/[0.01]" : "border-transparent opacity-50"}`}>
+                        <div key={idx} className={`p-3 rounded-xl border transition ${dayState.active ? "border-slate-200 bg-white/[0.01]" : "border-transparent opacity-50"}`}>
                           <div className="flex items-center justify-between mb-1.5">
-                            <label className="flex items-center gap-2 font-bold text-slate-200 cursor-pointer">
+                            <label className="flex items-center gap-2 font-bold text-slate-800 cursor-pointer">
                               <input
                                 type="checkbox"
                                 checked={dayState.active}
@@ -555,7 +563,7 @@ export default function AdminPortal() {
               <SectionTitle plain>Generated Lab Slot Timetable Preview</SectionTitle>
               <Card className="space-y-4 min-h-[400px]">
                 <div className="flex items-center justify-between">
-                  <h4 className="font-bold text-[13px] text-slate-200 flex items-center gap-2">
+                  <h4 className="font-bold text-[13px] text-slate-800 flex items-center gap-2">
                     <Calendar size={15} className="text-[var(--cyan)]" /> Active Daily Slot Matrix ({labCategory})
                   </h4>
                   <Tag tone="violet">Auto Generated</Tag>
@@ -566,7 +574,7 @@ export default function AdminPortal() {
                     const dayState = labScheduleDays[idx];
                     if (!dayState || !dayState.active) {
                       return (
-                        <div key={idx} className="p-3 border border-white/5 rounded-xl bg-white/[0.01] opacity-40">
+                        <div key={idx} className="p-3 border border-slate-200 rounded-xl bg-white/[0.01] opacity-40">
                           <div className="font-bold text-slate-400 text-xs">{dayName}</div>
                           <div className="text-[11px] text-red-400 mt-1">Closed / No Slots</div>
                         </div>
@@ -575,9 +583,9 @@ export default function AdminPortal() {
                     const dur = parseInt(dayState.duration, 10);
                     const cap = dayState.capacity;
                     return (
-                      <div key={idx} className="p-3 border border-white/10 rounded-xl bg-white/[0.02] space-y-1.5">
+                      <div key={idx} className="p-3 border border-slate-200 rounded-xl bg-white/[0.02] space-y-1.5">
                         <div className="flex justify-between items-center">
-                          <span className="font-bold text-slate-200 text-xs">{dayName}</span>
+                          <span className="font-bold text-slate-800 text-xs">{dayName}</span>
                           <Tag tone="green">{dur} min slots</Tag>
                         </div>
                         <div className="text-[11px] text-[var(--cyan)] font-mono font-bold">
@@ -623,7 +631,7 @@ export default function AdminPortal() {
 
                 <form onSubmit={handleSubmit} className="space-y-3.5 text-xs">
                   <div className="space-y-1">
-                    <label className="block font-bold text-slate-300">Staff Role *</label>
+                    <label className="block font-bold text-slate-700">Staff Role *</label>
                     <select
                       className="input text-xs select"
                       value={role}
@@ -655,7 +663,7 @@ export default function AdminPortal() {
                   </div>
 
                   <div className="space-y-1">
-                    <label className="block font-bold text-slate-300">
+                    <label className="block font-bold text-slate-700">
                       {role === "DOCTOR"
                         ? "Doctor Full Name *"
                         : role === "NURSE"
@@ -698,7 +706,7 @@ export default function AdminPortal() {
                   {role === "DOCTOR" && (
                     <div className="grid gap-3 sm:grid-cols-2 animate-in fade-in duration-200">
                       <div className="space-y-1">
-                        <label className="block font-bold text-slate-300">Specialty Department</label>
+                        <label className="block font-bold text-slate-700">Specialty Department</label>
                         <select
                           className="input text-xs select"
                           value={specialty}
@@ -711,7 +719,7 @@ export default function AdminPortal() {
                       </div>
 
                       <div className="space-y-1">
-                        <label className="block font-bold text-slate-300">Experience (Years) *</label>
+                        <label className="block font-bold text-slate-700">Experience (Years) *</label>
                         <input
                           type="number"
                           min="0"
@@ -738,7 +746,7 @@ export default function AdminPortal() {
                       </div>
 
                       <div className="space-y-1">
-                        <label className="block font-bold text-slate-300">Experience (Years) *</label>
+                        <label className="block font-bold text-slate-700">Experience (Years) *</label>
                         <input
                           type="number"
                           min="0"
@@ -755,7 +763,7 @@ export default function AdminPortal() {
                   {role === "LAB" && (
                     <div className="grid gap-3 sm:grid-cols-2 animate-in fade-in duration-200">
                       <div className="space-y-1">
-                        <label className="block font-bold text-slate-300">Lab Diagnostic Section</label>
+                        <label className="block font-bold text-slate-700">Lab Diagnostic Section</label>
                         <select
                           className="input text-xs select"
                           value={specialty}
@@ -770,7 +778,7 @@ export default function AdminPortal() {
                       </div>
 
                       <div className="space-y-1">
-                        <label className="block font-bold text-slate-300">Experience (Years) *</label>
+                        <label className="block font-bold text-slate-700">Experience (Years) *</label>
                         <input
                           type="number"
                           min="0"
@@ -797,7 +805,7 @@ export default function AdminPortal() {
                       </div>
 
                       <div className="space-y-1">
-                        <label className="block font-bold text-slate-300">Experience (Years) *</label>
+                        <label className="block font-bold text-slate-700">Experience (Years) *</label>
                         <input
                           type="number"
                           min="0"
@@ -824,7 +832,7 @@ export default function AdminPortal() {
                       </div>
 
                       <div className="space-y-1">
-                        <label className="block font-bold text-slate-300">Experience (Years) *</label>
+                        <label className="block font-bold text-slate-700">Experience (Years) *</label>
                         <input
                           type="number"
                           min="0"
@@ -851,7 +859,7 @@ export default function AdminPortal() {
                       </div>
 
                       <div className="space-y-1">
-                        <label className="block font-bold text-slate-300">Experience (Years) *</label>
+                        <label className="block font-bold text-slate-700">Experience (Years) *</label>
                         <input
                           type="number"
                           min="0"
@@ -878,7 +886,7 @@ export default function AdminPortal() {
                       </div>
 
                       <div className="space-y-1">
-                        <label className="block font-bold text-slate-300">Experience (Years) *</label>
+                        <label className="block font-bold text-slate-700">Experience (Years) *</label>
                         <input
                           type="number"
                           min="0"
@@ -894,7 +902,7 @@ export default function AdminPortal() {
 
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div className="space-y-1">
-                      <label className="block font-bold text-slate-300">
+                      <label className="block font-bold text-slate-700">
                         {role === "DOCTOR"
                           ? "Room Assignment *"
                           : role === "NURSE"
@@ -935,7 +943,7 @@ export default function AdminPortal() {
 
 
                     <div className="space-y-1">
-                      <label className="block font-bold text-slate-300">Floor Number *</label>
+                      <label className="block font-bold text-slate-700">Floor Number *</label>
                       <input
                         type="text"
                         placeholder="e.g. Floor 2 / Ground Floor"
@@ -950,7 +958,7 @@ export default function AdminPortal() {
                   <div className="grid gap-3 sm:grid-cols-2">
                     {role === "DOCTOR" ? (
                       <div className="space-y-1">
-                        <label className="block font-bold text-slate-300">OPD Consultation Fee (₹)</label>
+                        <label className="block font-bold text-slate-700">OPD Consultation Fee (₹)</label>
                         <input
                           type="number"
                           min="0"
@@ -973,7 +981,7 @@ export default function AdminPortal() {
                     )}
 
                     <div className="space-y-1">
-                      <label className="block font-bold text-slate-300">Security Login PIN *</label>
+                      <label className="block font-bold text-slate-700">Security Login PIN *</label>
                       <input
                         type="text"
                         pattern="[0-9A-Za-z]{4,8}"
@@ -1057,13 +1065,13 @@ export default function AdminPortal() {
                     <Calendar className="text-[var(--cyan)]" size={16} />
                     <span className="font-extrabold text-[12px] text-[var(--cyan)] uppercase tracking-wider"> Roster &amp; Slots</span>
                   </div>
-                  <button type="button" onClick={() => setSchedulingDoctor(null)} className="text-[10px] font-bold text-slate-400 hover:text-white flex items-center gap-0.5">
+                  <button type="button" onClick={() => setSchedulingDoctor(null)} className="text-[10px] font-bold text-slate-400 hover:text-slate-900 flex items-center gap-0.5">
                     <X size={10} /> Close
                   </button>
                 </div>
 
-                <div className="pb-1.5 border-b border-white/5">
-                  <h4 className="font-extrabold text-[14px] text-slate-100">{schedulingDoctor.name}</h4>
+                <div className="pb-1.5 border-b border-slate-200">
+                  <h4 className="font-extrabold text-[14px] text-slate-900">{schedulingDoctor.name}</h4>
                   <p className="text-[11px] text-[var(--muted)]">{schedulingDoctor.specialty} · {schedulingDoctor.room}</p>
                 </div>
 
@@ -1072,9 +1080,9 @@ export default function AdminPortal() {
                     {DAYS_OF_WEEK.map((dayName, idx) => {
                       const dayState = scheduleDays[idx] || { active: false, start: "09:00", end: "13:00", duration: "15" };
                       return (
-                        <div key={idx} className={`p-2.5 rounded-xl border transition ${dayState.active ? "border-white/10 bg-white/[0.01]" : "border-transparent opacity-50"}`}>
+                        <div key={idx} className={`p-2.5 rounded-xl border transition ${dayState.active ? "border-slate-200 bg-white/[0.01]" : "border-transparent opacity-50"}`}>
                           <div className="flex items-center justify-between mb-1.5">
-                            <label className="flex items-center gap-2 font-bold text-slate-200 cursor-pointer">
+                            <label className="flex items-center gap-2 font-bold text-slate-800 cursor-pointer">
                               <input
                                 type="checkbox"
                                 checked={dayState.active}
@@ -1161,13 +1169,13 @@ export default function AdminPortal() {
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <SectionTitle plain>Clinical &amp; Staff Directory</SectionTitle>
             <span className="text-[11px] text-[var(--muted)]">
-              Total staff registered: <b className="text-white font-bold">{totalCount}</b>
+              Total staff registered: <b className="text-slate-900 font-bold">{totalCount}</b>
             </span>
           </div>
 
           <Card className="min-h-[400px] space-y-4">
             {/* Top Role Selector Filter Bar */}
-            <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-white/[0.03] border border-white/5">
+            <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200">
               {[
                 { id: "ALL", label: "All Staff", count: totalCount, icon: Users },
                 { id: "DOCTOR", label: "Doctors", count: doctorCount, icon: Stethoscope },
@@ -1187,17 +1195,17 @@ export default function AdminPortal() {
                     onClick={() => setDirectoryRoleFilter(tab.id as any)}
                     className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
                       isActive
-                        ? "bg-sky-500/20 text-sky-400 border border-sky-500/30 shadow-sm"
-                        : "text-[var(--muted)] hover:text-white hover:bg-white/[0.02] border border-transparent"
+                        ? "bg-[#0078d4] text-white-force border border-[#0078d4] shadow-sm"
+                        : "text-slate-600 hover:text-slate-900 hover:bg-white border border-transparent"
                     }`}
                   >
-                    <tab.icon size={13} className={isActive ? "text-sky-400" : "opacity-70"} />
+                    <tab.icon size={13} className={isActive ? "text-white" : "opacity-70"} />
                     <span>{tab.label}</span>
                     <span
                       className={`rounded-full px-1.5 py-0.5 text-[10px] font-mono leading-none ${
                         isActive
-                          ? "bg-sky-500/30 text-sky-200 font-bold"
-                          : "bg-white/10 text-[var(--muted)]"
+                          ? "bg-white/20 text-white font-bold"
+                          : "bg-slate-200 text-slate-600"
                       }`}
                     >
                       {tab.count}
@@ -1233,7 +1241,7 @@ export default function AdminPortal() {
               <div className="overflow-x-auto text-[12px]">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-white/5 text-[10px] uppercase tracking-wider text-[var(--dim)] font-bold">
+                    <tr className="border-b border-slate-200 text-[10px] uppercase tracking-wider text-[var(--dim)] font-bold">
                       <th className="pb-3">Staff Member</th>
                       <th className="pb-3">Role / Specialty</th>
                       <th className="pb-3">Room / Location</th>
@@ -1255,7 +1263,7 @@ export default function AdminPortal() {
                       return (
                         <tr
                           key={d.doctor_id}
-                          className={`border-b border-white/5 last:border-0 hover:bg-white/[0.01] transition-colors ${
+                          className={`border-b border-slate-200 last:border-0 hover:bg-white/[0.01] transition-colors ${
                             editingDoctorId === d.doctor_id || schedulingDoctor?.doctor_id === d.doctor_id
                               ? "bg-white/[0.02]"
                               : ""
@@ -1280,7 +1288,7 @@ export default function AdminPortal() {
                               {d.name.split(" ").slice(-1)[0][0]}
                             </div>
                             <div>
-                              <div className="font-bold text-slate-200 flex items-center gap-1.5">
+                              <div className="font-bold text-slate-800 flex items-center gap-1.5">
                                 {d.name}
                                 {isNurse && <Tag tone="blue">Nurse</Tag>}
                                 {isLab && <Tag tone="violet">Lab Tech</Tag>}
@@ -1292,7 +1300,7 @@ export default function AdminPortal() {
                               <div className="text-[10px] text-[var(--muted)]">{d.experience_years} years exp</div>
                             </div>
                           </td>
-                          <td className="py-3.5 text-slate-300">
+                          <td className="py-3.5 text-slate-700">
                             <span className="flex items-center gap-1">
                               {isDoctor && <Stethoscope size={13} className="text-emerald-400" />}
                               {isNurse && <User size={13} className="text-rose-400" />}
@@ -1305,11 +1313,11 @@ export default function AdminPortal() {
                             </span>
                           </td>
 
-                          <td className="py-3.5 text-slate-300">
+                          <td className="py-3.5 text-slate-700">
                             <div>{d.room}</div>
                             <div className="text-[10px] text-[var(--muted)]">{d.floor}</div>
                           </td>
-                          <td className="py-3.5 text-right font-mono font-bold text-slate-200">
+                          <td className="py-3.5 text-right font-mono font-bold text-slate-800">
                             {isDoctor ? `₹${d.opd_fee}` : "N/A"}
                           </td>
                           <td className="py-3.5 text-center font-mono font-bold text-sky-500">
@@ -1319,7 +1327,7 @@ export default function AdminPortal() {
                             <div className="flex gap-2 justify-center">
                               <button
                                 onClick={() => handleStartEdit(d)}
-                                className="btn ghost !py-1 !px-2 text-[10.5px] font-bold inline-flex items-center gap-0.5 text-slate-300 hover:text-white"
+                                className="btn ghost !py-1 !px-2 text-[10.5px] font-bold inline-flex items-center gap-0.5 text-slate-700 hover:text-slate-900"
                               >
                                 <Edit size={10.5} /> Profile
                               </button>

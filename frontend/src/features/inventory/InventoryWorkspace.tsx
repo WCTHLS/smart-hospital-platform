@@ -41,21 +41,18 @@ export default function InventoryWorkspace() {
       };
     }
     return {
-      name: "Dr. Ahmed Ali",
+      name: "Inventory Desk",
       role: "Inventory Manager",
-      initials: "DA",
+      initials: "IN",
       email: "inventory@cliniq.hospital",
     };
   }, []);
 
-
-  // Today's tasks state
+  // Live tasks derived when user checks them off
   const [tasks, setTasks] = useState([
-    { id: 1, text: "Review 18 pending GRNs", done: false },
-    { id: 2, text: "Approve 6 purchase orders", done: false },
-    { id: 3, text: "Transfer stock to ICU store", done: false },
-    { id: 4, text: "Review expiring items", done: false },
-    { id: 5, text: "Update minimum stock levels", done: false },
+    { id: 1, text: "Review low-stock & reorder thresholds", done: false },
+    { id: 2, text: "Verify open purchase orders", done: false },
+    { id: 3, text: "Inspect near-expiry batches", done: false },
   ]);
 
   const toggleTask = (id: number) => {
@@ -70,84 +67,17 @@ export default function InventoryWorkspace() {
     staleTime: 30_000,
   });
 
-  // Default fallback worklist items matching the design + backend items
-  const rawItems = useMemo(() => {
-    if (inv?.items && inv.items.length > 0) {
-      return inv.items;
-    }
-    return [
-      {
-        id: "1",
-        code: "MED-000123",
-        name: "Paracetamol 650mg Tablet",
-        category: "Pharmaceutical",
-        unit: "Tablet",
-        currentStock: 1250,
-        minLevel: 500,
-        maxLevel: 2000,
-        status: "In Stock",
-        lastUpdated: "May 20, 2024",
-      },
-      {
-        id: "2",
-        code: "CON-000456",
-        name: "Surgical Gloves (M)",
-        category: "Medical Consumable",
-        unit: "Box",
-        currentStock: 85,
-        minLevel: 100,
-        maxLevel: 500,
-        status: "Low Stock",
-        lastUpdated: "May 20, 2024",
-      },
-      {
-        id: "3",
-        code: "CON-000789",
-        name: "IV Cannula 22G",
-        category: "Medical Consumable",
-        unit: "Pcs",
-        currentStock: 0,
-        minLevel: 200,
-        maxLevel: 1000,
-        status: "Out of Stock",
-        lastUpdated: "May 20, 2024",
-      },
-      {
-        id: "4",
-        code: "SUR-000321",
-        name: "Syringe 5ml",
-        category: "Medical Consumable",
-        unit: "Pcs",
-        currentStock: 2860,
-        minLevel: 500,
-        maxLevel: 5000,
-        status: "In Stock",
-        lastUpdated: "May 20, 2024",
-      },
-      {
-        id: "5",
-        code: "EQU-000654",
-        name: "BP Monitor",
-        category: "Equipment",
-        unit: "Nos",
-        currentStock: 12,
-        minLevel: 5,
-        maxLevel: 20,
-        status: "In Stock",
-        lastUpdated: "May 20, 2024",
-      },
-    ];
-  }, [inv]);
+  // Live inventory items from /api/v1/os/inventory (no static fake fallbacks)
+  const rawItems = useMemo(() => inv?.items ?? [], [inv]);
 
-  // Display KPIs (merged with live backend numbers)
   const kpis = useMemo(() => {
     return {
       totalItems: inv?.kpis?.totalItems ?? rawItems.length,
-      stockValue: inv?.kpis?.stockValue ?? "₹ 23.21 L",
-      purchaseOrders: inv?.kpis?.purchaseOrders ?? 6,
-      grnPending: inv?.kpis?.grnPending ?? 4,
-      transfersInTransit: inv?.kpis?.transfersInTransit ?? 1,
-      suppliers: inv?.kpis?.suppliers ?? 5,
+      stockValue: inv?.kpis?.stockValue ?? "₹ 0",
+      purchaseOrders: inv?.kpis?.purchaseOrders ?? 0,
+      grnPending: inv?.kpis?.grnPending ?? 0,
+      transfersInTransit: inv?.kpis?.transfersInTransit ?? 0,
+      suppliers: inv?.kpis?.suppliers ?? 0,
     };
   }, [inv, rawItems]);
 
@@ -171,99 +101,13 @@ export default function InventoryWorkspace() {
     };
   }, [inv, rawItems]);
 
-  // Dynamic stock overview segments
-  const stockOverviewSegments = useMemo(() => {
-    if (inv?.stockOverview?.segments && inv.stockOverview.segments.length > 0) {
-      return inv.stockOverview.segments;
-    }
-    return [
-      { label: "In Stock", value: "3,842 (83.8%)", pct: 83.8, color: "#10b981" },
-      { label: "Low Stock", value: "126 (2.7%)", pct: 2.7, color: "#f59e0b" },
-      { label: "Out of Stock", value: "28 (0.6%)", pct: 0.6, color: "#ef4444" },
-      { label: "Non-moving (90+ Days)", value: "132 (2.9%)", pct: 2.9, color: "#64748b" },
-      { label: "Expired", value: "58 (1.3%)", pct: 1.3, color: "#8b5cf6" },
-    ];
-  }, [inv]);
-
-  // Dynamic category value segments
-  const categoryValueSegments = useMemo(() => {
-    if (inv?.valueByCategory?.segments && inv.valueByCategory.segments.length > 0) {
-      return inv.valueByCategory.segments;
-    }
-    return [
-      { label: "Pharmaceutical", value: "₹ 14.50 L (62.5%)", pct: 62.5, color: "#0284c7" },
-      { label: "Medical Consumable", value: "₹ 5.20 L (22.4%)", pct: 22.4, color: "#14b8a6" },
-      { label: "Surgical", value: "₹ 2.10 L (9.0%)", pct: 9.0, color: "#f59e0b" },
-      { label: "Equipment", value: "₹ 1.41 L (6.1%)", pct: 6.1, color: "#a855f7" },
-    ];
-  }, [inv]);
-
-  // Dynamic POs
-  const purchaseOrdersList = useMemo(() => {
-    if (inv?.purchaseOrders && inv.purchaseOrders.length > 0) {
-      return inv.purchaseOrders;
-    }
-    return [
-      { po: "PO-240520-001", supplier: "Medlink Pvt Ltd", date: "May 20, 2024", status: "Ordered", value: "₹ 2.45 L" },
-      { po: "PO-240519-010", supplier: "HealthSupplies India", date: "May 19, 2024", status: "Approved", value: "₹ 1.12 L" },
-      { po: "PO-240518-018", supplier: "Surgitech Solutions", date: "May 18, 2024", status: "Partially Received", value: "₹ 3.68 L" },
-      { po: "PO-240518-015", supplier: "PharmaCare Pvt Ltd", date: "May 18, 2024", status: "Delivered", value: "₹ 0.98 L" },
-      { po: "PO-240517-009", supplier: "Global Medicals", date: "May 17, 2024", status: "Ordered", value: "₹ 1.75 L" },
-    ];
-  }, [inv]);
-
-  // Dynamic Expiring Items
-  const expiringList = useMemo(() => {
-    if (inv?.expiring && inv.expiring.length > 0) {
-      return inv.expiring;
-    }
-    return [
-      { name: "Ceftriaxone 1gm Inj.", batch: "B240315", exp: "Jun 05, 2024", qty: "150" },
-      { name: "Pantoprazole 40mg Inj.", batch: "B240410", exp: "Jun 12, 2024", qty: "90" },
-      { name: "Normal Saline 100ml", batch: "B240401", exp: "Jun 18, 2024", qty: "200" },
-      { name: "Metronidazole 100ml", batch: "B240310", exp: "Jun 25, 2024", qty: "120" },
-      { name: "Meropenem 1gm Inj.", batch: "B240402", exp: "Jun 28, 2024", qty: "60" },
-    ];
-  }, [inv]);
-
-  // Dynamic Top Consumed
-  const topConsumedList = useMemo(() => {
-    if (inv?.topConsumed && inv.topConsumed.length > 0) {
-      return inv.topConsumed;
-    }
-    return [
-      { name: "Paracetamol 650mg Tablet", qty: "12,450", unit: "Tablet" },
-      { name: "IV Fluid NS 100ml", qty: "8,320", unit: "Bottle" },
-      { name: "Surgical Gloves (M)", qty: "7,850", unit: "Box" },
-      { name: "Syringe 5ml", qty: "6,240", unit: "Pcs" },
-      { name: "IV Cannula 22G", qty: "5,910", unit: "Pcs" },
-    ];
-  }, [inv]);
-
-  // Dynamic Stores
-  const storeList = useMemo(() => {
-    if (inv?.stores && inv.stores.length > 0) {
-      return inv.stores;
-    }
-    return [
-      { store: "Central Store", total: "24", inStock: "18", low: "4", out: "2", value: "₹ 14.50 L" },
-      { store: "Pharmacy Store", total: "12", inStock: "10", low: "1", out: "1", value: "₹ 8.71 L" },
-    ];
-  }, [inv]);
-
-  // Dynamic Suppliers
-  const supplierList = useMemo(() => {
-    if (inv?.suppliers && inv.suppliers.length > 0) {
-      return inv.suppliers;
-    }
-    return [
-      { name: "Medlink Pvt Ltd", otd: "98%", quality: "4.6", fill: "96%", rating: 5 },
-      { name: "PharmaCorp Healthcare", otd: "95%", quality: "4.3", fill: "94%", rating: 4 },
-      { name: "SurgiCare Instruments", otd: "92%", quality: "4.4", fill: "91%", rating: 4 },
-      { name: "LifeHealth Medical", otd: "90%", quality: "4.1", fill: "88%", rating: 4 },
-      { name: "Apex BioTech", otd: "89%", quality: "4.2", fill: "87%", rating: 4 },
-    ];
-  }, [inv]);
+  const stockOverviewSegments = useMemo(() => inv?.stockOverview?.segments ?? [], [inv]);
+  const categoryValueSegments = useMemo(() => inv?.valueByCategory?.segments ?? [], [inv]);
+  const purchaseOrdersList = useMemo(() => inv?.purchaseOrders ?? [], [inv]);
+  const expiringList = useMemo(() => inv?.expiring ?? [], [inv]);
+  const topConsumedList = useMemo(() => inv?.topConsumed ?? [], [inv]);
+  const storeList = useMemo(() => inv?.stores ?? [], [inv]);
+  const supplierList = useMemo(() => inv?.suppliers ?? [], [inv]);
 
   // Tab filtered items
   const filteredItems = useMemo(() => {
@@ -294,18 +138,21 @@ export default function InventoryWorkspace() {
   }, [filteredItems, startIndex, endIndex]);
 
 
-  const handleAskCopilot = (promptText?: string) => {
+  const handleAskCopilot = async (promptText?: string) => {
     const q = (promptText || copilotInput).trim();
     if (!q) return;
-    setCopilotChat((prev) => [
-      ...prev,
-      { role: "user", text: q },
-      {
-        role: "ai",
-        text: `Analysis: Based on real-time consumption records, ${q.toLowerCase().includes("reorder") ? "PO recommended for 4 critical low-stock items (Surgical Gloves M, Ceftriaxone, Heparin, IV Cannula 22G)." : "stock turns are operating at 4.2x with ₹8.64 Cr total asset valuation."}`,
-      },
-    ]);
+    setCopilotChat((prev) => [...prev, { role: "user", text: q }]);
     setCopilotInput("");
+    try {
+      const res = await api.aiCopilot({
+        message: q,
+        role: "inventory",
+        context_note: `Inventory summary: Total items=${kpis.totalItems}, Stock value=${kpis.stockValue}, Low stock=${tabCounts.low}, Out of stock=${tabCounts.out}, Expiring soon=${tabCounts.expiring}, Purchase orders=${kpis.purchaseOrders}.`,
+      });
+      setCopilotChat((prev) => [...prev, { role: "ai", text: res.reply }]);
+    } catch (err: any) {
+      setCopilotChat((prev) => [...prev, { role: "ai", text: err?.message || "Copilot request failed." }]);
+    }
   };
 
   return (
@@ -455,47 +302,47 @@ export default function InventoryWorkspace() {
               type="button"
               onClick={() => setNotificationsOpen((o) => !o)}
               className="relative flex h-8 w-8 items-center justify-center rounded-lg border border-[#e2e8f0] bg-white text-[#475569] shadow-xs hover:bg-[#f8fafc] hover:text-[#0f172a]"
-              title="Notifications (12 new)"
+              title="Notifications"
             >
               <Bell size={16} />
-              <span
-                className="absolute -top-1.5 -right-1.5 z-20 flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] font-extrabold leading-none shadow-sm ring-2 ring-white"
-                style={{ backgroundColor: "#0f172a", color: "#ffffff" }}
-              >
-                12
-              </span>
+              {(tabCounts.low + tabCounts.out + tabCounts.expiring) > 0 && (
+                <span
+                  className="absolute -top-1.5 -right-1.5 z-20 flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] font-extrabold leading-none shadow-sm ring-2 ring-white"
+                  style={{ backgroundColor: "#0f172a", color: "#ffffff" }}
+                >
+                  {tabCounts.low + tabCounts.out + tabCounts.expiring}
+                </span>
+              )}
             </button>
-
-
 
             {notificationsOpen && (
               <div className="absolute right-0 top-11 z-50 w-80 rounded-xl border border-[#e2e8f0] bg-white p-3 shadow-xl animate-in fade-in">
                 <div className="flex items-center justify-between border-b border-[#f1f5f9] pb-2">
-                  <div className="text-xs font-bold text-[#0f172a]">Alerts & Notifications</div>
+                  <div className="text-xs font-bold text-[#0f172a]">Inventory Alerts</div>
                   <span className="rounded-full bg-rose-100 px-1.5 py-0.5 text-[9.5px] font-bold text-rose-600">
-                    12 New
+                    {tabCounts.low + tabCounts.out + tabCounts.expiring} Alerts
                   </span>
                 </div>
                 <div className="mt-2 max-h-64 space-y-2 overflow-y-auto text-xs">
                   <div className="flex items-start gap-2 rounded-lg bg-rose-50/60 p-2">
                     <AlertTriangle size={13} className="mt-0.5 text-red-500 shrink-0" />
                     <div className="flex-1 text-[11px]">
-                      <div className="font-bold text-[#0f172a]">126 items are low in stock</div>
-                      <div className="text-[10px] text-[#64748b]">Reorder recommended • 09:15 AM</div>
+                      <div className="font-bold text-[#0f172a]">{tabCounts.low} items are low in stock</div>
+                      <div className="text-[10px] text-[#64748b]">Reorder recommended</div>
                     </div>
                   </div>
                   <div className="flex items-start gap-2 rounded-lg bg-red-50/60 p-2">
                     <ShieldAlert size={13} className="mt-0.5 text-red-600 shrink-0" />
                     <div className="flex-1 text-[11px]">
-                      <div className="font-bold text-[#0f172a]">28 items are out of stock</div>
-                      <div className="text-[10px] text-[#64748b]">Immediate action required • 08:50 AM</div>
+                      <div className="font-bold text-[#0f172a]">{tabCounts.out} items are out of stock</div>
+                      <div className="text-[10px] text-[#64748b]">Immediate restock review</div>
                     </div>
                   </div>
                   <div className="flex items-start gap-2 rounded-lg bg-amber-50/60 p-2">
                     <Clock size={13} className="mt-0.5 text-amber-500 shrink-0" />
                     <div className="flex-1 text-[11px]">
-                      <div className="font-bold text-[#0f172a]">58 items are expired</div>
-                      <div className="text-[10px] text-[#64748b]">Remove from stock • 07:45 AM</div>
+                      <div className="font-bold text-[#0f172a]">{tabCounts.expiring} items expiring within 30 days</div>
+                      <div className="text-[10px] text-[#64748b]">Inspect batch expiry dates</div>
                     </div>
                   </div>
                 </div>
@@ -1307,21 +1154,20 @@ export default function InventoryWorkspace() {
               </button>
             </div>
 
-            {/* Section 1: Alerts & Notifications */}
+            {/* Section 1: Live Alerts & Notifications */}
             <div className="rounded-xl border border-[#f1f5f9] bg-[#fafafa] p-3 shadow-2xs">
               <div className="flex items-center justify-between border-b border-[#e2e8f0] pb-2">
-                <h3 className="text-xs font-bold text-[#0f172a]">Alerts & Notifications</h3>
-                <button type="button" className="text-[10px] font-semibold text-[#0284c7] hover:underline">
-                  View All
+                <h3 className="text-xs font-bold text-[#0f172a]">Inventory Alerts</h3>
+                <button type="button" onClick={() => setWorklistTab("LOW_STOCK")} className="text-[10px] font-semibold text-[#0284c7] hover:underline">
+                  Filter Low
                 </button>
               </div>
               <div className="mt-2 space-y-2.5 text-xs">
                 {[
-                  { icon: AlertTriangle, color: "text-red-500", title: "126 items are low in stock", sub: "Reorder recommended", time: "09:15 AM" },
-                  { icon: ShieldAlert, color: "text-red-600", title: "28 items are out of stock", sub: "Immediate action required", time: "08:50 AM" },
-                  { icon: Clock, color: "text-amber-500", title: "58 items are expired", sub: "Remove from stock", time: "07:45 AM" },
-                  { icon: CalendarX, color: "text-sky-500", title: "94 items expiring in next 30 days", sub: "Review and plan usage", time: "07:20 AM" },
-                  { icon: Box, color: "text-indigo-500", title: "18 GRNs are pending", sub: "Awaiting quality check", time: "06:30 AM" },
+                  { icon: AlertTriangle, color: "text-red-500", title: `${tabCounts.low} items are low in stock`, sub: "Reorder recommended" },
+                  { icon: ShieldAlert, color: "text-red-600", title: `${tabCounts.out} items are out of stock`, sub: "Immediate restock review" },
+                  { icon: Clock, color: "text-amber-500", title: `${tabCounts.expiring} items expiring soon`, sub: "Check expiry batches" },
+                  { icon: Box, color: "text-indigo-500", title: `${kpis.grnPending} GRNs pending`, sub: `${kpis.purchaseOrders} active purchase orders` },
                 ].map((a, i) => (
                   <div key={i} className="flex items-start gap-2">
                     <a.icon size={14} className={`mt-0.5 shrink-0 ${a.color}`} />
@@ -1329,7 +1175,6 @@ export default function InventoryWorkspace() {
                       <div className="font-bold text-[#0f172a] text-[11px]">{a.title}</div>
                       <div className="text-[10px] text-[#64748b]">{a.sub}</div>
                     </div>
-                    <span className="text-[9px] text-[#94a3b8]">{a.time}</span>
                   </div>
                 ))}
               </div>
@@ -1338,10 +1183,7 @@ export default function InventoryWorkspace() {
             {/* Section 2: Today's Tasks */}
             <div className="rounded-xl border border-[#f1f5f9] bg-[#fafafa] p-3 shadow-2xs">
               <div className="flex items-center justify-between border-b border-[#e2e8f0] pb-2">
-                <h3 className="text-xs font-bold text-[#0f172a]">Today's Tasks</h3>
-                <button type="button" className="text-[10px] font-semibold text-[#0284c7] hover:underline">
-                  View All
-                </button>
+                <h3 className="text-xs font-bold text-[#0f172a]">Checklist</h3>
               </div>
               <div className="mt-2 space-y-2 text-xs">
                 {tasks.map((t) => (
@@ -1360,14 +1202,14 @@ export default function InventoryWorkspace() {
               </div>
             </div>
 
-            {/* Section 3: AI Copilot BETA */}
+            {/* Section 3: AI Copilot */}
             <div className="rounded-xl border border-[#e0f2fe] bg-[#f0f9ff] p-3 shadow-2xs">
               <div className="flex items-center justify-between border-b border-[#bae6fd] pb-2">
                 <div className="flex items-center gap-1.5">
                   <Sparkles size={13} className="text-[#0284c7]" />
-                  <h3 className="text-xs font-bold text-[#0369a1]">AI Copilot</h3>
+                  <h3 className="text-xs font-bold text-[#0369a1]">Inventory Copilot</h3>
                   <span className="rounded bg-[#0284c7] px-1 py-0.2 text-[8.5px] font-bold text-white uppercase">
-                    BETA
+                    Live
                   </span>
                 </div>
                 <button
@@ -1381,29 +1223,23 @@ export default function InventoryWorkspace() {
               </div>
 
               <div className="mt-2 text-xs space-y-1.5">
-                <div className="text-[10.5px] font-bold text-[#0c4a6e]">Inventory Insights</div>
+                <div className="text-[10.5px] font-bold text-[#0c4a6e]">Live Stock Summary</div>
                 <ul className="space-y-1 text-[10.5px] text-[#0369a1]">
                   <li className="flex items-start gap-1.5">
                     <span className="font-bold">•</span>
-                    <span>IV fluids consumption increased by 18% this month.</span>
+                    <span>{kpis.totalItems} SKUs tracked · Value: {kpis.stockValue}.</span>
                   </li>
-                  <li className="flex items-start gap-1.5">
-                    <span className="font-bold">•</span>
-                    <span>Paracetamol 650mg tablets are running low.</span>
-                  </li>
-                  <li className="flex items-start gap-1.5">
-                    <span className="font-bold">•</span>
-                    <span>Item 'Surgical Gloves (M)' has high usage in OT.</span>
-                  </li>
-                  <li className="flex items-start gap-1.5">
-                    <span className="font-bold">•</span>
-                    <span>Non-moving items worth ₹ 0.42 Cr detected.</span>
-                  </li>
+                  {expiringList.slice(0, 2).map((ex: any, i: number) => (
+                    <li key={i} className="flex items-start gap-1.5">
+                      <span className="font-bold">•</span>
+                      <span>{ex.name} (Batch {ex.batch}) exp. {ex.exp}</span>
+                    </li>
+                  ))}
                 </ul>
 
                 {/* Interactive Chat messages if any */}
                 {copilotChat.length > 0 && (
-                  <div className="mt-2 space-y-1.5 rounded-lg border border-[#bae6fd] bg-white p-2 max-h-32 overflow-y-auto">
+                  <div className="mt-2 space-y-1.5 rounded-lg border border-[#bae6fd] bg-white p-2 max-h-40 overflow-y-auto">
                     {copilotChat.map((msg, i) => (
                       <div key={i} className={`text-[10.5px] ${msg.role === "user" ? "font-bold text-[#0f172a]" : "text-[#0284c7]"}`}>
                         {msg.role === "user" ? "You: " : "AI: "}{msg.text}
@@ -1420,7 +1256,7 @@ export default function InventoryWorkspace() {
                       value={copilotInput}
                       onChange={(e) => setCopilotInput(e.target.value)}
                       onKeyDown={(e) => e.key === "Enter" && handleAskCopilot()}
-                      placeholder="Ask about reorders, consumption..."
+                      placeholder="Ask about reorders, stock..."
                       className="h-7 w-full rounded-lg border border-[#bae6fd] bg-white pl-2 pr-7 text-[10.5px] text-[#0f172a] placeholder-[#94a3b8] outline-none focus:border-[#0284c7]"
                     />
                     <button
@@ -1433,83 +1269,11 @@ export default function InventoryWorkspace() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => handleAskCopilot("Show recommended reorders")}
+                    onClick={() => handleAskCopilot("Summarize items needing immediate reorder or near expiry")}
                     className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#0284c7] py-1.5 text-xs font-semibold text-white shadow-xs hover:bg-[#0369a1] transition"
                   >
                     <Sparkles size={12} /> Ask AI Copilot
                   </button>
-                </div>
-              </div>
-            </div>
-
-            {/* Section 4: Stock Movement (This Month) */}
-            <div className="rounded-xl border border-[#f1f5f9] bg-[#fafafa] p-3 shadow-2xs">
-              <div className="flex items-center justify-between border-b border-[#e2e8f0] pb-2">
-                <h3 className="text-xs font-bold text-[#0f172a]">Stock Movement (This Month)</h3>
-                <button type="button" className="text-[10px] font-semibold text-[#0284c7] hover:underline">
-                  View Analytics
-                </button>
-              </div>
-
-              <div className="mt-3 flex flex-col items-center">
-                {/* Donut Chart */}
-                <div className="relative grid h-28 w-28 place-items-center">
-                  <svg className="h-full w-full -rotate-90" viewBox="0 0 36 36">
-                    <circle cx="18" cy="18" r="14" fill="none" stroke="#e2e8f0" strokeWidth="4.5" />
-                    {/* GRN Received 34.8% */}
-                    <circle cx="18" cy="18" r="14" fill="none" stroke="#10b981" strokeWidth="4.5" strokeDasharray="30.6 88" strokeDashoffset="0" />
-                    {/* Issued 38.7% */}
-                    <circle cx="18" cy="18" r="14" fill="none" stroke="#0284c7" strokeWidth="4.5" strokeDasharray="34 88" strokeDashoffset="-30.6" />
-                    {/* Transfers 16.7% */}
-                    <circle cx="18" cy="18" r="14" fill="none" stroke="#f59e0b" strokeWidth="4.5" strokeDasharray="14.7 88" strokeDashoffset="-64.6" />
-                    {/* Adjustments 6.5% */}
-                    <circle cx="18" cy="18" r="14" fill="none" stroke="#8b5cf6" strokeWidth="4.5" strokeDasharray="5.7 88" strokeDashoffset="-79.3" />
-                    {/* Returns 3.3% */}
-                    <circle cx="18" cy="18" r="14" fill="none" stroke="#ef4444" strokeWidth="4.5" strokeDasharray="3 88" strokeDashoffset="-85" />
-                  </svg>
-                  <div className="absolute text-center leading-none">
-                    <div className="text-xs font-extrabold text-[#0f172a]">3,248</div>
-                    <div className="text-[8.5px] font-semibold text-[#64748b]">Movements</div>
-                  </div>
-                </div>
-
-                {/* Movement Legend */}
-                <div className="mt-3 w-full space-y-1 text-xs">
-                  <div className="flex items-center justify-between text-[11px]">
-                    <div className="flex items-center gap-1.5">
-                      <span className="h-2 w-2 rounded-full bg-[#10b981]" />
-                      <span className="text-[#334155]">GRN Received</span>
-                    </div>
-                    <span className="font-semibold text-[#0f172a]">1,128 (34.8%)</span>
-                  </div>
-                  <div className="flex items-center justify-between text-[11px]">
-                    <div className="flex items-center gap-1.5">
-                      <span className="h-2 w-2 rounded-full bg-[#0284c7]" />
-                      <span className="text-[#334155]">Issued</span>
-                    </div>
-                    <span className="font-semibold text-[#0f172a]">1,256 (38.7%)</span>
-                  </div>
-                  <div className="flex items-center justify-between text-[11px]">
-                    <div className="flex items-center gap-1.5">
-                      <span className="h-2 w-2 rounded-full bg-[#f59e0b]" />
-                      <span className="text-[#334155]">Transfers</span>
-                    </div>
-                    <span className="font-semibold text-[#0f172a]">542 (16.7%)</span>
-                  </div>
-                  <div className="flex items-center justify-between text-[11px]">
-                    <div className="flex items-center gap-1.5">
-                      <span className="h-2 w-2 rounded-full bg-[#8b5cf6]" />
-                      <span className="text-[#334155]">Adjustments</span>
-                    </div>
-                    <span className="font-semibold text-[#0f172a]">210 (6.5%)</span>
-                  </div>
-                  <div className="flex items-center justify-between text-[11px]">
-                    <div className="flex items-center gap-1.5">
-                      <span className="h-2 w-2 rounded-full bg-[#ef4444]" />
-                      <span className="text-[#334155]">Returns</span>
-                    </div>
-                    <span className="font-semibold text-[#0f172a]">112 (3.3%)</span>
-                  </div>
                 </div>
               </div>
             </div>

@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { api } from "../../lib/api";
 import { Card, Tag, SectionTitle, Empty } from "../../components/ui";
+import { getOsSession } from "../os/osSession";
 
 const DAYS_OF_WEEK = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const SPECIALTY_DEPARTMENTS = [
@@ -28,99 +29,14 @@ const SPECIALTY_DEPARTMENTS = [
   "Oncology",
 ];
 
-// Care Team Dashboard Static Data
-const CT_KPIS = [
-  { value: "42", label: "Doctors On Duty", sub: "↑ 8% vs yesterday", icon: Stethoscope, color: "#0078d4" },
-  { value: "128", label: "Nurses On Duty", sub: "↑ 5% vs yesterday", icon: HeartPulse, color: "#038387" },
-  { value: "256", label: "Active Patients", sub: "Across all units", icon: Users, color: "#8764B8" },
-  { value: "23", label: "Critical Cases", sub: "↓ 3 vs yesterday", icon: AlertTriangle, color: "#D13438" },
-  { value: "6", label: "Shift Changes (Today)", sub: "Upcoming", icon: Clock, color: "#CA5010" },
-];
-
-const MDT = [
-  { role: "Primary Physician", name: "Dr. Ahmed Ali", tag: "P" },
-  { role: "Charge Nurse", name: "Nurse Ayesha", tag: "C" },
-  { role: "ICU Consultant", name: "Dr. Imran Haider", sub: "Intensivist" },
-  { role: "Physiotherapist", name: "Ali Raza", sub: "Physiotherapy" },
-  { role: "Clinical Pharmacist", name: "Dr. Usman", sub: "Pharmacy" },
-];
-
-const PHYS_ASSIGN_DUMMY = [
-  { name: "Dr. Ahmed Ali", dept: "Cardiology", patients: 18 },
-  { name: "Dr. Sara Malik", dept: "Cardiology", patients: 16 },
-  { name: "Dr. Imran Haider", dept: "ICU", patients: 12 },
-  { name: "Dr. Hassan Raza", dept: "Emergency", patients: 15 },
-  { name: "Dr. Marium Shah", dept: "Neurology", patients: 10 },
-];
-
-const NURSE_ASSIGN_DUMMY = [
-  { name: "Nurse Ayesha", dept: "ICU", patients: 8 },
-  { name: "Nurse Fatima Zahra", dept: "Cardiology", patients: 10 },
-  { name: "Nurse Sidra Khan", dept: "ICU", patients: 6 },
-  { name: "Nurse Maham", dept: "Emergency", patients: 9 },
-  { name: "Nurse Hina", dept: "Surgery", patients: 7 },
-];
-
-const COVERAGE = [
-  { unit: "ICU", shifts: [[28, 30], [26, 30], [24, 30]] },
-  { unit: "Cardiology", shifts: [[42, 45], [38, 45], [40, 45]] },
-  { unit: "Emergency", shifts: [[18, 20], [22, 20], [16, 20]] },
-  { unit: "Surgery", shifts: [[16, 18], [14, 18], [10, 18]] },
-  { unit: "Neurology", shifts: [[12, 15], [10, 15], [8, 15]] },
-];
-
-const SHIFT_SCHED = [
-  { shift: "Day", time: "7A - 3P", vals: [142, 148, 140, 136, 120, 110, 132] },
-  { shift: "Evening", time: "3P - 11P", vals: [126, 128, 125, 120, 112, 105, 118] },
-  { shift: "Night", time: "11P - 7A", vals: [118, 120, 114, 110, 98, 95, 102] },
-];
-
 const SCHED_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const CT_QUICK = ["Who is on duty today?", "Summarize doctor vs nurse coverage", "Which departments have active patients?"];
 
-const WORKLOAD = [
-  { dept: "ICU", pct: 26, count: 49, color: "#0078d4" },
-  { dept: "Cardiology", pct: 24, count: 45, color: "#038387" },
-  { dept: "Emergency", pct: 18, count: 33, color: "#D13438" },
-  { dept: "Surgery", pct: 15, count: 28, color: "#8764B8" },
-  { dept: "Others", pct: 17, count: 31, color: "#94a3b8" },
-];
-
-const COMMS = [
-  { who: "ICU Team", msg: "Bed ICU-09 is now available for transfer.", time: "10:15 AM", icon: BedDouble, tone: "#0078d4" },
-  { who: "Cardiology Team", msg: "New protocol for NSTEMI management.", time: "09:40 AM", icon: HeartPulse, tone: "#038387" },
-  { who: "Nursing Supervisor", msg: "Please ensure handover notes are updated.", time: "09:20 AM", icon: ClipboardList, tone: "#CA5010" },
-];
-
-const HANDOFF = [
-  { label: "Total Handovers", value: 24, tone: "#334155" },
-  { label: "Completed", value: 22, tone: "#16a34a" },
-  { label: "Pending", value: 2, tone: "#CA5010" },
-  { label: "Overdue", value: 0, tone: "#D13438" },
-];
-
-const CT_INSIGHTS = [
-  { title: "High Workload Alert", body: "Emergency department is over capacity by 2 staff.", time: "5 min ago", icon: AlertTriangle, tone: "#D13438" },
-  { title: "ICU Staffing", body: "Night shift ICU is running at 90% capacity.", time: "12 min ago", icon: HeartPulse, tone: "#CA5010" },
-  { title: "Shift Conflict", body: "2 shift conflicts detected for tomorrow.", time: "18 min ago", icon: Clock, tone: "#CA8A04" },
-];
-
-const CT_ACTIONS = [
-  { label: "Reassign 2 Nurses to Emergency", cta: "Review" },
-  { label: "Add On-Call Cardiologist", cta: "Add" },
-  { label: "Adjust ICU Night Shift", cta: "Optimize" },
-  { label: "Review Pending Handovers", cta: "Open" },
-];
-
-const CT_REASSIGN = [
-  { name: "Nurse Hina", from: "Surgery", to: "Emergency Day Shift", match: "99%" },
-  { name: "Dr. Hassan Raza", from: "Emergency", to: "ICU Evening Shift", match: "95%" },
-];
-
-const CT_QUICK = ["Who is on duty in ICU?", "Which unit is over capacity?", "Show me today's shift changes"];
-
-export default function CareTeamWorkspace({ readOnly = false }: { readOnly?: boolean }) {
+export default function CareTeamWorkspace({ readOnly: readOnlyProp = false }: { readOnly?: boolean }) {
   const qc = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
+  const osSession = getOsSession();
+  const readOnly = Boolean(readOnlyProp || (osSession?.role && osSession.role !== "ADMIN"));
   const tab = readOnly ? "overview" : (searchParams.get("tab") || "overview");
 
   // Roster Search & Filter states
@@ -131,10 +47,10 @@ export default function CareTeamWorkspace({ readOnly = false }: { readOnly?: boo
 
   // Copilot Panel states
   const [showCopilot, setShowCopilot] = useState(true);
-  const [copilotTab, setCopilotTab] = useState<"Insights" | "Tasks (4)" | "Ask Copilot">("Insights");
+  const [copilotTab, setCopilotTab] = useState<"Insights" | "Tasks" | "Ask Copilot">("Insights");
   const [chatInput, setChatInput] = useState("");
   const [chatMessages, setChatMessages] = useState<any[]>([
-    { who: "copilot", text: "Hello! I am your AI Care Team Coordinator. Ask me anything about staffing rosters, workload distributions, or request suggested reassignments.", time: "16:04" }
+    { who: "copilot", text: "Hello! I am your AI Care Team Coordinator. Ask me about live staff rosters or active patient assignments.", time: "Ready" }
   ]);
   const [loadingChat, setLoadingChat] = useState(false);
   const chatBottomRef = useRef<HTMLDivElement>(null);
@@ -395,33 +311,37 @@ export default function CareTeamWorkspace({ readOnly = false }: { readOnly?: boo
     }
   };
 
-  // AI Copilot Thread Simulator
-  const handleAskCopilot = (text: string) => {
-    if (!text.trim()) return;
+  // Live AI Care Team Copilot handler
+  const handleAskCopilot = async (text: string) => {
+    const q = text.trim();
+    if (!q || loadingChat) return;
     const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    setChatMessages((prev) => [...prev, { who: "user", text, time }]);
+    setChatMessages((prev) => [...prev, { who: "user", text: q, time }]);
     setChatInput("");
+    setCopilotTab("Ask Copilot");
     setLoadingChat(true);
-
-    setTimeout(() => {
-      let reply = "I've processed your query about the care team. Staffing levels in the Emergency and ICU departments are currently stable. Let me know if you need to reassign nurses or check on-duty schedules.";
-      const query = text.toLowerCase();
-      if (query.includes("who is on duty") || query.includes("duty in icu")) {
-        const icuDocs = doctors?.filter((d: any) => d.available && (d.department?.toLowerCase() === "icu" || d.specialty?.toLowerCase() === "icu" || d.specialty?.toLowerCase() === "oncology")) || [];
-        if (icuDocs.length > 0) {
-          reply = `Currently, the following practitioners are on duty in ICU/Oncology: ${icuDocs.map((d: any) => d.name).join(", ")}.`;
-        } else {
-          reply = "There are currently no staff registered as available in ICU. You can manage their schedules from the Staff Directory tab.";
-        }
-      } else if (query.includes("over capacity") || query.includes("capacity")) {
-        reply = "Currently, the Emergency Department (OPD) is running at 110% capacity with 2 active shift overflows. The Cardiology Unit is close to high load.";
-      } else if (query.includes("shift changes") || query.includes("shift")) {
-        reply = "Today has 6 scheduled shift changes. The next upcoming change is ICU Night Shift starting at 3:00 PM.";
-      }
-
-      setChatMessages((prev) => [...prev, { who: "copilot", text: reply, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }]);
+    try {
+      const staffSummary = (doctors || [])
+        .map((d: any) => `${d.name} (${d.role}, ${d.department || d.specialty || "General"}, ${d.available ? "On Duty" : "Away"})`)
+        .slice(0, 20)
+        .join("; ");
+      const res = await api.aiCopilot({
+        message: q,
+        role: "care_team",
+        context_note: `Total staff=${doctors?.length || 0}, Active encounters=${activeEncounters?.length || 0}. Roster: ${staffSummary || "None"}`,
+      });
+      setChatMessages((prev) => [
+        ...prev,
+        { who: "copilot", text: res.reply, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) },
+      ]);
+    } catch (err: any) {
+      setChatMessages((prev) => [
+        ...prev,
+        { who: "copilot", text: err?.message || "Copilot error.", time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) },
+      ]);
+    } finally {
       setLoadingChat(false);
-    }, 850);
+    }
   };
 
   // ---------------- Render Views ----------------
@@ -479,7 +399,7 @@ export default function CareTeamWorkspace({ readOnly = false }: { readOnly?: boo
         else if (i % 3 === 2) shift = "Night (11:00 PM - 7:00 AM)";
       }
 
-      const ptsCount = activeCountMap[doc.doctor_id || doc.staff_id] || (doc.experience_years ? (doc.experience_years % 4) + 2 : 2);
+      const ptsCount = activeCountMap[doc.doctor_id || doc.staff_id] || 0;
 
       return {
         id: doc.doctor_id || doc.staff_id,
@@ -511,44 +431,59 @@ export default function CareTeamWorkspace({ readOnly = false }: { readOnly?: boo
       name: p.name,
       dept: p.specialty || p.department || "General",
       patients: activeCountMap[p.doctor_id || p.staff_id] || 0,
-    })) || PHYS_ASSIGN_DUMMY;
+    })) || [];
 
     // Real-time Nurse Assignments (Filtering only NURSE role)
     const liveNurses = doctors?.filter((d: any) => d.role?.toUpperCase() === "NURSE").map((n) => ({
       name: n.name,
       dept: n.department || "General Medicine",
-      patients: activeCountMap[n.doctor_id || n.staff_id] || (n.experience_years ? (n.experience_years % 3) + 1 : 2),
-    })) || NURSE_ASSIGN_DUMMY;
+      patients: activeCountMap[n.doctor_id || n.staff_id] || 0,
+    })) || [];
 
     // Filtered MDT active patient selection
     const activePatientChoices = activeEncounters?.map((e: any) => ({
       encounterId: e.encounter_id,
       patientId: e.patient_id,
-      name: `Patient ${e.patient_id.slice(0, 5)}`
-    })) || [{ encounterId: "1", patientId: "Ahmed Khan", name: "Ahmed Khan" }];
+      doctorId: e.doctor_id,
+      department: e.department || "OPD",
+      name: e.patient_name
+        ? `${e.patient_name}${e.patient_mrn ? ` (${e.patient_mrn})` : ""}`
+        : `Patient ${e.patient_id.slice(0, 8)}`,
+    })) || [];
 
-    const selectedMdtPatientName = activePatientChoices.find(c => c.patientId === selectedMdtPatientId)?.name || activePatientChoices[0]?.name;
+    const selectedMdtPatient = activePatientChoices.find(c => c.patientId === selectedMdtPatientId) || activePatientChoices[0];
+    const selectedMdtPatientName = selectedMdtPatient?.name || "No Active Patient";
 
     const initials = (name: string) => {
       return name.split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("");
     };
 
-    const covTone = (s: number, c: number) => (s > c ? "#D13438" : s / c >= 0.92 ? "#CA5010" : "#16a34a");
-    let acc = 0;
-    const workloadGrad = WORKLOAD.map((w) => { const seg = `${w.color} ${acc}% ${acc + w.pct}%`; acc += w.pct; return seg; }).join(", ");
+    const deptCounts: Record<string, number> = {};
+    (doctors || []).forEach((d: any) => {
+      const k = d.department || d.specialty || "General";
+      deptCounts[k] = (deptCounts[k] || 0) + 1;
+    });
+    const totalStaffCount = doctors?.length || 0;
+    const deptPalette = ["#0078d4", "#038387", "#D13438", "#8764B8", "#16a34a"];
+    const liveWorkload = Object.entries(deptCounts).slice(0, 5).map(([dept, count], idx) => ({
+      dept,
+      count,
+      pct: totalStaffCount ? Math.round((count / totalStaffCount) * 100) : 0,
+      color: deptPalette[idx % deptPalette.length],
+    }));
 
     const doctorsOnDuty = doctors?.filter((d: any) => d.role?.toUpperCase() === "DOCTOR" && d.available).length || 0;
     const nursesOnDuty = doctors?.filter((d: any) => d.role?.toUpperCase() === "NURSE" && d.available).length || 0;
     const activePatientsCount = activeEncounters?.length || 0;
     const criticalCasesCount = activeEncounters?.filter((e: any) => e.status === "TRIAGED").length || 0;
-    const shiftChangesCount = Math.max(1, Math.floor(doctorsOnDuty / 4) + 1);
+    const inConsultCount = activeEncounters?.filter((e: any) => e.status === "IN_CONSULT").length || 0;
 
     const liveKpis = [
       { value: String(doctorsOnDuty), label: "Doctors On Duty", sub: "Based on active roster", icon: Stethoscope, color: "#0078d4" },
       { value: String(nursesOnDuty), label: "Nurses On Duty", sub: "Triage & floor coverage", icon: HeartPulse, color: "#038387" },
-      { value: String(activePatientsCount), label: "Active Patients", sub: "Across all departments", icon: Users, color: "#8764B8" },
-      { value: String(criticalCasesCount), label: "Critical Cases", sub: "Red-flagged triage status", icon: AlertTriangle, color: "#D13438" },
-      { value: String(shiftChangesCount), label: "Shift Changes (Today)", sub: "Scheduled coverage handoffs", icon: Clock, color: "#CA5010" },
+      { value: String(activePatientsCount), label: "Active Encounters", sub: "Across all departments", icon: Users, color: "#8764B8" },
+      { value: String(criticalCasesCount), label: "Triaged Queue", sub: "Awaiting doctor review", icon: AlertTriangle, color: "#D13438" },
+      { value: String(inConsultCount), label: "In Consultation", sub: "Active doctor sessions", icon: Clock, color: "#CA5010" },
     ];
 
     return (
@@ -711,31 +646,34 @@ export default function CareTeamWorkspace({ readOnly = false }: { readOnly?: boo
                   className="rounded-lg border border-black/[0.08] bg-white/70 px-2 py-0.5 text-[10.5px] font-semibold text-slate-600 focus:outline-none"
                 >
                   {activePatientChoices.map((c) => (
-                    <option key={c.patientId} value={c.patientId}>Patient: {c.patientId.slice(0, 8)}</option>
+                    <option key={c.encounterId || c.patientId} value={c.patientId}>{c.name}</option>
                   ))}
                 </select>
               </div>
 
               <div className="mb-2 text-[10px] text-slate-400 text-left">
-                MRN: CLN-{selectedMdtPatientId?.slice(0, 8) || "00012345"} · ICU-07 ·{" "}
-                <span className="font-semibold text-[#D13438]">High Risk</span>
+                Department: <b className="text-slate-600">{selectedMdtPatient?.department || "OPD"}</b> · Live Active Case
               </div>
 
               <div className="space-y-1.5">
-                {MDT.map((m: any) => (
-                  <div key={m.role} className="flex items-center gap-2 rounded-lg border border-black/[0.05] bg-white/60 p-2">
-                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[rgba(0,120,212,.1)] text-[10px] font-bold text-[#0078d4]">{initials(m.name)}</span>
-                    <div className="min-w-0 flex-1 text-left">
-                      <div className="text-[10px] text-slate-400">{m.role}</div>
-                      <div className="text-[12px] font-semibold text-slate-700">{m.name}</div>
+                {(() => {
+                  const assignedDocs = (doctors || [])
+                    .filter((d: any) => !selectedMdtPatient?.doctorId || d.doctor_id === selectedMdtPatient.doctorId || d.role === "NURSE")
+                    .slice(0, 4);
+                  if (!assignedDocs.length) {
+                    return <div className="text-[11px] text-slate-400 italic py-4 text-center">No staff members mapped yet.</div>;
+                  }
+                  return assignedDocs.map((m: any) => (
+                    <div key={m.doctor_id || m.staff_id || m.name} className="flex items-center gap-2 rounded-lg border border-black/[0.05] bg-white/60 p-2">
+                      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[rgba(0,120,212,.1)] text-[10px] font-bold text-[#0078d4]">{initials(m.name)}</span>
+                      <div className="min-w-0 flex-1 text-left">
+                        <div className="text-[10px] text-slate-400">{m.specialty || m.department || m.role}</div>
+                        <div className="text-[12px] font-semibold text-slate-700">{m.name}</div>
+                      </div>
+                      <span className="text-[9.5px] font-bold text-slate-500">{m.role}</span>
                     </div>
-                    {m.tag ? (
-                      <span className="grid h-5 w-5 place-items-center rounded-full bg-[#0078d4] text-[9px] font-bold text-white">{m.tag}</span>
-                    ) : (
-                      <span className="text-[10px] text-slate-400">{(m as any).sub}</span>
-                    )}
-                  </div>
-                ))}
+                  ));
+                })()}
               </div>
               
               {!readOnly && (
@@ -812,191 +750,41 @@ export default function CareTeamWorkspace({ readOnly = false }: { readOnly?: boo
               </div>
             </div>
 
-            {/* Patient Coverage Matrix */}
-            <div className="rounded-2xl border border-black/[0.08] bg-white p-3.5 shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
-              <h3 className="mb-2 text-[12.5px] font-bold text-[#0c3b63] text-left">Patient Coverage Matrix</h3>
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[180px] text-left text-[10.5px]">
-                  <thead>
-                    <tr className="border-b border-black/[0.05] pb-1 font-bold text-slate-400 text-[9px] uppercase tracking-wider">
-                      <th className="pb-1 font-bold">Unit</th>
-                      <th className="pb-1 font-bold">Day</th>
-                      <th className="pb-1 font-bold">Eve</th>
-                      <th className="pb-1 font-bold">Night</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-black/[0.03]" style={{ fontVariantNumeric: "tabular-nums" }}>
-                    {COVERAGE.map((r) => (
-                      <tr key={r.unit} className="hover:bg-slate-50/55 transition">
-                        <td className="py-1.5 font-semibold text-slate-650">{r.unit}</td>
-                        {r.shifts.map(([sV, cV], i) => (
-                          <td key={i} className="py-1.5 font-bold" style={{ color: covTone(sV, cV) }}>
-                            {sV}/{cV}
-                          </td>
-                        ))}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <div className="mt-3 flex flex-wrap gap-x-2.5 gap-y-1 text-[8.5px] text-slate-400 font-bold border-t border-black/[0.05] pt-2">
-                {[["#16a34a", "Within Capacity"], ["#CA5010", "High Load"], ["#D13438", "Over Capacity"]].map(([c, l]) => (
-                  <span key={l} className="flex items-center gap-1">
-                    <span className="h-1.5 w-1.5 rounded-full" style={{ background: c }} />
-                    {l}
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            {/* Shift Scheduling */}
-            <div className="rounded-2xl border border-black/[0.08] bg-white p-3.5 shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
-              <div className="mb-2 flex items-center justify-between">
-                <h3 className="text-[12.5px] font-bold text-[#0c3b63]">Shift Scheduling</h3>
-                <button type="button" className="text-[10px] font-semibold text-[#0078d4] hover:underline">Calendar</button>
-              </div>
-              <div className="mb-1 text-[9.5px] text-slate-400 text-left">May 12 - May 18, 2026</div>
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[200px] text-left text-[10px]">
-                  <thead>
-                    <tr className="border-b border-black/[0.05] pb-1 text-slate-400 font-bold">
-                      <th className="pb-1">Shift</th>
-                      {SCHED_DAYS.map((d) => (
-                        <th key={d} className="pb-1 pr-1">{d}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-black/[0.03]" style={{ fontVariantNumeric: "tabular-nums" }}>
-                    {SHIFT_SCHED.map((r) => (
-                      <tr key={r.shift} className="hover:bg-slate-50/50 transition">
-                        <td className="py-1 pr-1.5">
-                          <div className="font-semibold text-slate-655">{r.shift}</div>
-                          <div className="text-[8px] text-slate-400 leading-none">{r.time}</div>
-                        </td>
-                        {r.vals.map((v, i) => (
-                          <td key={i} className="py-1 pr-1 text-slate-500 font-semibold">{v}</td>
-                        ))}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-
-          {/* Workload Distribution + Communication Center + Handoff Status */}
-          <div className="grid gap-3 lg:grid-cols-3">
-            {/* Workload Distribution */}
-            <div className="rounded-2xl border border-black/[0.08] bg-white p-3.5 shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
-              <h3 className="mb-2 text-[12.5px] font-bold text-[#0c3b63] text-left">
-                Workload Distribution <span className="text-[10px] font-normal text-slate-400">Departments</span>
-              </h3>
-              <div className="flex items-center gap-4 py-2">
-                <div className="relative grid h-24 w-24 shrink-0 place-items-center rounded-full" style={{ background: `conic-gradient(${workloadGrad})` }}>
-                  <div className="grid h-18 w-18 place-items-center rounded-full bg-white text-center shadow-sm">
-                    <div>
-                      <div className="text-[15px] font-extrabold text-slate-800">186</div>
-                      <div className="text-[8px] text-slate-400 font-bold uppercase tracking-wider">Total Staff</div>
-                    </div>
-                  </div>
-                </div>
-                <div className="flex-1 space-y-1 text-left">
-                  {WORKLOAD.map((w) => (
-                    <div key={w.dept} className="flex items-center gap-1.5 text-[10.5px]">
-                      <span className="h-2 w-2 rounded-full" style={{ background: w.color }} />
-                      <span className="flex-1 text-slate-600 truncate">{w.dept}</span>
-                      <span className="font-bold text-slate-500">{w.pct}%</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Communication Center */}
-            <div className="rounded-2xl border border-black/[0.08] bg-white p-3.5 shadow-[0_2px_12px_rgba(0,0,0,0.02)] flex flex-col justify-between">
-              <div>
-                <h3 className="text-[12.5px] font-bold text-[#0c3b63] text-left">Communication Center</h3>
-                
-                {/* Comms Tabs */}
-                <div className="mb-2 flex gap-3 border-b border-black/[0.06] text-[11px] pt-1">
-                  {["All", "Team Chat", "Announcements", "Alerts"].map((t) => (
-                    <button
-                      key={t}
-                      type="button"
-                      onClick={() => setCommsTab(t as any)}
-                      className={`pb-1 font-semibold transition ${
-                        commsTab === t ? "border-b-2 border-[#0078d4] text-[#0078d4]" : "text-slate-400 hover:text-slate-600"
-                      }`}
-                    >
-                      {t}
-                    </button>
-                  ))}
-                </div>
-
-                {/* Comms Feed list */}
-                <div className="space-y-2 text-left">
-                  {COMMS.map((c, i) => (
-                    <div key={i} className="flex gap-2 p-1.5 hover:bg-slate-50/50 rounded-lg transition">
-                      <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-lg" style={{ background: `${c.tone}1a`, color: c.tone }}>
-                        <c.icon size={13} />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between">
-                          <span className="text-[11px] font-bold text-slate-700 leading-none">{c.who}</span>
-                          <span className="text-[9px] text-slate-400 font-medium">{c.time}</span>
-                        </div>
-                        <p className="text-[10px] leading-snug text-slate-500 mt-0.5 truncate">{c.msg}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <button type="button" className="mx-auto mt-2 text-[11px] font-semibold text-[#0078d4] hover:underline block">
-                Open Communication Center →
-              </button>
-            </div>
-
-            {/* Handoff Status */}
-            <div className="rounded-2xl border border-black/[0.08] bg-white p-3.5 shadow-[0_2px_12px_rgba(0,0,0,0.02)] flex flex-col justify-between">
-              <div>
-                <h3 className="mb-2 text-[12.5px] font-bold text-[#0c3b63] text-left">
-                  Handoff Status <span className="text-[10px] font-normal text-slate-400">Today</span>
+            {/* Department Staffing Distribution (DB-backed) */}
+            <div className="rounded-2xl border border-black/[0.08] bg-white p-3.5 shadow-[0_2px_12px_rgba(0,0,0,0.02)] xl:col-span-2">
+              <div className="mb-3 flex items-center justify-between">
+                <h3 className="text-[12.5px] font-bold text-[#0c3b63] text-left">
+                  Department Staffing Breakdown <span className="text-[10px] font-normal text-slate-400">({totalStaffCount} Registered)</span>
                 </h3>
-                <div className="flex items-center gap-4 py-2">
-                  <div className="relative grid h-24 w-24 shrink-0 place-items-center rounded-full" style={{ background: "conic-gradient(#16a34a 0 92%, #e2e8f0 92% 100%)" }}>
-                    <div className="grid h-18 w-18 place-items-center rounded-full bg-white text-center shadow-sm">
-                      <div>
-                        <div className="text-[15px] font-extrabold text-[#16a34a]">92%</div>
-                        <div className="text-[8px] text-slate-400 font-bold uppercase tracking-wider">Completed</div>
+              </div>
+              <div className="space-y-2.5 text-left">
+                {liveWorkload.length === 0 ? (
+                  <div className="text-xs text-slate-400 italic py-4 text-center">No staff registered yet.</div>
+                ) : (
+                  liveWorkload.map((w) => (
+                    <div key={w.dept} className="space-y-1">
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="font-semibold text-slate-700">{w.dept}</span>
+                        <span className="font-bold text-slate-500">{w.count} staff ({w.pct}%)</span>
+                      </div>
+                      <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
+                        <div className="h-full rounded-full" style={{ width: `${w.pct}%`, background: w.color }} />
                       </div>
                     </div>
-                  </div>
-                  <div className="flex-1 space-y-1.5 text-left">
-                    {HANDOFF.map((h) => (
-                      <div key={h.label} className="flex items-center justify-between text-[11px]">
-                        <span className="text-slate-500">{h.label}</span>
-                        <span className="font-bold" style={{ color: h.tone }}>{h.value}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
+                  ))
+                )}
               </div>
-
-              <button type="button" className="mx-auto mt-2 text-[11px] font-semibold text-[#0078d4] hover:underline block">
-                View Handoff Board →
-              </button>
             </div>
           </div>
         </div>
 
-        {/* AI Copilot Side Pane */}
+        {/* Live AI Care Team Copilot */}
         {showCopilot && (
           <aside className="w-[310px] shrink-0 border border-black/[0.08] bg-white rounded-2xl p-4 shadow-[0_2px_12px_rgba(0,0,0,0.02)] flex flex-col h-[780px] sticky top-6 text-left animate-in slide-in-from-right-3 duration-300">
             {/* Header */}
             <div className="flex items-center justify-between border-b border-black/[0.06] pb-3 mb-2">
               <span className="flex items-center gap-1.5 text-[13.5px] font-extrabold text-[#0a5aa8]">
-                <Sparkles size={15} /> AI Copilot
+                <Sparkles size={15} /> Care Team Copilot
               </span>
               <button 
                 type="button" 
@@ -1009,7 +797,7 @@ export default function CareTeamWorkspace({ readOnly = false }: { readOnly?: boo
 
             {/* Sidebar Tabs */}
             <div className="flex gap-4 border-b border-black/[0.06] mb-3">
-              {["Insights", "Tasks (4)", "Ask Copilot"].map((t) => (
+              {["Insights", "Tasks", "Ask Copilot"].map((t) => (
                 <button
                   key={t}
                   type="button"
@@ -1027,73 +815,21 @@ export default function CareTeamWorkspace({ readOnly = false }: { readOnly?: boo
             <div className="flex-1 overflow-y-auto space-y-4 pr-1 scrollbar-thin">
               {copilotTab === "Insights" && (
                 <>
-                  {/* Staffing Insights */}
                   <div>
-                    <div className="mb-2 text-[10px] font-bold uppercase tracking-wide text-slate-400">Staffing Insights</div>
+                    <div className="mb-2 text-[10px] font-bold uppercase tracking-wide text-slate-400">Live Staffing Insights</div>
                     <div className="space-y-2">
-                      {CT_INSIGHTS.map((n) => (
-                        <div key={n.title} className="rounded-xl border border-black/[0.05] bg-slate-50/50 p-2.5">
-                          <div className="flex gap-2">
-                            <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-lg" style={{ background: `${n.tone}1a`, color: n.tone }}>
-                              <AlertTriangle size={13} />
-                            </span>
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center justify-between">
-                                <span className="text-[11.5px] font-bold text-slate-700 leading-none">{n.title}</span>
-                                <span className="text-[9px] text-slate-400">{n.time}</span>
-                              </div>
-                              <p className="text-[10px] leading-snug text-slate-500 mt-1">{n.body}</p>
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Recommended Actions */}
-                  <div>
-                    <div className="mb-2 text-[10px] font-bold uppercase tracking-wide text-slate-400">Recommended Actions</div>
-                    <div className="space-y-1.5">
-                      {CT_ACTIONS.map((a) => (
-                        <div key={a.label} className="flex items-center justify-between rounded-lg border border-black/[0.07] bg-white/70 px-2.5 py-1.5">
-                          <span className="text-[11px] font-semibold text-slate-650 truncate w-[190px]">{a.label}</span>
-                          <button
-                            type="button"
-                            onClick={() => handleAskCopilot(a.label)}
-                            className="rounded-md border border-[rgba(0,120,212,.3)] bg-white px-2 py-0.5 text-[10px] font-bold text-[#0a5aa8]"
-                          >
-                            {a.cta}
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Suggested Reassignments */}
-                  <div>
-                    <div className="mb-2 text-[10px] font-bold uppercase tracking-wide text-slate-400">Suggested Reassignments</div>
-                    <div className="space-y-1.5">
-                      {CT_REASSIGN.map((r) => (
-                        <div key={r.name} className="rounded-xl border border-black/[0.05] p-2.5 bg-slate-50/50">
-                          <div className="flex items-center gap-2">
-                            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-[rgba(0,120,212,.1)] text-[9px] font-bold text-[#0078d4]">
-                              {initials(r.name)}
-                            </span>
-                            <div className="min-w-0 flex-1">
-                              <div className="truncate text-[11px] font-bold text-slate-700">{r.name}</div>
-                              <div className="text-[9px] text-slate-400 truncate">{r.from} → {r.to}</div>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => handleAskCopilot(`Reassign ${r.name} from ${r.from} to ${r.to}`)}
-                              className="rounded bg-[#0078d4] px-1.5 py-0.5 text-[9px] font-bold text-white hover:bg-[#0078d4]/90"
-                            >
-                              Reassign
-                            </button>
-                          </div>
-                          <div className="mt-1 text-[8.5px] font-bold text-[#16a34a]">Skills match {r.match}</div>
-                        </div>
-                      ))}
+                      <div className="rounded-xl border border-black/[0.05] bg-slate-50/50 p-2.5">
+                        <div className="text-[11.5px] font-bold text-slate-700">Active Clinical Duty</div>
+                        <p className="text-[10.5px] leading-snug text-slate-500 mt-1">
+                          {doctorsOnDuty} Doctors and {nursesOnDuty} Nurses marked available on roster.
+                        </p>
+                      </div>
+                      <div className="rounded-xl border border-black/[0.05] bg-slate-50/50 p-2.5">
+                        <div className="text-[11.5px] font-bold text-slate-700">Patient Load</div>
+                        <p className="text-[10.5px] leading-snug text-slate-500 mt-1">
+                          {activePatientsCount} active encounters ({criticalCasesCount} triaged, {inConsultCount} in consult).
+                        </p>
+                      </div>
                     </div>
                   </div>
 
@@ -1116,27 +852,21 @@ export default function CareTeamWorkspace({ readOnly = false }: { readOnly?: boo
                 </>
               )}
 
-              {copilotTab === "Tasks (4)" && (
-                <div className="space-y-3">
-                  <div className="mb-2 text-[10px] font-bold uppercase tracking-wide text-slate-400">Operations Checklist</div>
-                  {[
-                    { text: "Complete evening nurse handover report (ICU)", done: false },
-                    { text: "Onboard new critical care consultant", done: true },
-                    { text: "Allocate emergency overflow beds (Floor 1)", done: false },
-                    { text: "Resolve night shift scheduling conflict", done: false }
-                  ].map((task, idx) => (
-                    <label key={idx} className="flex items-start gap-2.5 p-2 rounded-lg border border-black/[0.04] bg-slate-50/50 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={task.done}
-                        readOnly
-                        className="mt-0.5 rounded border-slate-350 accent-[#0078d4] h-3.5 w-3.5"
-                      />
-                      <span className={`text-[11.5px] leading-snug font-medium ${task.done ? "line-through text-slate-400" : "text-slate-600"}`}>
-                        {task.text}
-                      </span>
-                    </label>
-                  ))}
+              {copilotTab === "Tasks" && (
+                <div className="space-y-2">
+                  <div className="mb-2 text-[10px] font-bold uppercase tracking-wide text-slate-400">Active Queue Checkpoints</div>
+                  {(activeEncounters || []).length === 0 ? (
+                    <div className="p-4 text-center text-[11px] text-slate-400 border border-dashed border-slate-200 rounded-xl">
+                      No active encounters awaiting coordinator review.
+                    </div>
+                  ) : (
+                    (activeEncounters || []).slice(0, 6).map((enc: any) => (
+                      <div key={enc.encounter_id} className="p-2.5 rounded-lg border border-black/[0.05] bg-slate-50/70 text-[11px] flex items-center justify-between">
+                        <span className="font-semibold text-slate-700 truncate">{enc.department || "OPD"} · {enc.status}</span>
+                        <span className="text-[9.5px] font-mono text-slate-400">{enc.patient_id.slice(0, 6)}</span>
+                      </div>
+                    ))
+                  )}
                 </div>
               )}
 
@@ -1149,7 +879,7 @@ export default function CareTeamWorkspace({ readOnly = false }: { readOnly?: boo
                       return (
                         <div key={i} className={`flex ${isMe ? "justify-end" : "justify-start"}`}>
                           <div className={`rounded-xl p-2.5 max-w-[230px] shadow-sm text-[11.5px] leading-snug font-medium ${
-                            isMe ? "bg-[#0078d4] text-white rounded-br-none" : "bg-slate-100 text-slate-800 rounded-bl-none"
+                            isMe ? "bg-[#0078d4] text-white-force rounded-br-none" : "bg-slate-100 text-slate-800 rounded-bl-none"
                           }`}>
                             <div>{msg.text}</div>
                             <div className={`text-[8.5px] text-right mt-1 font-semibold ${isMe ? "text-white/70" : "text-slate-400"}`}>{msg.time}</div>
@@ -1186,7 +916,7 @@ export default function CareTeamWorkspace({ readOnly = false }: { readOnly?: boo
                     />
                     <button
                       type="submit"
-                      className="p-2 bg-[#0078d4] text-white rounded-lg hover:bg-[#0078d4]/90 transition shrink-0"
+                      className="p-2 bg-[#0078d4] text-white-force rounded-lg hover:bg-[#0078d4]/90 transition shrink-0"
                     >
                       <Send size={13} />
                     </button>
@@ -1461,7 +1191,7 @@ export default function CareTeamWorkspace({ readOnly = false }: { readOnly?: boo
               <button
                 type="submit"
                 disabled={submitting}
-                className="btn font-bold w-full py-2 bg-[#0078d4] hover:bg-[#0078d4]/90 text-white rounded-lg transition"
+                className="btn font-bold w-full py-2 bg-[#0078d4] hover:bg-[#0078d4]/90 text-white-force rounded-lg transition"
               >
                 {submitting ? "Saving..." : editingDoctorId ? "Save Changes" : "Register Staff"}
               </button>
@@ -1674,7 +1404,7 @@ export default function CareTeamWorkspace({ readOnly = false }: { readOnly?: boo
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="bg-[#0078d4] hover:bg-[#0078d4]/90 text-white font-bold text-xs py-1.5 px-4 rounded-lg transition"
+                    className="bg-[#0078d4] hover:bg-[#0078d4]/90 text-white-force font-bold text-xs py-1.5 px-4 rounded-lg transition"
                   >
                     {submitting ? "Saving..." : "Save Roster"}
                   </button>
@@ -1808,7 +1538,7 @@ export default function CareTeamWorkspace({ readOnly = false }: { readOnly?: boo
             <button
               type="submit"
               disabled={submitting}
-              className="btn font-bold py-2 bg-[#0078d4] hover:bg-[#0078d4]/90 text-white rounded-lg transition"
+              className="btn font-bold py-2 bg-[#0078d4] hover:bg-[#0078d4]/90 text-white-force rounded-lg transition"
             >
               {submitting ? "Saving..." : "Save Operating Hours"}
             </button>
