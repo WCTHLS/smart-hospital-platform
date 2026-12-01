@@ -45,18 +45,15 @@ docker compose up -d --build
 What this starts automatically:
 - **`db`** — PostgreSQL 16 (exposed on host port `55432`)
 - **`redis`** — Redis 7 cache & event broker (`6379`)
-- **`backend`** — FastAPI API + PyTorch / Whisper ML pipeline (`8000`); automatically runs `python -m app.seed` on boot to create doctors, nurses, and pharmacy inventory
+- **`backend`** — FastAPI API + PyTorch / Whisper ML pipeline (`8000`); **automatically seeds all hospital master data on startup** (15 doctors + Mon–Sun OPD schedules, 2 triage nurses, lab technicians, pharmacists, receptionist, care team coordinator, inventory manager, administrator, pharmacy stock, and central inventory) with **zero pre-seeded patients** so teams start with a clean patient queue.
 - **`frontend`** — React/Vite production bundle served via Nginx (`5173`), proxying `/api/`, `/ws/`, and `/uploads/` directly to `backend`
 - **`pgadmin`** — PostgreSQL web UI (`5050`)
 - **`ollama`** — Optional local LLM container (`11434`)
 
 *(Note: The first backend build downloads Python ML dependencies such as `torch`, `torchvision`, `torchxrayvision`, `monai`, `faster-whisper`, and `speechbrain`, which can take a few minutes.)*
 
-### Step 4: (Optional) Seed Demo Patients
-To populate sample patients with visits, vitals, and lab histories for quick testing:
-```bash
-docker compose exec backend python seed_demo_patients.py
-```
+### Step 4: Start Using the App (No Manual Admin/Staff Setup Needed)
+Because doctors, nurses, operational staff, pharmacy stock, and inventory are seeded automatically when `backend` boots, **your team does NOT need to manually create staff accounts or seed demo patients**. Just open **http://localhost:5173** and start registering or checking in real/test patients via Reception or the Patient Portal.
 
 To check service logs or verify everything is healthy:
 ```bash
@@ -87,11 +84,11 @@ Select the role tab at the top (or open **More Staff Roles**), type the staff me
 | **Doctor** | `/copilot` | `Dr. Ananya Mehta` (General Medicine), `Dr. Neha Nair` (Orthopaedics), `Dr. Vikram Rao` (Cardiology) | `1234` or `cliniq` |
 | **Nurse (Triage Desk)** | `/triage` | `Priya Sharma`, `Amit Patel` | `1234` or `cliniq` |
 | **Reception Desk** | `/reception` | `Reception Desk` | `1234` or `cliniq` |
-| **Lab Technician** | `/lab` | `Lab Technician` | `1234` or `cliniq` |
-| **Radiology** | `/radiology` | Any Radiology/Staff user | `1234` or `cliniq` |
-| **Pharmacy** | `/pharmacy` | `Pharmacy Desk` | `1234` or `cliniq` |
+| **Lab Technician** | `/lab` | `Lab Technician`, `Sunita Rao` | `1234` or `cliniq` |
+| **Radiology** | `/radiology` | Any staff user (e.g., `Administrator`) | `1234` or `cliniq` |
+| **Pharmacy** | `/pharmacy` | `Pharmacy Desk`, `Ramesh Patel` | `1234` or `cliniq` |
 | **Inventory** | `/inventory` | `Inventory Manager` | `1234` or `cliniq` |
-| **Care Team** | `/care-team` | Any Staff user (Nurses have read-only access) | `1234` or `cliniq` |
+| **Care Team** | `/care-team` | `Care Team Coordinator` (or any staff user; Nurses have read-only access) | `1234` or `cliniq` |
 | **Admin / Command Center** | `/admin`, `/command` | `Administrator` | `1234` or `cliniq` |
 
 ### Patient Portal Login — http://localhost:5173/patient/login

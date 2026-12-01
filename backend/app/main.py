@@ -33,6 +33,11 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
+    try:
+        from app.seed import seed
+        seed()
+    except Exception as exc:
+        logging.getLogger("aarogya").warning("Startup master-data seed skipped/warned: %s", exc)
     hub.bind_loop(asyncio.get_running_loop())
     bus.subscribe("*", hub.on_event)  # stream every domain event to WebSocket clients
     logging.getLogger("aarogya").info("ClinIQ backend ready · env=%s · db=%s",
