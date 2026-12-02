@@ -35,7 +35,7 @@ export const useRealtime = create<RealtimeState>((set) => ({
 }));
 
 function wsUrl(): string {
-  const base = import.meta.env.VITE_API_BASE_URL as string | undefined;
+  const base = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/+$/, "");
   if (base) return base.replace(/^http/, "ws") + "/ws/stream";
   const proto = location.protocol === "https:" ? "wss" : "ws";
   // Use Vite dev server port which proxies /ws to backend
