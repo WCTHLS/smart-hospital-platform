@@ -52,11 +52,11 @@ export default function LabOrdersQueue({
                       {o.patient_name}
                       {o.token_number && <Tag tone="violet">{o.token_number}</Tag>}
                     </div>
-                    <div className="text-[12px] flex items-center gap-3 text-[var(--dim)]" style={{ color: "var(--dim)" }}>
+                    <div className="text-xs flex items-center gap-3 text-[var(--dim)]" style={{ color: "var(--dim)" }}>
                       <span>Test: <b className="text-[var(--cyan)]">{o.test_name}</b></span>
                       <span>Code: {o.qr_code}</span>
                     </div>
-                    <div className="text-[11px] flex items-center gap-3 text-[var(--muted)]">
+                    <div className="text-xs flex items-center gap-3 text-[var(--muted)]">
                       {slotTime && <span>🕒 Slot: {slotTime}</span>}
                       {o.ordered_by && <span>Dr. Ordered by: {o.ordered_by}</span>}
                     </div>
@@ -95,7 +95,7 @@ export default function LabOrdersQueue({
                     {o.patient_name}
                     {o.token_number && <Tag tone="violet">{o.token_number}</Tag>}
                   </div>
-                  <div className="text-[12px] flex items-center gap-3 text-[var(--dim)]" style={{ color: "var(--dim)" }}>
+                  <div className="text-xs flex items-center gap-3 text-[var(--dim)]" style={{ color: "var(--dim)" }}>
                     <span>Test: <b className="text-[var(--cyan)]">{o.test_name}</b></span>
                     <span>Code: {o.qr_code}</span>
                   </div>
@@ -119,7 +119,7 @@ export default function LabOrdersQueue({
               <div
                 key={o.lab_order_id}
                 onClick={() => onSelectOrder(o)}
-                className={`p-3 border rounded-xl cursor-pointer transition flex justify-between items-center text-[13px] ${
+                className={`p-3 border rounded-xl cursor-pointer transition flex justify-between items-center text-sm ${
                   selectedOrderId === o.lab_order_id
                     ? "border-[var(--cyan)] bg-[var(--cyan)]/5"
                     : "border-white/5 hover:bg-white/5 bg-white/[0.01]"
@@ -127,16 +127,16 @@ export default function LabOrdersQueue({
               >
                 <div>
                   <div className="font-semibold text-slate-200">{o.patient_name}</div>
-                  <div className="text-[11px] text-[var(--muted)]">
+                  <div className="text-xs text-[var(--muted)]">
                     {o.test_name} · {o.qr_code}
                   </div>
-                  <div className="text-[10.5px] text-emerald-400/80 mt-0.5">
+                  <div className="text-xs text-emerald-400/80 mt-0.5">
                     ✅ Patient & doctor notified
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
                   <Tag tone="green">COMPLETED</Tag>
-                  <span className="text-[11px] font-bold text-sky-500 bg-sky-600/10 px-2 py-0.5 rounded-lg border border-sky-600/20 hover:bg-sky-600/20 transition">
+                  <span className="text-xs font-bold text-sky-500 bg-sky-600/10 px-2 py-0.5 rounded-lg border border-sky-600/20 hover:bg-sky-600/20 transition">
                     ✏️ Edit
                   </span>
                 </div>

@@ -50,7 +50,7 @@ export default function PatientOncologyCare() {
       <div className="flex items-center gap-3">
         <button
           onClick={() => nav("/patient")}
-          className="inline-flex items-center gap-1.5 text-[13px] font-semibold"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold"
           style={{ color: "var(--cyan)" }}
         >
           <ArrowLeft size={15} /> Back to dashboard
@@ -59,13 +59,13 @@ export default function PatientOncologyCare() {
 
       <div>
         <h1 className="grad-text-page text-2xl font-extrabold">My Cancer Care</h1>
-        <p className="text-[13px]" style={{ color: "var(--muted)" }}>
+        <p className="text-sm" style={{ color: "var(--muted)" }}>
           Your diagnosis, treatment progress and care team's recommendations, in one place.
         </p>
       </div>
 
       {loading ? (
-        <Card><div className="py-8 text-center text-[13px]" style={{ color: "var(--muted)" }}>Loading your care record...</div></Card>
+        <Card><div className="py-8 text-center text-sm" style={{ color: "var(--muted)" }}>Loading your care record...</div></Card>
       ) : !diagnosis ? (
         <Card><Empty>No oncology records are on file for your account yet. If you're expecting to see cancer care information here, please check with your care team.</Empty></Card>
       ) : (
@@ -75,7 +75,7 @@ export default function PatientOncologyCare() {
               <button
                 key={t.id}
                 onClick={() => setTab(t.id)}
-                className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-[13px] font-semibold transition"
+                className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold transition"
                 style={{
                   color: tab === t.id ? "#123a7a" : "var(--muted)",
                   background: tab === t.id ? "linear-gradient(90deg, rgba(37,100,207,.18), rgba(26,79,180,.18))" : "var(--panel)",

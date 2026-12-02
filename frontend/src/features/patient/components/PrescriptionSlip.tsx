@@ -169,10 +169,10 @@ export default function PrescriptionSlip({
             <Stethoscope size={18} />
           </div>
           <div>
-            <h4 className="font-extrabold text-[14px] text-slate-800">
+            <h4 className="font-extrabold text-sm text-slate-800">
               {title || "Doctor E-Prescription Slip"}
             </h4>
-            <div className="text-[11px] text-slate-400 font-mono">
+            <div className="text-xs text-slate-400 font-mono">
               Rx ID: <span className="font-bold text-slate-600">{prescription.rx_id}</span>
             </div>
           </div>
@@ -183,20 +183,20 @@ export default function PrescriptionSlip({
       </div>
 
       {/* Appointment & Prescribing Doctor Details Bar */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50/80 p-3.5 rounded-xl border border-slate-100 text-[12px]">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50/80 p-3.5 rounded-xl border border-slate-100 text-xs">
         {/* Doctor Info */}
         <div className="space-y-0.5">
-          <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 flex items-center gap-1">
+          <div className="text-xs font-extrabold uppercase tracking-wider text-slate-400 flex items-center gap-1">
             <User size={12} className="text-[#0078d4]" /> Prescribed By Doctor
           </div>
-          <div className="font-extrabold text-slate-800 text-[13px]">
+          <div className="font-extrabold text-slate-800 text-sm">
             {doctor.name || "Dr. Neha Nair"}
           </div>
-          <div className="text-[11px] text-[#0078d4] font-semibold">
+          <div className="text-xs text-[#0078d4] font-semibold">
             {doctor.specialty || appointment.department || "Consultant Physician"}
           </div>
           {(doctor.room || doctor.floor) && (
-            <div className="text-[10.5px] text-slate-500 flex items-center gap-1">
+            <div className="text-xs text-slate-500 flex items-center gap-1">
               <MapPin size={11} className="text-slate-400" /> {doctor.room || "Room 109"} ({doctor.floor || "Floor 3"})
             </div>
           )}
@@ -204,26 +204,26 @@ export default function PrescriptionSlip({
 
         {/* Appointment Date / Time */}
         <div className="space-y-0.5 sm:border-l sm:border-slate-200/80 sm:pl-3">
-          <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 flex items-center gap-1">
+          <div className="text-xs font-extrabold uppercase tracking-wider text-slate-400 flex items-center gap-1">
             <Calendar size={12} className="text-[#0078d4]" /> Consultation Date & Time
           </div>
-          <div className="font-extrabold text-slate-800 text-[13px]">
+          <div className="font-extrabold text-slate-800 text-sm">
             {appointment.date || (prescription.created_ts ? new Date(prescription.created_ts).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "Today")}
           </div>
-          <div className="text-[11px] text-slate-500">
+          <div className="text-xs text-slate-500">
             Department: <span className="font-semibold text-slate-700">{appointment.department || doctor.specialty || "Outpatient"}</span>
           </div>
         </div>
 
         {/* Reason / Diagnosis */}
         <div className="space-y-0.5 sm:border-l sm:border-slate-200/80 sm:pl-3">
-          <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 flex items-center gap-1">
+          <div className="text-xs font-extrabold uppercase tracking-wider text-slate-400 flex items-center gap-1">
             <Sparkles size={12} className="text-amber-500" /> Clinical Reason / Diagnosis
           </div>
-          <div className="font-bold text-slate-800 text-[12.5px] leading-snug">
+          <div className="font-bold text-slate-800 text-sm leading-snug">
             {appointment.reason || "Knee pain / Consultation & Clinical Review"}
           </div>
-          <div className="text-[10.5px] text-emerald-600 font-medium flex items-center gap-1 mt-0.5">
+          <div className="text-xs text-emerald-600 font-medium flex items-center gap-1 mt-0.5">
             <ShieldCheck size={12} /> Clinically verified & signed
           </div>
         </div>
@@ -231,15 +231,15 @@ export default function PrescriptionSlip({
 
       {/* When Medicines are Dispensed and Collected: Token Disappears and Shows Settled Badge */}
       {isDispensed && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5 flex items-center justify-between gap-3 text-[12px] animate-in fade-in">
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5 flex items-center justify-between gap-3 text-xs animate-in fade-in">
           <div className="flex items-center gap-2.5 text-emerald-900 font-semibold">
             <CheckCircle2 size={18} className="text-emerald-600 shrink-0" />
             <div>
-              <div className="font-extrabold text-emerald-800 text-[13px]">Medicines Dispensed &amp; Collected</div>
-              <div className="text-[11px] text-emerald-700">Prescription complete. Handed over to patient at {pickupToken?.room || "Pharmacy Counter 3"} ({pickupToken?.floor || "Ground Floor"}).</div>
+              <div className="font-extrabold text-emerald-800 text-sm">Medicines Dispensed &amp; Collected</div>
+              <div className="text-xs text-emerald-700">Prescription complete. Handed over to patient at {pickupToken?.room || "Pharmacy Counter 3"} ({pickupToken?.floor || "Ground Floor"}).</div>
             </div>
           </div>
-          <span className="px-3 py-1 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300 shrink-0">
+          <span className="px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300 shrink-0">
             Order Complete
           </span>
         </div>
@@ -249,28 +249,28 @@ export default function PrescriptionSlip({
       {showActiveToken && pickupToken && (
         <div className="space-y-3 rounded-2xl border border-blue-200 bg-blue-50/30 p-4 animate-in fade-in">
           <div className="rounded-xl border border-blue-300/70 bg-gradient-to-r from-[#0078d4] to-[#005a9e] px-4 py-4 text-center text-white-force shadow-sm">
-            <div className="text-[10px] font-black uppercase tracking-[0.2em] text-blue-100 flex items-center justify-center gap-1.5">
+            <div className="text-xs font-black uppercase tracking-[0.2em] text-blue-100 flex items-center justify-center gap-1.5">
               <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
               Live Pharmacy Pickup Token
             </div>
             <div className="mt-1 text-4xl sm:text-5xl font-black font-mono tracking-widest text-white-force drop-shadow-sm">
               {pickupToken.number}
             </div>
-            <div className="mt-1.5 inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[11px] font-bold bg-white/15 text-white-force backdrop-blur-xs border border-white/20">
+            <div className="mt-1.5 inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-xs font-bold bg-white/15 text-white-force backdrop-blur-xs border border-white/20">
               {pickupToken.status === "READY"
                 ? "🎉 Medicines Packed & Ready for Pickup"
                 : "⏳ Payment Confirmed · Packaging in Progress"}
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 rounded-xl border border-slate-200 bg-white p-3.5 text-[12px]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 rounded-xl border border-slate-200 bg-white p-3.5 text-xs">
             <div className="flex items-center gap-2.5">
               <div className="grid h-8 w-8 place-items-center rounded-lg bg-blue-50 text-[#0078d4] shrink-0 border border-blue-100">
                 <Building2 size={16} />
               </div>
               <div>
-                <span className="block text-[9.5px] uppercase font-bold tracking-wider text-slate-400">Pickup Counter</span>
-                <span className="font-extrabold text-slate-800 text-[13px]">{pickupToken.room || "Pharmacy Counter 3"}</span>
+                <span className="block text-xs/none uppercase font-bold tracking-wider text-slate-400">Pickup Counter</span>
+                <span className="font-extrabold text-slate-800 text-sm">{pickupToken.room || "Pharmacy Counter 3"}</span>
               </div>
             </div>
             <div className="flex items-center gap-2.5 sm:border-l sm:border-slate-100 sm:pl-3">
@@ -278,12 +278,12 @@ export default function PrescriptionSlip({
                 <MapPin size={16} />
               </div>
               <div>
-                <span className="block text-[9.5px] uppercase font-bold tracking-wider text-slate-400">Floor Location</span>
-                <span className="font-extrabold text-slate-800 text-[13px]">{pickupToken.floor || "Ground Floor"}</span>
+                <span className="block text-xs/none uppercase font-bold tracking-wider text-slate-400">Floor Location</span>
+                <span className="font-extrabold text-slate-800 text-sm">{pickupToken.floor || "Ground Floor"}</span>
               </div>
             </div>
           </div>
-          <p className="text-[11px] text-slate-500 text-center">
+          <p className="text-xs text-slate-500 text-center">
             Show this live token number at <b>{pickupToken.room || "Pharmacy Counter 3"}</b> on the <b>{pickupToken.floor || "Ground Floor"}</b> to collect your packed medicines.
           </p>
         </div>
@@ -292,10 +292,10 @@ export default function PrescriptionSlip({
       {/* Prescribed Medicines Table */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+          <div className="text-xs font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
             <PillIcon size={13} className="text-[#0078d4]" /> Prescribed Medicines ({items.length})
           </div>
-          <span className="text-[11px] text-slate-400">Standard dosage instructions</span>
+          <span className="text-xs text-slate-400">Standard dosage instructions</span>
         </div>
 
         <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
@@ -329,7 +329,7 @@ export default function PrescriptionSlip({
                     <td className="px-3 py-2.5 text-slate-700 font-semibold">
                       {item.duration_days != null ? `${item.duration_days} days` : "5 days"}
                     </td>
-                    <td className="px-3 py-2.5 text-slate-500 italic text-[11px]">
+                    <td className="px-3 py-2.5 text-slate-500 italic text-xs">
                       {item.instructions || item.purpose || "After meals"}
                     </td>
                     <td className="px-3 py-2.5 text-right font-bold text-[#0078d4]">
@@ -349,8 +349,8 @@ export default function PrescriptionSlip({
       {/* Pay & Collect Action or Status Confirmation */}
       {!isPrepaid ? (
         <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-slate-100">
-          <div className="text-[12px] text-slate-500">
-            Total Payable Amount: <b className="text-slate-800 text-[14px]">₹{total.toFixed(2)}</b> (Incl. 18% GST)
+          <div className="text-xs text-slate-500">
+            Total Payable Amount: <b className="text-slate-800 text-sm">₹{total.toFixed(2)}</b> (Incl. 18% GST)
           </div>
           <button
             type="button"
@@ -390,7 +390,7 @@ export default function PrescriptionSlip({
             className="w-full max-w-md space-y-4 relative overflow-hidden animate-in zoom-in-95 duration-200 text-xs bg-white p-5 rounded-2xl shadow-2xl border border-slate-200"
           >
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="flex items-center gap-2 text-[14px] font-extrabold text-slate-800">
+              <h3 className="flex items-center gap-2 text-sm font-extrabold text-slate-800">
                 💳 Medication Payment &amp; Pharmacy Token
               </h3>
               <button 
@@ -406,14 +406,14 @@ export default function PrescriptionSlip({
             {paymentDone ? (
               <div className="py-8 text-center space-y-2 animate-in zoom-in-95">
                 <CheckCircle2 size={44} className="mx-auto text-emerald-600" />
-                <h4 className="text-[15px] font-extrabold text-slate-800">Payment Successful!</h4>
-                <p className="text-slate-500 text-[12px]">Generating your Pharmacy Pickup Token and counter location...</p>
+                <h4 className="text-base font-extrabold text-slate-800">Payment Successful!</h4>
+                <p className="text-slate-500 text-xs">Generating your Pharmacy Pickup Token and counter location...</p>
               </div>
             ) : (
               <>
                 {/* Cost Breakdown */}
                 <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
-                  <div className="border-b border-slate-200/80 pb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  <div className="border-b border-slate-200/80 pb-2 text-xs font-bold uppercase tracking-wider text-slate-500">
                     Order Summary ({items.length} Medicines)
                   </div>
                   <div className="space-y-1.5 max-h-[160px] overflow-y-auto pr-1">
@@ -424,7 +424,7 @@ export default function PrescriptionSlip({
                         <div key={idx} className="flex items-center justify-between gap-3 border-b border-slate-100 py-1.5 text-slate-600 last:border-0">
                           <div>
                             <span className="font-bold text-slate-800">{item.drug_name || item.name}</span>
-                            <span className="text-[10px] text-slate-400 ml-1.5">Qty: {qty}</span>
+                            <span className="text-xs text-slate-400 ml-1.5">Qty: {qty}</span>
                           </div>
                           <span className="font-bold">₹{(qty * price).toFixed(2)}</span>
                         </div>
@@ -441,7 +441,7 @@ export default function PrescriptionSlip({
                       <span>GST (18%)</span>
                       <span>₹{gst.toFixed(2)}</span>
                     </div>
-                    <div className="mt-1 flex justify-between border-t border-dashed border-slate-300 pt-2 text-[13px] font-extrabold text-slate-800">
+                    <div className="mt-1 flex justify-between border-t border-dashed border-slate-300 pt-2 text-sm font-extrabold text-slate-800">
                       <span>Total Amount</span>
                       <span className="text-[#0078d4]">₹{total.toFixed(2)}</span>
                     </div>

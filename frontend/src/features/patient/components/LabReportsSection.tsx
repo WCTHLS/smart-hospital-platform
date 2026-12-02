@@ -320,10 +320,10 @@ export default function LabReportsSection({
       {/* Header & Search */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200/80 pb-3">
         <div>
-          <h3 className="text-[16px] font-extrabold text-slate-800 flex items-center gap-2">
+          <h3 className="text-base font-extrabold text-slate-800 flex items-center gap-2">
             <FlaskConical size={18} className="text-[#0078d4]" /> Diagnostic Investigations &amp; Lab Orders
           </h3>
-          <p className="text-[12px] text-slate-500 mt-0.5">
+          <p className="text-xs text-slate-500 mt-0.5">
             Prescribed blood tests, pathology panels, and radiology scans organized by doctor consultation
           </p>
         </div>
@@ -337,14 +337,14 @@ export default function LabReportsSection({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search test, doctor, concern..."
-              className="w-full rounded-xl border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-[12px] font-medium text-slate-800 placeholder:text-slate-400 focus:border-[#0078d4] focus:outline-none focus:ring-2 focus:ring-[#0078d4]/10 transition"
+              className="w-full rounded-xl border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:border-[#0078d4] focus:outline-none focus:ring-2 focus:ring-[#0078d4]/10 transition"
             />
           </div>
 
           <button
             type="button"
             onClick={() => window.print()}
-            className="flex items-center gap-1 text-[11.5px] font-bold text-[#0078d4] bg-blue-50 border border-blue-200/60 px-3 py-1.5 rounded-xl hover:bg-blue-100 transition shrink-0"
+            className="flex items-center gap-1 text-xs font-bold text-[#0078d4] bg-blue-50 border border-blue-200/60 px-3 py-1.5 rounded-xl hover:bg-blue-100 transition shrink-0"
           >
             <Download size={13} /> Print
           </button>
@@ -356,7 +356,7 @@ export default function LabReportsSection({
         <button
           type="button"
           onClick={() => setActiveTab("ALL")}
-          className={`rounded-xl px-3.5 py-1.5 text-[12px] font-bold transition ${activeTab === "ALL"
+          className={`rounded-xl px-3.5 py-1.5 text-xs font-bold transition ${activeTab === "ALL"
               ? "bg-[#0078d4] text-white-force shadow-sm"
               : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"
             }`}
@@ -366,7 +366,7 @@ export default function LabReportsSection({
         <button
           type="button"
           onClick={() => setActiveTab("LAB")}
-          className={`rounded-xl px-3.5 py-1.5 text-[12px] font-bold transition flex items-center gap-1.5 ${activeTab === "LAB"
+          className={`rounded-xl px-3.5 py-1.5 text-xs font-bold transition flex items-center gap-1.5 ${activeTab === "LAB"
               ? "bg-[#0078d4] text-white-force shadow-sm"
               : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"
             }`}
@@ -376,7 +376,7 @@ export default function LabReportsSection({
         <button
           type="button"
           onClick={() => setActiveTab("IMAGING")}
-          className={`rounded-xl px-3.5 py-1.5 text-[12px] font-bold transition flex items-center gap-1.5 ${activeTab === "IMAGING"
+          className={`rounded-xl px-3.5 py-1.5 text-xs font-bold transition flex items-center gap-1.5 ${activeTab === "IMAGING"
               ? "bg-[#0078d4] text-white-force shadow-sm"
               : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"
             }`}
@@ -389,8 +389,8 @@ export default function LabReportsSection({
       {filteredGroups.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-200 bg-white py-12 text-center">
           <FlaskConical size={32} className="mx-auto text-slate-300 mb-2" />
-          <h4 className="text-[13px] font-bold text-slate-700">No Reports Found</h4>
-          <p className="text-[11.5px] text-slate-400 mt-0.5">
+          <h4 className="text-sm font-bold text-slate-700">No Reports Found</h4>
+          <p className="text-xs text-slate-400 mt-0.5">
             {searchQuery
               ? "No diagnostic reports matching your search query."
               : "No diagnostic tests or scans recorded in your medical chart."}
@@ -471,21 +471,21 @@ export default function LabReportsSection({
                       <div className="grid h-8 w-8 place-items-center rounded-lg bg-blue-50 text-[#0078d4] border border-blue-200/60 shrink-0">
                         <FlaskConical size={16} />
                       </div>
-                      <span className="inline-flex items-center gap-1.5 text-[12.5px] font-extrabold text-slate-900 bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-lg">
+                      <span className="inline-flex items-center gap-1.5 text-sm font-extrabold text-slate-900 bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-lg">
                         <Calendar size={13} className="text-[#0078d4]" />
                         {group.date}
                       </span>
                     </div>
 
                     {isLatestGroup && (
-                      <span className="rounded-full bg-blue-100 text-[#0078d4] border border-blue-200 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide">
+                      <span className="rounded-full bg-blue-100 text-[#0078d4] border border-blue-200 px-2.5 py-0.5 text-xs font-extrabold uppercase tracking-wide">
                         ● Latest Consultation
                       </span>
                     )}
 
                     {/* Prescribing Doctor */}
                     {doc?.name && (
-                      <span className="inline-flex items-center gap-1 text-[12px] font-bold text-slate-800 bg-blue-50/60 border border-blue-100 px-2.5 py-0.5 rounded-lg">
+                      <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-800 bg-blue-50/60 border border-blue-100 px-2.5 py-0.5 rounded-lg">
                         <Stethoscope size={13} className="text-[#0078d4]" />
                         {doc.name}
                         {doc.specialty && (
@@ -496,7 +496,7 @@ export default function LabReportsSection({
 
                     {/* Health Concern */}
                     {concern && (
-                      <span className="text-[12px] text-slate-700 bg-amber-50/80 border border-amber-200/70 px-2.5 py-0.5 rounded-lg font-medium">
+                      <span className="text-xs text-slate-700 bg-amber-50/80 border border-amber-200/70 px-2.5 py-0.5 rounded-lg font-medium">
                         <b className="text-amber-900 font-bold">Concern:</b> {concern}
                       </span>
                     )}
@@ -505,7 +505,7 @@ export default function LabReportsSection({
                   {/* Right Header Status / Expand Actions */}
                   <div className="flex items-center gap-2 flex-wrap self-start lg:self-auto">
                     {/* Summary Count Tag */}
-                    <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200 px-2.5 py-0.5 text-[11px] font-bold">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200 px-2.5 py-0.5 text-xs font-bold">
                       {group.orders.length} Prescribed Test{group.orders.length === 1 ? "" : "s"}
                       <span className="text-slate-400 font-normal">
                         ({[labCount > 0 ? `${labCount} Lab` : null, scanCount > 0 ? `${scanCount} Scan` : null].filter(Boolean).join(", ")})
@@ -513,14 +513,14 @@ export default function LabReportsSection({
                     </span>
 
                     {matchingFollowUp ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-purple-100 text-purple-800 border border-purple-200 px-2.5 py-0.5 text-[10.5px] font-extrabold">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-purple-100 text-purple-800 border border-purple-200 px-2.5 py-0.5 text-xs font-extrabold">
                         <CheckCircle2 size={11} />
                         {matchingFollowUp.appointment_type === "E_CONSULT" || matchingFollowUp.channel === "VIDEO"
                           ? "E-Consult Scheduled"
                           : "Follow-Up Booked"}
                       </span>
                     ) : isGroupReviewed ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 text-[10.5px] font-extrabold">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 text-xs font-extrabold">
                         <CheckCircle2 size={11} />
                         Reviewed by Doctor
                       </span>
@@ -534,7 +534,7 @@ export default function LabReportsSection({
                           e.stopPropagation();
                           togglePastGroupExpand(group.groupId);
                         }}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-bold text-slate-600 hover:bg-slate-100 transition ml-1"
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-bold text-slate-600 hover:bg-slate-100 transition ml-1"
                       >
                         {isGroupExpanded ? (
                           <>
@@ -560,17 +560,17 @@ export default function LabReportsSection({
                             <CheckCircle2 size={18} />
                           </div>
                           <div>
-                            <div className="text-[13px] font-extrabold text-slate-900 flex items-center gap-2 flex-wrap">
+                            <div className="text-sm font-extrabold text-slate-900 flex items-center gap-2 flex-wrap">
                               <span>
                                 {matchingFollowUp.appointment_type === "E_CONSULT" || matchingFollowUp.channel === "VIDEO"
                                   ? "Online E-Consult Scheduled"
                                   : "Follow-Up Visit Scheduled"}
                               </span>
-                              <span className="bg-purple-100 text-purple-800 border border-purple-200 text-[10px] font-black px-2 py-0.5 rounded-full">
+                              <span className="bg-purple-100 text-purple-800 border border-purple-200 text-xs font-black px-2 py-0.5 rounded-full">
                                 {matchingFollowUp.date} {matchingFollowUp.time ? `· ${matchingFollowUp.time}` : ""}
                               </span>
                             </div>
-                            <p className="text-[11.5px] text-slate-600 mt-0.5">
+                            <p className="text-xs text-slate-600 mt-0.5">
                               Your diagnostic reports will be reviewed with <b>{doc?.name || "your attending doctor"}</b>.
                             </p>
                           </div>
@@ -579,7 +579,7 @@ export default function LabReportsSection({
                           <button
                             type="button"
                             onClick={onViewAppointments}
-                            className="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white-force text-[11.5px] font-bold shadow-xs transition shrink-0 cursor-pointer"
+                            className="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white-force text-xs font-bold shadow-xs transition shrink-0 cursor-pointer"
                           >
                             View Appointment ›
                           </button>
@@ -595,13 +595,13 @@ export default function LabReportsSection({
                             <CheckCircle2 size={18} />
                           </div>
                           <div>
-                            <div className="text-[13px] font-extrabold text-emerald-950 flex items-center gap-2 flex-wrap">
+                            <div className="text-sm font-extrabold text-emerald-950 flex items-center gap-2 flex-wrap">
                               <span>All Prescribed Investigations Resulted!</span>
-                              <span className="bg-emerald-600 text-white-force text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider">
+                              <span className="bg-emerald-600 text-white-force text-xs font-black px-2 py-0.5 rounded-full uppercase tracking-wider">
                                 Free Follow-Up · ₹0 Fee
                               </span>
                             </div>
-                            <p className="text-[11.5px] text-emerald-800 mt-0.5">
+                            <p className="text-xs text-emerald-800 mt-0.5">
                               Diagnostic reports are ready for clinical review with <b>{doc?.name || "your attending doctor"}</b>.
                             </p>
                           </div>
@@ -619,7 +619,7 @@ export default function LabReportsSection({
                                 "PHYSICAL"
                               )
                             }
-                            className="px-3.5 py-2 rounded-xl bg-[#0078d4] hover:bg-[#0a6ec2] text-white-force text-[11.5px] font-bold shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                            className="px-3.5 py-2 rounded-xl bg-[#0078d4] hover:bg-[#0a6ec2] text-white-force text-xs font-bold shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
                           >
                             <CalendarPlus size={14} />
                             <span>Book Physical Visit</span>
@@ -636,7 +636,7 @@ export default function LabReportsSection({
                                 "ECONSULT"
                               )
                             }
-                            className="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white-force text-[11.5px] font-bold shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
+                            className="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white-force text-xs font-bold shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
                           >
                             <Video size={14} />
                             <span>Book E-Consult</span>
@@ -713,13 +713,13 @@ export default function LabReportsSection({
                                     <TestTubes size={14} />
                                   )}
                                 </div>
-                                <span className="font-extrabold text-[13.5px] text-slate-800">
+                                <span className="font-extrabold text-sm text-slate-800">
                                   {testName}
                                 </span>
-                                <span className="px-2 py-0.5 rounded text-[10.5px] font-bold bg-white text-slate-600 border border-slate-200">
+                                <span className="px-2 py-0.5 rounded text-xs font-bold bg-white text-slate-600 border border-slate-200">
                                   {panelName}
                                 </span>
-                                <span className="text-[11px] text-slate-400 font-mono hidden sm:inline">
+                                <span className="text-xs text-slate-400 font-mono hidden sm:inline">
                                   ID: <span className="font-bold text-slate-600">{item.lab_order_id?.slice(0, 10)}</span>
                                 </span>
                               </div>
@@ -728,25 +728,25 @@ export default function LabReportsSection({
                               <div className="flex items-center gap-2 flex-wrap">
                                 {isCompleted ? (
                                   isUnreviewedExternalUpload ? (
-                                    <span className="inline-flex items-center gap-1 rounded-full bg-sky-100 text-[#0078d4] border border-sky-200 px-2.5 py-0.5 text-[10.5px] font-extrabold">
+                                    <span className="inline-flex items-center gap-1 rounded-full bg-sky-100 text-[#0078d4] border border-sky-200 px-2.5 py-0.5 text-xs font-extrabold">
                                       <Clock size={11} /> Uploaded · Pending Doctor Review
                                     </span>
                                   ) : (
-                                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 text-[10.5px] font-extrabold">
+                                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 text-xs font-extrabold">
                                       <CheckCircle2 size={12} />{" "}
                                       {isAbnormal ? "Resulted (Flagged)" : "Resulted / Ready"}
                                     </span>
                                   )
                                 ) : isSampleCollected ? (
-                                  <span className="inline-flex items-center gap-1 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-200 px-2.5 py-0.5 text-[10.5px] font-extrabold">
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-200 px-2.5 py-0.5 text-xs font-extrabold">
                                     ● Sample Collected · In Lab Analysis
                                   </span>
                                 ) : isBooked ? (
-                                  <span className="inline-flex items-center gap-1 rounded-full bg-blue-100 text-[#0078d4] border border-blue-200 px-2.5 py-0.5 text-[10.5px] font-extrabold">
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-blue-100 text-[#0078d4] border border-blue-200 px-2.5 py-0.5 text-xs font-extrabold">
                                     ● Slot Booked &amp; Confirmed
                                   </span>
                                 ) : (
-                                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 text-amber-800 border border-amber-300 px-2.5 py-0.5 text-[10.5px] font-bold">
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 text-amber-800 border border-amber-300 px-2.5 py-0.5 text-xs font-bold">
                                     <Clock size={11} className="text-amber-600 animate-pulse" /> Pending Collection
                                   </span>
                                 )}
@@ -756,7 +756,7 @@ export default function LabReportsSection({
                                     href={item.attachment_uri}
                                     target="_blank"
                                     rel="noreferrer"
-                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-[#0078d4] hover:text-[#0a6ec2] font-bold text-[11px] shadow-2xs transition"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-[#0078d4] hover:text-[#0a6ec2] font-bold text-xs shadow-2xs transition"
                                     title="View attached diagnostic report"
                                   >
                                     <FileText size={12} />
@@ -768,29 +768,29 @@ export default function LabReportsSection({
 
                             {/* In-hospital process message for Booked / Collected / Pending */}
                             {isSampleCollected ? (
-                              <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-3 text-[12px] text-indigo-900 flex items-center justify-between flex-wrap gap-2">
+                              <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-3 text-xs text-indigo-900 flex items-center justify-between flex-wrap gap-2">
                                 <div className="flex items-center gap-2 font-medium">
                                   <CheckCircle2 size={15} className="text-indigo-600 shrink-0" />
                                   <span>Sample / Scan captured. Laboratory technicians are currently analyzing the findings.</span>
                                 </div>
-                                <span className="text-[10.5px] font-bold bg-white border border-indigo-200 px-2 py-0.5 rounded-md text-indigo-700">
+                                <span className="text-xs font-bold bg-white border border-indigo-200 px-2 py-0.5 rounded-md text-indigo-700">
                                   In Laboratory Analysis
                                 </span>
                               </div>
                             ) : isBooked ? (
-                              <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-3 text-[12px] text-blue-900 flex items-center justify-between flex-wrap gap-2">
+                              <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-3 text-xs text-blue-900 flex items-center justify-between flex-wrap gap-2">
                                 <div className="flex items-center gap-2 font-medium">
                                   <CheckCircle2 size={15} className="text-[#0078d4] shrink-0" />
                                   <span>
                                     Hospital slot booked {item.booking_slot ? `for ${item.booking_slot}` : ""}. Please proceed to the diagnostics department for sample collection / scan.
                                   </span>
                                 </div>
-                                <span className="text-[10.5px] font-bold bg-white border border-blue-200 px-2 py-0.5 rounded-md text-[#0078d4]">
+                                <span className="text-xs font-bold bg-white border border-blue-200 px-2 py-0.5 rounded-md text-[#0078d4]">
                                   In-Hospital Process
                                 </span>
                               </div>
                             ) : isPending ? (
-                              <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-3 text-[12px] text-amber-900 flex items-center justify-between flex-wrap gap-2">
+                              <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-3 text-xs text-amber-900 flex items-center justify-between flex-wrap gap-2">
                                 <div className="flex items-center gap-2 font-medium">
                                   <Clock size={15} className="text-amber-600 shrink-0" />
                                   <span>Test order prescribed by clinician. Pending sample collection &amp; processing.</span>
@@ -801,7 +801,7 @@ export default function LabReportsSection({
                             {/* Measured Analytes Table (if resulted) */}
                             {hasAnalytes && (
                               <div className="space-y-1.5">
-                                <div className="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-1">
+                                <div className="text-xs font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-1">
                                   <TestTubes size={12} className="text-[#0078d4]" /> Analyte Test Results ({results.length})
                                 </div>
 
@@ -859,15 +859,15 @@ export default function LabReportsSection({
                                             </td>
                                             <td className="px-3 py-2 text-right">
                                               {isRowPendingReview ? (
-                                                <span className="inline-flex items-center gap-1 rounded-full bg-sky-100 text-[#0078d4] border border-sky-200 px-2 py-0.5 text-[9.5px] font-extrabold">
+                                                <span className="inline-flex items-center gap-1 rounded-full bg-sky-100 text-[#0078d4] border border-sky-200 px-2 py-0.5 text-xs/none font-extrabold">
                                                   Uploaded · Pending Review
                                                 </span>
                                               ) : isRowAbnormal ? (
-                                                <span className="inline-flex items-center gap-1 rounded-full bg-red-100 text-red-700 border border-red-200 px-2 py-0.5 text-[9.5px] font-extrabold">
+                                                <span className="inline-flex items-center gap-1 rounded-full bg-red-100 text-red-700 border border-red-200 px-2 py-0.5 text-xs/none font-extrabold">
                                                   ⚠ Flagged ({flag})
                                                 </span>
                                               ) : (
-                                                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 px-2 py-0.5 text-[9.5px] font-bold">
+                                                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 px-2 py-0.5 text-xs/none font-bold">
                                                   Normal
                                                 </span>
                                               )}
@@ -883,8 +883,8 @@ export default function LabReportsSection({
 
                             {/* Clinician Notes (when present in DB) */}
                             {findingsNotes && (
-                              <div className="rounded-xl border border-slate-200 bg-white p-3 text-[12px] space-y-1">
-                                <span className="font-extrabold uppercase text-[10px] tracking-wider text-slate-400 block">
+                              <div className="rounded-xl border border-slate-200 bg-white p-3 text-xs space-y-1">
+                                <span className="font-extrabold uppercase text-xs tracking-wider text-slate-400 block">
                                   Diagnostic Findings &amp; Clinical Impression
                                 </span>
                                 <div className="text-slate-800 font-medium whitespace-pre-line leading-relaxed">
@@ -895,7 +895,7 @@ export default function LabReportsSection({
 
                             {/* Verified PDF Attachment */}
                             {item.attachment_uri && (
-                              <div className="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 bg-white text-[12px]">
+                              <div className="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 bg-white text-xs">
                                 <span className="text-slate-700 font-semibold flex items-center gap-2 truncate max-w-sm">
                                   <FileText size={14} className="text-[#0078d4] shrink-0" />
                                   {item.attachment_name || "Diagnostic Report"}
@@ -909,7 +909,7 @@ export default function LabReportsSection({
                                   }
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1 text-[11px] text-white-force bg-[#0078d4] hover:bg-[#0a6ec2] font-bold px-2.5 py-1 rounded-lg transition shadow-2xs shrink-0"
+                                  className="inline-flex items-center gap-1 text-xs text-white-force bg-[#0078d4] hover:bg-[#0a6ec2] font-bold px-2.5 py-1 rounded-lg transition shadow-2xs shrink-0"
                                 >
                                   <Download size={11} /> View PDF
                                 </a>
@@ -937,8 +937,8 @@ export default function LabReportsSection({
                   <Upload size={16} />
                 </div>
                 <div>
-                  <h3 className="text-[14.5px] font-extrabold text-slate-800">Upload External Test Report</h3>
-                  <p className="text-[11px] text-slate-500">Attach report completed at external clinic/lab</p>
+                  <h3 className="text-sm font-extrabold text-slate-800">Upload External Test Report</h3>
+                  <p className="text-xs text-slate-500">Attach report completed at external clinic/lab</p>
                 </div>
               </div>
               <button
@@ -951,7 +951,7 @@ export default function LabReportsSection({
             </div>
 
             {uploadError && (
-              <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-[12px] font-semibold flex items-center gap-2">
+              <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold flex items-center gap-2">
                 <AlertCircle size={15} /> {uploadError}
               </div>
             )}
@@ -961,39 +961,39 @@ export default function LabReportsSection({
                 <div className="grid h-12 w-12 mx-auto place-items-center rounded-full bg-emerald-100 text-emerald-700">
                   <Check size={24} />
                 </div>
-                <h4 className="font-extrabold text-[14.5px] text-slate-800">Report Uploaded Successfully!</h4>
-                <p className="text-[12px] text-slate-500">
+                <h4 className="font-extrabold text-sm text-slate-800">Report Uploaded Successfully!</h4>
+                <p className="text-xs text-slate-500">
                   Test <b>{uploadingItem.test || uploadingItem.name}</b> marked as Completed.
                 </p>
               </div>
             ) : (
               <form onSubmit={handleUploadSubmit} className="space-y-3.5">
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-                  <div className="text-[10px] font-bold text-slate-400 uppercase">Prescribed Investigation</div>
-                  <div className="text-[13px] font-extrabold text-slate-800">{uploadingItem.test || uploadingItem.name}</div>
-                  <div className="text-[11px] text-slate-500">{uploadingItem.panel || uploadingItem.modality || "Diagnostic Test"}</div>
+                  <div className="text-xs font-bold text-slate-400 uppercase">Prescribed Investigation</div>
+                  <div className="text-sm font-extrabold text-slate-800">{uploadingItem.test || uploadingItem.name}</div>
+                  <div className="text-xs text-slate-500">{uploadingItem.panel || uploadingItem.modality || "Diagnostic Test"}</div>
                 </div>
 
                 <div>
-                  <label className="text-[11px] font-bold text-slate-600 uppercase block mb-1">
+                  <label className="text-xs font-bold text-slate-600 uppercase block mb-1">
                     Attach Report File (PDF, Image) <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="file"
                     accept=".pdf,.jpg,.jpeg,.png,.webp"
                     onChange={(e) => setUploadFile(e.target.files?.[0] || null)}
-                    className="w-full rounded-xl border border-slate-300 bg-white p-2 text-[12px] text-slate-700 outline-none focus:border-[#0078d4] shadow-sm file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-[#0078d4] file:text-white-force cursor-pointer"
+                    className="w-full rounded-xl border border-slate-300 bg-white p-2 text-xs text-slate-700 outline-none focus:border-[#0078d4] shadow-sm file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-[#0078d4] file:text-white-force cursor-pointer"
                     required
                   />
                   {uploadFile && (
-                    <div className="mt-1.5 text-[11px] text-emerald-700 font-semibold flex items-center gap-1">
+                    <div className="mt-1.5 text-xs text-emerald-700 font-semibold flex items-center gap-1">
                       <FileText size={12} /> {uploadFile.name} ({(uploadFile.size / 1024).toFixed(1)} KB)
                     </div>
                   )}
                 </div>
 
                 <div>
-                  <label className="text-[11px] font-bold text-slate-600 uppercase block mb-1">
+                  <label className="text-xs font-bold text-slate-600 uppercase block mb-1">
                     Diagnostic Lab / Clinic Notes (Optional)
                   </label>
                   <textarea
@@ -1001,7 +1001,7 @@ export default function LabReportsSection({
                     value={uploadNotes}
                     onChange={(e) => setUploadNotes(e.target.value)}
                     placeholder="e.g. Conducted at Suburban Diagnostics, normal reference findings..."
-                    className="w-full rounded-xl border border-slate-300 bg-white p-2.5 text-[12px] text-slate-800 placeholder:text-slate-400 outline-none focus:border-[#0078d4] shadow-sm resize-none"
+                    className="w-full rounded-xl border border-slate-300 bg-white p-2.5 text-xs text-slate-800 placeholder:text-slate-400 outline-none focus:border-[#0078d4] shadow-sm resize-none"
                   />
                 </div>
 
@@ -1009,14 +1009,14 @@ export default function LabReportsSection({
                   <button
                     type="button"
                     onClick={() => setUploadingItem(null)}
-                    className="flex-1 py-2 rounded-xl bg-slate-100 text-[12px] font-bold text-slate-600 hover:bg-slate-200"
+                    className="flex-1 py-2 rounded-xl bg-slate-100 text-xs font-bold text-slate-600 hover:bg-slate-200"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={!uploadFile || uploadingBusy}
-                    className="flex-1 py-2 rounded-xl bg-[#0078d4] hover:bg-[#0a6ec2] text-white-force text-[12px] font-bold shadow-sm flex items-center justify-center gap-1.5 disabled:opacity-50"
+                    className="flex-1 py-2 rounded-xl bg-[#0078d4] hover:bg-[#0a6ec2] text-white-force text-xs font-bold shadow-sm flex items-center justify-center gap-1.5 disabled:opacity-50"
                   >
                     {uploadingBusy ? <LoaderCircle size={14} className="animate-spin" /> : <Upload size={14} />}
                     <span>{uploadingBusy ? "Uploading..." : "Submit & Complete Test"}</span>

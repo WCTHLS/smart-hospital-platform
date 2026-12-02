@@ -47,17 +47,17 @@ export default function ReportsPanel({ patientId, diagnosisId, readOnly = false 
           )}
         </div>
         {loadingRad ? (
-          <div className="py-4 text-center text-[13px]" style={{ color: "var(--muted)" }}>Loading...</div>
+          <div className="py-4 text-center text-sm" style={{ color: "var(--muted)" }}>Loading...</div>
         ) : radiology?.length ? (
           <div className="space-y-2">
             {radiology.map((r: any) => (
               <div key={r.report_id} className="rounded-xl p-3" style={{ background: "var(--panel2)", border: "1px solid var(--glass-border)" }}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-bold text-[13px]" style={{ color: "var(--ink)" }}>{r.modality} · {r.body_region}</span>
+                  <span className="font-bold text-sm" style={{ color: "var(--ink)" }}>{r.modality} · {r.body_region}</span>
                   {r.recist_response && <Tag tone={recistTone(r.recist_response)}>RECIST {r.recist_response}</Tag>}
                 </div>
-                {r.impression && <p className="mt-1.5 text-[12.5px]" style={{ color: "var(--dim)" }}><b>Impression:</b> {r.impression}</p>}
-                {r.findings && <p className="mt-1 text-[12px]" style={{ color: "var(--muted)" }}>{r.findings}</p>}
+                {r.impression && <p className="mt-1.5 text-sm" style={{ color: "var(--dim)" }}><b>Impression:</b> {r.impression}</p>}
+                {r.findings && <p className="mt-1 text-xs" style={{ color: "var(--muted)" }}>{r.findings}</p>}
               </div>
             ))}
           </div>
@@ -82,18 +82,18 @@ export default function ReportsPanel({ patientId, diagnosisId, readOnly = false 
           )}
         </div>
         {loadingPath ? (
-          <div className="py-4 text-center text-[13px]" style={{ color: "var(--muted)" }}>Loading...</div>
+          <div className="py-4 text-center text-sm" style={{ color: "var(--muted)" }}>Loading...</div>
         ) : pathology?.length ? (
           <div className="space-y-2">
             {pathology.map((r: any) => (
               <div key={r.report_id} className="rounded-xl p-3" style={{ background: "var(--panel2)", border: "1px solid var(--glass-border)" }}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-bold text-[13px]" style={{ color: "var(--ink)" }}>{r.specimen_type} · {r.specimen_site}</span>
+                  <span className="font-bold text-sm" style={{ color: "var(--ink)" }}>{r.specimen_type} · {r.specimen_site}</span>
                   {r.margins_status && <Tag tone={r.margins_status === "CLEAR" ? "green" : "amber"}>Margins {r.margins_status}</Tag>}
                 </div>
-                {r.diagnosis_text && <p className="mt-1.5 text-[12.5px]" style={{ color: "var(--dim)" }}>{r.diagnosis_text}</p>}
+                {r.diagnosis_text && <p className="mt-1.5 text-sm" style={{ color: "var(--dim)" }}>{r.diagnosis_text}</p>}
                 {(r.lymph_nodes_examined ?? null) !== null && (
-                  <p className="mt-1 text-[12px]" style={{ color: "var(--muted)" }}>
+                  <p className="mt-1 text-xs" style={{ color: "var(--muted)" }}>
                     Lymph nodes: {r.lymph_nodes_positive ?? 0} positive / {r.lymph_nodes_examined ?? 0} examined
                   </p>
                 )}

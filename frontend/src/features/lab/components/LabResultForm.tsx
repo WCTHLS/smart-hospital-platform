@@ -210,7 +210,7 @@ export default function LabResultForm({
 
         {selectedOrder ? (
           <div className="space-y-4">
-            <div className="p-3 border border-slate-200 rounded-xl bg-slate-50 space-y-1.5 text-[13px]">
+            <div className="p-3 border border-slate-200 rounded-xl bg-slate-50 space-y-1.5 text-sm">
               <div className="flex items-center gap-2 text-[#0078d4] font-bold">
                 <User size={14} /> Patient Information
               </div>
@@ -223,7 +223,7 @@ export default function LabResultForm({
               <div className="p-3 border border-amber-200 bg-amber-50 rounded-xl text-xs space-y-1 text-amber-900">
                 <div className="font-bold flex items-center justify-between">
                   <span>✏️ Editing Published Results</span>
-                  <span className="text-[10px] text-amber-800 bg-amber-100 px-2 py-0.5 rounded-md border border-amber-300">Override Mode</span>
+                  <span className="text-xs text-amber-800 bg-amber-100 px-2 py-0.5 rounded-md border border-amber-300">Override Mode</span>
                 </div>
                 <div className="text-amber-800">
                   Modifying findings or uploading a new diagnostic scan will override and update the existing published report.
@@ -260,13 +260,13 @@ export default function LabResultForm({
             ) : (
               <form onSubmit={handleSubmit} className="space-y-4">
                 <fieldset disabled={!identityVerified} className="space-y-3 disabled:opacity-50">
-                  <div className="font-bold text-[12px] uppercase tracking-wider text-[var(--dim)]">
+                  <div className="font-bold text-xs uppercase tracking-wider text-[var(--dim)]">
                     Analyte Measurements
                   </div>
 
                   {(ANALYTE_MAP[selectedOrder.test_name] || []).map((a) => (
                     <div key={a.name} className="grid grid-cols-[1fr_80px] gap-2 items-center">
-                      <label className="text-[13px] text-slate-700 font-semibold">
+                      <label className="text-sm text-slate-700 font-semibold">
                         {a.name} {a.unit && `(${a.unit})`}
                       </label>
                       <input
@@ -283,7 +283,7 @@ export default function LabResultForm({
 
                   {(!ANALYTE_MAP[selectedOrder.test_name] || ANALYTE_MAP[selectedOrder.test_name].length === 0) && (
                     <div className="space-y-2">
-                      <div className="text-[12.5px] text-[var(--muted)]">
+                      <div className="text-sm text-[var(--muted)]">
                         No preset analytes for this test. Add the measurements the technician recorded:
                       </div>
                       {customAnalytes.map((row, i) => (
@@ -293,7 +293,7 @@ export default function LabResultForm({
                             placeholder="Analyte name"
                             value={row.name}
                             onChange={(e) => handleCustomAnalyteChange(i, "name", e.target.value)}
-                            className="input !py-1 text-[13px]"
+                            className="input !py-1 text-sm"
                             style={{ background: "var(--panel)", borderColor: "var(--glass-border)" }}
                           />
                           <input
@@ -362,16 +362,16 @@ export default function LabResultForm({
                       >
                         Choose File
                       </label>
-                      <span className="text-[11px] text-slate-500 overflow-hidden text-ellipsis whitespace-nowrap max-w-[220px]">
+                      <span className="text-xs text-slate-500 overflow-hidden text-ellipsis whitespace-nowrap max-w-[220px]">
                         {uploading ? "Uploading file..." : attachmentName || "No file uploaded"}
                       </span>
                     </div>
                     {attachmentUri && !uploading && (
-                      <div className="text-[11px] text-emerald-700 font-semibold flex items-center gap-1 pt-0.5">
+                      <div className="text-xs text-emerald-700 font-semibold flex items-center gap-1 pt-0.5">
                         <CheckCircle2 size={12} /> File uploaded — {attachmentName}
                       </div>
                     )}
-                    <p className="text-[10.5px] text-[var(--dim)] pt-0.5">
+                    <p className="text-xs text-[var(--dim)] pt-0.5">
                       Supports <b>DICOM</b> (.dcm), <b>NIfTI</b> (.nii), <b>PDF</b> (.pdf), and <b>Images</b> (.png, .jpg, .webp).
                     </p>
                   </div>

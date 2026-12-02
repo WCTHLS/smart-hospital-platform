@@ -48,7 +48,7 @@ export default function LabPaymentCounter() {
       <div className="flex items-center justify-between border-b border-slate-200 pb-3">
         <div>
           <h3 className="text-sm font-extrabold text-slate-900">Lab Payments Counter</h3>
-          <p className="text-[11px] text-slate-500">Collect Cash, UPI, or Card payment for pending doctor-ordered tests.</p>
+          <p className="text-xs text-slate-500">Collect Cash, UPI, or Card payment for pending doctor-ordered tests.</p>
         </div>
         <button
           onClick={() => refetch()}
@@ -82,14 +82,14 @@ export default function LabPaymentCounter() {
                 {/* Patient / Test Name */}
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <span className="text-[10px] uppercase font-bold tracking-wider text-cyan-700 block truncate">
+                    <span className="text-xs uppercase font-bold tracking-wider text-cyan-700 block truncate">
                       {patientLabel} · {mrnOrId}
                     </span>
                     <h4 className="text-xs font-bold text-slate-900 mt-0.5 break-words">
                       {o.test_name || "Diagnostic Panel"}
                     </h4>
                     {o.priority && (
-                      <span className={`inline-block mt-1 px-1.5 py-0.5 text-[9px] font-bold rounded ${
+                      <span className={`inline-block mt-1 px-1.5 py-0.5 text-xs/none font-bold rounded ${
                         o.priority === "STAT"
                           ? "bg-rose-100 text-rose-700 border border-rose-200"
                           : "bg-slate-200/80 text-slate-700"
@@ -113,7 +113,7 @@ export default function LabPaymentCounter() {
                         key={m}
                         type="button"
                         onClick={() => setPaymentMethod(o.lab_order_id, m)}
-                        className={`px-2 py-0.5 rounded text-[10px] font-extrabold transition ${
+                        className={`px-2 py-0.5 rounded text-xs font-extrabold transition ${
                           currentMethod === m
                             ? "bg-white text-slate-900 shadow-sm"
                             : "text-slate-600 hover:text-slate-900"
@@ -127,7 +127,7 @@ export default function LabPaymentCounter() {
                   <button
                     disabled={isProcessing}
                     onClick={() => handleConfirmPayment(o.lab_order_id)}
-                    className="btn text-[10.5px] py-1 px-2.5 flex items-center gap-1 shrink-0 font-bold text-white"
+                    className="btn text-xs py-1 px-2.5 flex items-center gap-1 shrink-0 font-bold text-white"
                     style={{ background: "linear-gradient(135deg, var(--cyan), #14213d)", border: "none" }}
                   >
                     {isProcessing ? (

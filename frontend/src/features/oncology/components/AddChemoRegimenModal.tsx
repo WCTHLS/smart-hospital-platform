@@ -107,7 +107,7 @@ export default function AddChemoRegimenModal({ patientId, diagnosisId, onClose, 
           </div>
 
           <div>
-            <div className="mb-1.5 text-[12px] font-semibold" style={{ color: "var(--muted)" }}>Drugs</div>
+            <div className="mb-1.5 text-xs font-semibold" style={{ color: "var(--muted)" }}>Drugs</div>
             <div className="space-y-1.5">
               {drugs.map((d, i) => (
                 <div key={i} className="grid grid-cols-[1fr_1fr_auto] gap-2">
@@ -119,18 +119,18 @@ export default function AddChemoRegimenModal({ patientId, diagnosisId, onClose, 
                 </div>
               ))}
             </div>
-            <button onClick={addDrugRow} className="mt-1.5 inline-flex items-center gap-1 text-[12px] font-semibold" style={{ color: "var(--cyan)" }}>
+            <button onClick={addDrugRow} className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold" style={{ color: "var(--cyan)" }}>
               <Plus size={13} /> Add drug
             </button>
           </div>
 
-          <label className="flex items-center gap-2 text-[13px]" style={{ color: "var(--ink)" }}>
+          <label className="flex items-center gap-2 text-sm" style={{ color: "var(--ink)" }}>
             <input type="checkbox" checked={scheduleFirstCycle} onChange={(e) => setScheduleFirstCycle(e.target.checked)} />
             Schedule Cycle 1 immediately
           </label>
 
           {error && (
-            <div className="rounded-lg px-3 py-2 text-[12px]" style={{ background: "rgba(239,68,68,.1)", color: "#b91c1c", border: "1px solid rgba(239,68,68,.3)" }}>
+            <div className="rounded-lg px-3 py-2 text-xs" style={{ background: "rgba(239,68,68,.1)", color: "#b91c1c", border: "1px solid rgba(239,68,68,.3)" }}>
               {error}
             </div>
           )}

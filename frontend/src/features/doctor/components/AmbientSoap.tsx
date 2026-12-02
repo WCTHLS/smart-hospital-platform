@@ -340,7 +340,7 @@ export default function AmbientSoap({ encounterId, doctorName }: AmbientSoapProp
         <div className="mb-2 flex flex-wrap items-center gap-4">
           <div className="flex items-center gap-2">
             <Languages size={14} style={{ color: "var(--dim)" }} />
-            <label className="text-[12px] font-semibold" style={{ color: "var(--muted)" }}>Consultation language</label>
+            <label className="text-xs font-semibold" style={{ color: "var(--muted)" }}>Consultation language</label>
             <select
               className="input text-xs select"
               style={{ width: "auto", flex: "none" }}
@@ -375,7 +375,7 @@ export default function AmbientSoap({ encounterId, doctorName }: AmbientSoapProp
           onChange={(e) => setTranscript(e.target.value)}
         />
         {listening && (
-          <div className="mt-1 text-[12.5px] italic" style={{ color: "var(--dim)" }}>
+          <div className="mt-1 text-sm italic" style={{ color: "var(--dim)" }}>
             {useLocalWhisper ? (
               transcribing ? "Transcribing the last few seconds…" : "Listening offline — speak naturally, text appears every few seconds."
             ) : (
@@ -396,10 +396,10 @@ export default function AmbientSoap({ encounterId, doctorName }: AmbientSoapProp
           </button>
         </div>
         {micError && (
-          <div className="mt-2 text-[12px]" style={{ color: "var(--red)" }}>{micError}</div>
+          <div className="mt-2 text-xs" style={{ color: "var(--red)" }}>{micError}</div>
         )}
         {!supported && !micError && (
-          <div className="mt-2 text-[12px]" style={{ color: "var(--dim)" }}>
+          <div className="mt-2 text-xs" style={{ color: "var(--dim)" }}>
             Live speech-to-text needs microphone support in this browser — you can still type or paste the transcript.
           </div>
         )}
@@ -412,7 +412,7 @@ export default function AmbientSoap({ encounterId, doctorName }: AmbientSoapProp
               <AgentBadge label="Draft — needs approval" />
             </div>
             {(draft.result.red_flags?.length > 0 || draft.result.abnormal_vitals?.length > 0) && (
-              <div className="mb-2 rounded-lg border border-rose-500/40 bg-rose-950/20 p-2 text-[12px] text-rose-300">
+              <div className="mb-2 rounded-lg border border-rose-500/40 bg-rose-950/20 p-2 text-xs text-rose-300">
                 <div className="mb-1 flex items-center gap-1.5 font-bold"><ShieldAlert size={13} /> Safety signals detected — review before approving</div>
                 {draft.result.red_flags?.length > 0 && (
                   <div>⚠ Red-flag keyword(s) in transcript: {draft.result.red_flags.join("; ")}</div>
@@ -422,20 +422,20 @@ export default function AmbientSoap({ encounterId, doctorName }: AmbientSoapProp
                 )}
               </div>
             )}
-            <div className="holo whitespace-pre-wrap text-[13px] text-slate-800">
+            <div className="holo whitespace-pre-wrap text-sm text-slate-800">
               <div><b>S:</b> {draft.result.soap.S}</div>
               <div><b>O:</b> {draft.result.soap.O}</div>
               <div><b>A:</b> {draft.result.soap.A}</div>
               <div><b>P:</b> {draft.result.soap.P}</div>
             </div>
             {draft.result.allergies_considered?.length > 0 && (
-              <div className="mt-1.5 flex items-center gap-1 text-[11px]" style={{ color: "var(--dim)" }}>
+              <div className="mt-1.5 flex items-center gap-1 text-xs" style={{ color: "var(--dim)" }}>
                 <AlertTriangle size={11} /> Grounded with known allergies: {draft.result.allergies_considered.join(", ")}
               </div>
             )}
             <div className="mb-2 flex items-center gap-2">
               <Languages size={14} style={{ color: "var(--dim)" }} />
-              <label className="text-[12px] font-semibold" style={{ color: "var(--muted)" }}>View in</label>
+              <label className="text-xs font-semibold" style={{ color: "var(--muted)" }}>View in</label>
               <select
                 className="input text-xs select"
                 style={{ width: "auto", flex: "none" }}
@@ -448,8 +448,8 @@ export default function AmbientSoap({ encounterId, doctorName }: AmbientSoapProp
               </select>
             </div>
             {viewLanguage !== "en" && (
-              <div className="mb-2 rounded-lg border p-2 text-[12.5px] whitespace-pre-wrap" style={{ borderColor: "var(--line)", color: "var(--muted)" }}>
-                <div className="mb-1 text-[11px] font-bold uppercase tracking-wide" style={{ color: "var(--dim)" }}>
+              <div className="mb-2 rounded-lg border p-2 text-sm whitespace-pre-wrap" style={{ borderColor: "var(--line)", color: "var(--muted)" }}>
+                <div className="mb-1 text-xs font-bold uppercase tracking-wide" style={{ color: "var(--dim)" }}>
                   Translated view · reference only — not part of the approved record
                 </div>
                 {translating

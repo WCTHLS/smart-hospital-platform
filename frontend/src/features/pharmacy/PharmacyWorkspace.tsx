@@ -8,17 +8,20 @@ import {
 } from "lucide-react";
 import { api } from "../../lib/api";
 import { useJourney } from "../../lib/store";
+import { getOsSession } from "../os/osSession";
 import { Card, Tag, Empty } from "../../components/ui";
 
 export default function PharmacyWorkspace() {
   const qc = useQueryClient();
   const { activeRole } = useJourney();
-  const isPharmacist = activeRole === "pharmacist";
+  const osRole = getOsSession()?.role;
+  const isPharmacist = activeRole === "pharmacist" && osRole !== "NURSE";
 
   // Workspace states
   const [activeSubTab, setActiveSubTab] = useState("dashboard");
   const [searchQuery, setSearchQuery] = useState("");
   const [worklistTab, setWorklistTab] = useState<"All" | "New" | "InProgress" | "Ready" | "Completed">("All");
+  const [priorityFilter, setPriorityFilter] = useState<"ALL" | "High">("ALL");
 
   // Roster details states
   const [selectedRxId, setSelectedRxId] = useState<string | null>(null);
@@ -173,6 +176,7 @@ export default function PharmacyWorkspace() {
       rx.items.some((i: any) => i.drug_name.toLowerCase().includes(searchQuery.toLowerCase()));
 
     if (!matchSearch) return false;
+    if (priorityFilter === "High" && rx.priority !== "High") return false;
 
     // Tab filter
     if (worklistTab === "New") return rx.status === "APPROVED";
@@ -326,19 +330,28 @@ export default function PharmacyWorkspace() {
             <div className="rounded-2xl border border-black/[0.08] bg-white p-3.5 shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-black/[0.05] pb-2">
                 <h3 className="text-[13px] font-bold text-[#0c3b63]">Prescription Worklist</h3>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <div className="relative">
+                <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
+                  <div className="relative flex-1 sm:flex-initial">
                     <Search size={11} className="absolute left-2.5 top-2.5 text-slate-400" />
                     <input
                       type="text"
                       placeholder="Search patients, drugs..."
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      className="pl-7 pr-2.5 py-1 border border-black/[0.08] rounded-lg text-[10.5px] w-36 bg-white focus:outline-none"
+                      className="pl-7 pr-2.5 py-1 border border-black/[0.08] rounded-lg text-xs w-full sm:w-44 bg-white focus:outline-none focus:border-[#0078d4]"
                     />
                   </div>
-                  <button type="button" className="flex items-center gap-1 rounded-lg border border-black/[0.08] bg-white/70 px-2 py-1 text-[10.5px] font-semibold text-slate-600">
-                    <ListFilter size={11} /> Filters
+                  <button
+                    type="button"
+                    onClick={() => setPriorityFilter((prev) => (prev === "ALL" ? "High" : "ALL"))}
+                    className={`flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
+                      priorityFilter === "High"
+                        ? "border-[#0078d4] bg-sky-50 text-[#0078d4]"
+                        : "border-black/[0.08] bg-white/70 text-slate-600 hover:bg-slate-50"
+                    }`}
+                    title="Toggle High Priority prescriptions filter"
+                  >
+                    <ListFilter size={11} /> {priorityFilter === "High" ? "High Priority Only" : "All Priorities"}
                   </button>
                 </div>
               </div>
@@ -402,8 +415,8 @@ export default function PharmacyWorkspace() {
                           >
                             <td className="py-2.5 pr-2">
                               <span className={`inline-flex rounded-full px-2 py-0.5 text-[8.5px] font-extrabold border ${rx.priority === "High"
-                                  ? "bg-rose-500/10 text-rose-600 border-rose-500/20"
-                                  : "bg-slate-500/10 text-slate-600 border-slate-500/20"
+                                ? "bg-rose-500/10 text-rose-600 border-rose-500/20"
+                                : "bg-slate-500/10 text-slate-600 border-slate-500/20"
                                 }`}>
                                 {rx.priority}
                               </span>
@@ -418,10 +431,10 @@ export default function PharmacyWorkspace() {
                             <td className="py-2.5 pr-2 text-slate-500">{rx.doctor_name}</td>
                             <td className="py-2.5 pr-2">
                               <span className={`inline-flex rounded-full px-2 py-0.5 text-[9px] font-extrabold border ${rx.status === "DISPENSED"
-                                  ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20"
-                                  : rx.status === "PREPAID"
-                                    ? "bg-sky-500/10 text-sky-600 border-sky-500/20"
-                                    : "bg-amber-500/10 text-amber-600 border-amber-500/20"
+                                ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20"
+                                : rx.status === "PREPAID"
+                                  ? "bg-sky-500/10 text-sky-600 border-sky-500/20"
+                                  : "bg-amber-500/10 text-amber-600 border-amber-500/20"
                                 }`}>
                                 {rx.status === "PREPAID" ? (rx.pickup_token?.status === "READY" ? "Ready" : "Packing") : rx.status}
                               </span>
@@ -785,7 +798,7 @@ export default function PharmacyWorkspace() {
                       <button
                         key={rx.rx_id}
                         type="button"
-                        onClick={() => { setActiveSubTab("prescriptions"); setSelectedRxId(rx.rx_id); }}
+                        onClick={() => { setActiveSubTab("prescriptions"); setSelectedRxId(rx.rx_id); setShowCopilot(false); }}
                         className="w-full text-left flex items-center justify-between p-2 rounded-lg border border-black/[0.06] bg-slate-50/70 hover:bg-sky-50 transition"
                       >
                         <span className="text-[11px] font-bold text-slate-700 truncate">{rx.patient_name}</span>

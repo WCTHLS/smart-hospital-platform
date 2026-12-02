@@ -238,17 +238,17 @@ export default function OrdersAndLabs({
       : "CPOE Diagnostic Catalog";
 
   return (
-    <div className="grid gap-3 lg:grid-cols-[400px_1fr] animate-in fade-in duration-300">
+    <div className="grid min-w-0 grid-cols-1 gap-3 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] animate-in fade-in duration-300">
       <div>
         <Card className="rounded-2xl border border-black/[0.08] bg-white p-4 text-slate-800 shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
           <div className="flex items-center justify-between font-extrabold text-[#0c3b63]">
             <span>{catalogTitle}</span>
-            <span className="text-[9.5px] font-extrabold px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-600 border border-blue-500/20">✦ Direct Order</span>
+            <span className="text-xs/none font-extrabold px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-600 border border-blue-500/20">✦ Direct Order</span>
           </div>
 
           {/* Quick Popular Picks */}
           <div className="mt-3">
-            <p className="text-[10.5px] font-bold text-slate-400 mb-1.5 uppercase tracking-wider">Quick Popular Orders:</p>
+            <p className="text-xs font-bold text-slate-400 mb-1.5 uppercase tracking-wider">Quick Popular Orders:</p>
             <div className="flex flex-wrap gap-1">
               {activePopularMenu.map((t) => {
                 const ordered = isAlreadyOrdered(t);
@@ -258,7 +258,7 @@ export default function OrdersAndLabs({
                     type="button"
                     disabled={busy || ordered}
                     onClick={() => handleDirectOrder(t)}
-                    className={`text-[10.5px] font-bold py-1 px-2 rounded-lg border transition ${
+                    className={`text-xs font-bold py-1 px-2 rounded-lg border transition ${
                       ordered 
                         ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20 opacity-75 cursor-default" 
                         : "bg-white border-black/[0.08] text-slate-700 hover:bg-slate-50 shadow-[0_1px_2px_rgba(0,0,0,0.01)]"
@@ -278,7 +278,7 @@ export default function OrdersAndLabs({
                 key={cat}
                 type="button"
                 onClick={() => setSelectedCategory(cat)}
-                className={`text-[10.5px] px-2.5 py-0.5 rounded-full transition ${
+                className={`text-xs px-2.5 py-0.5 rounded-full transition ${
                   selectedCategory === cat
                     ? "bg-[#0078d4]/10 text-[#0078d4] font-extrabold border border-[#0078d4]/20"
                     : "text-slate-455 hover:text-slate-650 hover:bg-slate-50 font-bold border border-transparent"
@@ -303,7 +303,7 @@ export default function OrdersAndLabs({
           {/* Catalog Selection List */}
           <div className="mt-2.5 max-h-[220px] overflow-y-auto space-y-1 pr-1 custom-scrollbar border border-black/[0.05] rounded-xl p-1.5 bg-slate-50/50">
             {filteredCatalog.length === 0 ? (
-              <p className="text-[11px] text-slate-400 p-2 text-center font-medium italic">No matching tests found. Type query to add custom order.</p>
+              <p className="text-xs text-slate-400 p-2 text-center font-medium italic">No matching tests found. Type query to add custom order.</p>
             ) : (
               filteredCatalog.map((item) => {
                 const ordered = isAlreadyOrdered(item.name);
@@ -319,10 +319,10 @@ export default function OrdersAndLabs({
                   >
                     <div className="flex flex-col">
                       <span className="font-extrabold">{item.name}</span>
-                      <span className="text-[9.5px] text-slate-400 font-bold">{item.category}</span>
+                      <span className="text-xs/none text-slate-400 font-bold">{item.category}</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="text-[11.5px] font-bold text-[#0078d4]">₹{item.price}</span>
+                      <span className="text-xs font-bold text-[#0078d4]">₹{item.price}</span>
                       <span className={`text-xs font-bold ${ordered ? "text-emerald-600" : "text-slate-400"}`}>
                         {ordered ? "✓" : "+"}
                       </span>
@@ -351,7 +351,7 @@ export default function OrdersAndLabs({
           )}
 
           <div className="mt-3 p-2 bg-blue-50/20 border border-blue-500/10 rounded-xl">
-            <p className="text-[10.5px] text-slate-400 font-semibold leading-normal text-left">
+            <p className="text-xs text-slate-400 font-semibold leading-normal text-left">
               💡 Clicking a diagnostic test immediately places the active order for this encounter (auto-creates billing item and billing status).
             </p>
           </div>
@@ -367,10 +367,10 @@ export default function OrdersAndLabs({
                   <Sparkles size={13} />
                 </span>
                 <div>
-                  <h4 className="text-[12.5px] font-extrabold text-[#0c3b63]">
+                  <h4 className="text-sm font-extrabold text-[#0c3b63]">
                     {mode === "imaging" ? "AI Recommended Imaging Studies" : mode === "labs" ? "AI Recommended Laboratory Tests" : "AI Recommended Labs & Imaging"}
                   </h4>
-                  <p className="text-[10.5px] text-slate-500 font-medium">
+                  <p className="text-xs text-slate-500 font-medium">
                     Clinical AI suggestions based on chief complaint, triage vitals &amp; history
                   </p>
                 </div>
@@ -380,7 +380,7 @@ export default function OrdersAndLabs({
                   type="button"
                   onClick={onGetSuggestions}
                   disabled={loadingSuggestions}
-                  className="px-2.5 py-1 rounded-lg border border-[#0078d4]/30 bg-white hover:bg-sky-50 text-[#0078d4] text-[11px] font-extrabold transition shrink-0 disabled:opacity-50"
+                  className="px-2.5 py-1 rounded-lg border border-[#0078d4]/30 bg-white hover:bg-sky-50 text-[#0078d4] text-xs font-extrabold transition shrink-0 disabled:opacity-50"
                 >
                   {loadingSuggestions ? "Analyzing..." : suggestions.length > 0 ? "Refresh AI" : "Get AI Suggestions"}
                 </button>
@@ -402,7 +402,7 @@ export default function OrdersAndLabs({
                     >
                       <div>
                         <div className="font-extrabold text-xs text-slate-800">{s.test}</div>
-                        <p className="mt-0.5 text-[10.5px] text-slate-500 leading-snug">{s.reason}</p>
+                        <p className="mt-0.5 text-xs text-slate-500 leading-snug">{s.reason}</p>
                       </div>
                       <button
                         type="button"
@@ -411,7 +411,7 @@ export default function OrdersAndLabs({
                           await handleDirectOrder(s.test);
                           setSel((prev) => (prev.includes(s.test) ? prev : [...prev, s.test]));
                         }}
-                        className={`w-full py-1 px-2 rounded-lg text-[11px] font-extrabold border transition ${
+                        className={`w-full py-1 px-2 rounded-lg text-xs font-extrabold border transition ${
                           ordered
                             ? "bg-emerald-50 text-emerald-700 border-emerald-200 cursor-default"
                             : "bg-[#0078d4] hover:bg-[#106ebe] text-white-force border-[#0078d4]"
@@ -424,7 +424,7 @@ export default function OrdersAndLabs({
                 })}
               </div>
             ) : (
-              <div className="text-[11px] text-slate-500 italic">
+              <div className="text-xs text-slate-500 italic">
                 No {mode === "imaging" ? "imaging" : "laboratory"} AI suggestions indicated yet — choose from the catalog on the left or refresh AI.
               </div>
             )}
@@ -438,11 +438,11 @@ export default function OrdersAndLabs({
                 <span className="grid h-7 w-7 place-items-center rounded-lg bg-[#0078d4] text-white-force">
                   <FlaskConical size={15} />
                 </span>
-                <h4 className="text-[13.5px] font-extrabold text-slate-800">
+                <h4 className="text-sm font-extrabold text-slate-800">
                   {mode === "imaging" ? "Imaging Orders" : mode === "labs" ? "Laboratory Orders" : "Diagnostic Orders"} ({visibleOrders.length} {visibleOrders.length === 1 ? "Test" : "Tests"})
                 </h4>
               </div>
-              <p className="text-[11.5px] text-slate-500 pl-9">
+              <p className="text-xs text-slate-500 pl-9">
                 Inspect attached scans/results, run local AI verification, or complete consultation.
               </p>
             </div>
@@ -451,7 +451,7 @@ export default function OrdersAndLabs({
                 <button
                   type="button"
                   onClick={onHoldForLabs}
-                  className="px-3.5 py-1.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 text-[11.5px] font-extrabold transition flex items-center gap-1.5 shadow-xs cursor-pointer"
+                  className="px-3.5 py-1.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-extrabold transition flex items-center gap-1.5 shadow-xs cursor-pointer"
                   title="Hold consultation while patient visits diagnostics department"
                 >
                   <Clock size={13} className="text-amber-600" /> Send to Lab & Hold
@@ -462,7 +462,7 @@ export default function OrdersAndLabs({
                   type="button"
                   disabled={discharging}
                   onClick={onDischarge}
-                  className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white-force text-[11.5px] font-extrabold transition flex items-center gap-1.5 shadow-xs disabled:opacity-50 cursor-pointer"
+                  className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white-force text-xs font-extrabold transition flex items-center gap-1.5 shadow-xs disabled:opacity-50 cursor-pointer"
                   title="Complete visit and discharge patient with advice notes"
                 >
                   <CheckCircle2 size={13} /> {discharging ? "Discharging..." : "Complete & Discharge"}
@@ -477,20 +477,20 @@ export default function OrdersAndLabs({
             <div className="flex items-center justify-between text-left">
               <div>
                 <b className="text-slate-800 font-extrabold">{o.test}</b> 
-                <span className="text-[11px] text-slate-400 font-semibold"> · {o.qr_code}</span>
-                <span className="ml-2 text-[11px]">
+                <span className="text-xs text-slate-400 font-semibold"> · {o.qr_code}</span>
+                <span className="ml-2 text-xs">
                   {o.status === "CREATED" && (
-                    <span className="px-2 py-0.5 rounded text-[9.5px] font-extrabold bg-amber-50 border border-amber-500/20 text-amber-600">PENDING PAY</span>
+                    <span className="px-2 py-0.5 rounded text-xs/none font-extrabold bg-amber-50 border border-amber-500/20 text-amber-600">PENDING PAY</span>
                   )}
                   {o.status === "CONFIRMED" && (
-                    <span className="px-2 py-0.5 rounded text-[9.5px] font-extrabold bg-blue-50 border border-blue-500/20 text-[#0078d4]">CONFIRMED</span>
+                    <span className="px-2 py-0.5 rounded text-xs/none font-extrabold bg-blue-50 border border-blue-500/20 text-[#0078d4]">CONFIRMED</span>
                   )}
                 </span>
               </div>
               <div className="flex flex-wrap items-center justify-end gap-1.5">
                 {(o.status === "RESULTED" || o.attachment_uri) && (
                   <button 
-                    className="bg-[#0078d4]/10 hover:bg-[#0078d4]/15 border border-[#0078d4]/20 text-[#0078d4] text-[10.5px] font-extrabold px-2.5 py-1 rounded-lg transition" 
+                    className="bg-[#0078d4]/10 hover:bg-[#0078d4]/15 border border-[#0078d4]/20 text-[#0078d4] text-xs font-extrabold px-2.5 py-1 rounded-lg transition"
                     disabled={analyzing[o.lab_order_id]}
                     onClick={() => handleLocalAnalyze(o.lab_order_id)}
                   >
@@ -506,10 +506,10 @@ export default function OrdersAndLabs({
                 ) : (
                   <>
                     {o.status === "CONFIRMED" && (
-                      <button className="border border-black/[0.08] bg-white text-slate-700 text-[10.5px] font-extrabold px-2.5 py-1 rounded-lg hover:bg-slate-50 transition shadow-[0_1px_2px_rgba(0,0,0,0.01)]" onClick={() => publish(o.lab_order_id)}>Simulate result</button>
+                      <button className="border border-black/[0.08] bg-white text-slate-700 text-xs font-extrabold px-2.5 py-1 rounded-lg hover:bg-slate-50 transition shadow-[0_1px_2px_rgba(0,0,0,0.01)]" onClick={() => publish(o.lab_order_id)}>Simulate result</button>
                     )}
                     <button 
-                      className="border border-black/[0.08] bg-white text-rose-600 text-[10.5px] font-extrabold px-2.5 py-1 rounded-lg hover:bg-rose-50 transition shadow-[0_1px_2px_rgba(0,0,0,0.01)]"
+                      className="border border-black/[0.08] bg-white text-rose-600 text-xs font-extrabold px-2.5 py-1 rounded-lg hover:bg-rose-50 transition shadow-[0_1px_2px_rgba(0,0,0,0.01)]"
                       onClick={() => handleCancelOrder(o.lab_order_id)}
                       title="Remove this test"
                     >
@@ -523,7 +523,7 @@ export default function OrdersAndLabs({
               <div className="alertbox mt-2">🚨 {ai[o.lab_order_id].result.summary} <AgentBadge label="Flagged" /></div>
             )}
             {o.results?.length > 0 && (
-              <table className="mt-2 w-full text-[13px]">
+              <table className="mt-2 w-full text-sm">
                 <thead>
                   <tr style={{ color: "var(--dim)" }}>
                     <th className="text-left">Analyte</th>
@@ -549,12 +549,12 @@ export default function OrdersAndLabs({
             )}
 
             {o.status === "RESULTED" && (o.notes || o.ai_analysis_summary || o.attachment_uri) && (
-              <div className="mt-2.5 pt-2 border-t border-slate-200 space-y-2 text-[12.5px] bg-slate-50 p-3 rounded-xl">
+              <div className="mt-2.5 pt-2 border-t border-slate-200 space-y-2 text-sm bg-slate-50 p-3 rounded-xl">
                 <div className="flex items-center justify-between gap-2 w-full min-w-0">
                   {storedAiFlag(o.ai_analysis_summary) && (
                     <div className="flex items-center gap-1.5 min-w-0 flex-1">
                       <span
-                        className={`inline-flex rounded-full border px-2.5 py-1 text-[11px] tracking-wide truncate max-w-[200px] xs:max-w-[280px] sm:max-w-[340px] md:max-w-[400px] lg:max-w-[480px] shrink ${
+                        className={`inline-flex rounded-full border px-2.5 py-1 text-xs tracking-wide truncate max-w-[200px] xs:max-w-[280px] sm:max-w-[340px] md:max-w-[400px] lg:max-w-[480px] shrink ${
                           storedAiFlag(o.ai_analysis_summary)?.flag === "NORMAL"
                             ? "border-emerald-500/30 bg-emerald-500/10 font-extrabold uppercase text-emerald-500"
                             : "border-rose-500/30 bg-rose-500/10 text-rose-500"
@@ -621,7 +621,7 @@ export default function OrdersAndLabs({
                 {o.notes && !o.notes.includes("LOCAL PYTORCH") && (
                   <div>
                     <b className="text-slate-700 block mb-1">Technician Notes:</b>
-                    <div className="whitespace-pre-wrap text-slate-700 text-[12px] leading-relaxed p-2 rounded-lg bg-slate-50 border border-slate-200">
+                    <div className="whitespace-pre-wrap text-slate-700 text-xs leading-relaxed p-2 rounded-lg bg-slate-50 border border-slate-200">
                       {o.notes}
                     </div>
                   </div>
@@ -629,20 +629,20 @@ export default function OrdersAndLabs({
                 {o.ai_analysis_summary && expandedAnalysis[o.lab_order_id] && (
                   <div className="space-y-2">
                     <b className="text-[#0078d4] block mb-1">AI Imaging Assessment:</b>
-                    <div className="whitespace-pre-wrap text-slate-800 text-[12px] leading-relaxed font-mono bg-sky-50 p-2.5 rounded-lg border border-sky-200">
+                    <div className="whitespace-pre-wrap text-slate-800 text-xs leading-relaxed font-mono bg-sky-50 p-2.5 rounded-lg border border-sky-200">
                       {doctorFacingAiSummary(o.ai_analysis_summary)}
                     </div>
                   </div>
                 )}
                 {expandedAnalysis[o.lab_order_id] && /LOCAL PYTORCH|AI IMAGING ASSESSMENT/.test(o.ai_analysis_summary || o.notes || "") && (
-                  <div className="p-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-[11.5px] font-bold flex items-center gap-1.5 shadow-sm">
+                  <div className="p-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold flex items-center gap-1.5 shadow-sm">
                     <span>⚠️ Preliminary AI Finding — Requires Physician Verification</span>
                   </div>
                 )}
               </div>
             )}
             {!o.attachment_uri && (
-              <div className="mt-2.5 rounded-lg border border-dashed border-slate-300 bg-slate-50 p-2.5 text-[11px] text-slate-500">
+              <div className="mt-2.5 rounded-lg border border-dashed border-slate-300 bg-slate-50 p-2.5 text-xs text-slate-500">
                 Document: <span className="font-semibold text-slate-700">No document uploaded.</span>
               </div>
             )}

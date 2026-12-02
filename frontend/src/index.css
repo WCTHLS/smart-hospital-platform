@@ -4,6 +4,7 @@
 
 /* ============================================================= Design tokens */
 :root {
+  --font-ui: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
   --bg: #f3f7fc;
   --bg2: #dfeaf6;
   --ink: #14213d;
@@ -100,9 +101,9 @@ html {
 body {
   margin: 0;
   color: var(--ink);
-  font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
-  font-size: 15px;
-  line-height: 1.6;
+  font-family: var(--font-ui);
+  font-size: 1rem;
+  line-height: 1.5;
   background:
     radial-gradient(1200px 620px at 12% -8%, rgba(20,33,61, 0.14), transparent 60%),
     radial-gradient(1100px 560px at 100% -4%, rgba(26,79,180, 0.12), transparent 58%),
@@ -212,21 +213,21 @@ a {
   .btn {
     @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition;
     color: #ffffff;
-    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.32), rgba(255, 255, 255, 0) 55%), linear-gradient(135deg, var(--cyan), var(--blue));
-    box-shadow: 0 0 16px rgba(37,100,207, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    background: #005daa;
+    box-shadow: 0 2px 5px rgba(20, 33, 61, 0.14);
     cursor: pointer;
   }
   .btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
   .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; filter: none; }
-  .btn.g { background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.32), rgba(255, 255, 255, 0) 55%), linear-gradient(135deg, #6ee7a8, var(--mint)); box-shadow: 0 0 16px rgba(74, 222, 128, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.3); }
+  .btn.g { background: #166534; }
   .btn.ghost { background: transparent; color: var(--cyan); border: 1px solid var(--lit); box-shadow: none; }
   /* `.btn.outline` is used across the app for secondary/danger actions (Cancel Visit,
      Trigger expiry release, Request e-consult, etc.) with an inline `color`/`borderColor`
      override — but had no CSS rule, so it silently fell back to the solid gradient `.btn`
      fill, making colored inline text illegible against it. Give it a transparent/bordered
      look like `.btn.ghost` so the inline color overrides read correctly. */
-  .btn.outline { background: transparent; background-image: none; box-shadow: none; border: 1px solid var(--glass-border); }
-  .btn.danger { background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.32), rgba(255, 255, 255, 0) 55%), linear-gradient(135deg, #ff9d9d, var(--red)); box-shadow: 0 0 16px rgba(251, 111, 111, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.3); }
+  .btn.outline { background: transparent; color: #005daa; box-shadow: none; border: 1px solid var(--line2); }
+  .btn.danger { background: #b91c1c; }
   .btn.sm { @apply px-3 py-1.5 text-[12.5px]; }
   .btn.w-full { width: 100%; }
 
@@ -560,15 +561,7 @@ a {
     color: transparent;
   }
 
-  /* Utility-class overrides: many feature components were authored assuming
-     dark navy `.card`/`.glass` panels, so they lean on Tailwind's `text-white`
-     / `bg-white/5` / `bg-white/10` utilities for emphasis + hover feedback.
-     Now that panels are white/frosted glass, repoint those utilities to dark-
-     ink equivalents so text stays legible and hover states stay visible. */
-  .text-white,
-  .hover\:text-white:hover {
-    color: var(--ink) !important;
-  }
+  /* Legacy glass overlays use a subtle ink tint on light panels. */
   .bg-white\/5,
   .hover\:bg-white\/5:hover {
     background-color: rgba(20, 33, 61, 0.05) !important;
@@ -611,7 +604,70 @@ a {
 /* ============================================================= Effects */
 .live {
   @apply inline-flex items-center gap-1.5 text-[11px] font-extrabold;
-  color: #ff9d9d;
+  color: #b91c1c;
+}
+
+.cliniq-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 2rem);
+}
+
+.cliniq-dialog::backdrop { background: rgb(15 23 42 / 0.55); }
+
+@media (width < 1100px) {
+  .worklist-table,
+  .worklist-table tbody { display: block; }
+
+  .worklist-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+
+  .worklist-table tbody > tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.625rem 0.75rem;
+    padding: 0.875rem;
+  }
+
+  .worklist-table tbody > tr > td {
+    display: block;
+    min-width: 0;
+    max-width: none;
+    padding: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .worklist-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 0.2rem;
+    color: #475569;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .worklist-table td[data-label="Patient"],
+  .worklist-table td:not([data-label]) { grid-column: 1 / -1; }
+  .worklist-table td[data-label="Queue number"] { display: none; }
+  .worklist-table td[data-label] span { white-space: normal; }
+  .worklist-table td:not([data-label]) button { min-height: 2.75rem; }
+  .worklist-table td[colspan] { padding: 1.25rem 0; }
+}
+
+:is(button, a, input, select, textarea, summary):focus-visible {
+  outline: 2px solid #005daa;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .live::before { animation: none; }
 }
 .live::before {
   content: "";

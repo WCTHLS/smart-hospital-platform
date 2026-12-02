@@ -77,6 +77,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   const [nurseGuardMsg, setNurseGuardMsg] = useState<string | null>(null);
   const connected = useRealtime((s) => s.connected);
   const [sidebarOpen, setSidebarOpen] = useState(() => window.matchMedia("(min-width: 1024px)").matches);
+  const navigationButtonRef = useRef<HTMLButtonElement>(null);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const [familyMembers, setFamilyMembers] = useState<any[]>([]);
 
@@ -97,6 +98,17 @@ export default function Layout({ children }: { children: ReactNode }) {
       document.removeEventListener("keydown", onKeyDown);
     };
   }, [userDropdownOpen]);
+
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented || window.matchMedia("(min-width: 1024px)").matches) return;
+      setSidebarOpen(false);
+      navigationButtonRef.current?.focus();
+    };
+    document.addEventListener("keydown", closeOnEscape);
+    return () => document.removeEventListener("keydown", closeOnEscape);
+  }, [sidebarOpen]);
 
   const activeRole = journey.activeRole;
   const osSession = getOsSession();
@@ -290,6 +302,8 @@ export default function Layout({ children }: { children: ReactNode }) {
               className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border text-[var(--muted)] transition hover:border-[var(--line2)] hover:bg-black/5 hover:text-[var(--ink)]"
               style={{ borderColor: "var(--glass-border)" }}
               aria-label={sidebarOpen ? "Close navigation" : "Open navigation"}
+              ref={navigationButtonRef}
+              aria-controls="staff-navigation"
               aria-expanded={sidebarOpen}
             >
               {sidebarOpen ? <PanelLeftClose size={18} /> : <Menu size={19} />}
@@ -302,18 +316,18 @@ export default function Layout({ children }: { children: ReactNode }) {
               <HeartPulse size={18} color="#ffffff" />
             </span>
             <span className="hidden min-[470px]:block">
-              <span className="grad-text block text-[15px] font-extrabold leading-tight">ClinIQ</span>
-              <span className="block text-[10px] text-[var(--dim)]">Smart Hospital OS</span>
+              <span className="grad-text block text-base font-extrabold leading-tight">ClinIQ</span>
+              <span className="block text-xs text-[var(--dim)]">Smart Hospital OS</span>
             </span>
           </button>
 
-          <div className="ml-1 hidden min-w-0 truncate border-l border-[var(--line)] pl-3 text-[11px] uppercase tracking-[0.16em] text-[var(--dim)] xl:block">
+          <div className="ml-1 hidden min-w-0 truncate border-l border-[var(--line)] pl-3 text-xs uppercase tracking-[0.16em] text-[var(--dim)] xl:block">
             {getHeaderTitle()}
           </div>
         </div>
 
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-          <span className="flex shrink-0 items-center gap-1.5 text-[10px] font-bold sm:text-[11px]"
+          <span className="flex shrink-0 items-center gap-1.5 text-xs font-bold sm:text-xs"
             style={{ color: connected ? "#15803d" : "#92400e" }}>
             <span className="inline-block h-2 w-2 rounded-full"
               style={{ background: connected ? "var(--mint)" : "var(--amber)", boxShadow: `0 0 8px ${connected ? "var(--mint)" : "var(--amber)"}` }} />
@@ -327,12 +341,12 @@ export default function Layout({ children }: { children: ReactNode }) {
                 onClick={() => setUserDropdownOpen((o) => !o)}
                 className="flex items-center gap-2 rounded-xl border border-black/[0.08] bg-white/90 px-2.5 py-1.5 text-left transition hover:bg-white shadow-sm"
               >
-                <span className="grid h-7 w-7 place-items-center rounded-lg bg-[#0078d4] text-[11px] font-bold text-white shadow-sm">
+                <span className="grid h-7 w-7 place-items-center rounded-lg bg-[#0078d4] text-xs font-bold text-white shadow-sm">
                   {currentUser.initials}
                 </span>
                 <span className="hidden md:block">
-                  <span className="block text-[12px] font-bold text-slate-800 leading-tight">{currentUser.name}</span>
-                  <span className="block text-[10px] text-slate-400 leading-none">{currentUser.role}</span>
+                  <span className="block text-xs font-bold text-slate-800 leading-tight">{currentUser.name}</span>
+                  <span className="block text-xs text-slate-400 leading-none">{currentUser.role}</span>
                 </span>
                 <ChevronDown size={14} className="text-slate-400" />
               </button>
@@ -340,20 +354,20 @@ export default function Layout({ children }: { children: ReactNode }) {
               {userDropdownOpen && (
                 <div className="absolute right-0 mt-2 w-64 rounded-2xl border border-black/[0.08] bg-white p-2 shadow-xl z-50 animate-in fade-in duration-150">
                   <div className="px-3 py-2 border-b border-slate-100">
-                    <p className="text-[12.5px] font-bold text-slate-800 leading-tight">{currentUser.name}</p>
-                    <p className="text-[11px] text-slate-500">{currentUser.role}</p>
+                    <p className="text-sm font-bold text-slate-800 leading-tight">{currentUser.name}</p>
+                    <p className="text-xs text-slate-500">{currentUser.role}</p>
                   </div>
 
                   {/* Family Profiles List for Patient */}
                   {isPatient && portalPatient && (
                     <div className="py-1.5 border-b border-slate-100">
-                      <div className="px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 flex items-center justify-between">
+                      <div className="px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-slate-400 flex items-center justify-between">
                         <span className="flex items-center gap-1">
                           <Users size={12} className="text-[#0078d4]" />
                           <span>Profiles ({familyMembers.length || 1})</span>
                         </span>
                         {portalPatient.mobile && (
-                          <span className="font-mono text-[9.5px] text-slate-400 font-semibold">
+                          <span className="font-mono text-xs/none text-slate-400 font-semibold">
                             +91 {portalPatient.mobile}
                           </span>
                         )}
@@ -383,14 +397,14 @@ export default function Layout({ children }: { children: ReactNode }) {
                                   setUserDropdownOpen(false);
                                   window.location.reload();
                                 }}
-                                className={`flex w-full items-center justify-between rounded-xl px-2.5 py-1.5 text-left text-[11.5px] transition ${
+                                className={`flex w-full items-center justify-between rounded-xl px-2.5 py-1.5 text-left text-xs transition ${
                                   isCurrent
                                     ? "bg-sky-50 text-[#0078d4] font-bold border border-sky-200/80 shadow-2xs cursor-default"
                                     : "text-slate-700 hover:bg-slate-50 font-medium border border-transparent cursor-pointer"
                                 }`}
                               >
                                 <div className="flex items-center gap-2 min-w-0">
-                                  <div className={`w-5 h-5 rounded-md text-[9px] font-bold grid place-items-center shrink-0 ${
+                                  <div className={`w-5 h-5 rounded-md text-xs/none font-bold grid place-items-center shrink-0 ${
                                     isCurrent ? "bg-[#0078d4] text-white" : "bg-slate-100 text-slate-600"
                                   }`}>
                                     {(fm.name || "PT").slice(0, 2).toUpperCase()}
@@ -398,11 +412,11 @@ export default function Layout({ children }: { children: ReactNode }) {
                                   <span className="truncate">{fm.name}</span>
                                 </div>
                                 {isCurrent ? (
-                                  <span className="text-[9px] text-sky-700 bg-sky-100/90 px-1.5 py-0.5 rounded font-bold uppercase shrink-0">
+                                  <span className="text-xs/none text-sky-700 bg-sky-100/90 px-1.5 py-0.5 rounded font-bold uppercase shrink-0">
                                     Active
                                   </span>
                                 ) : (
-                                  <span className="text-[9.5px] text-slate-400 font-mono shrink-0">
+                                  <span className="text-xs/none text-slate-400 font-mono shrink-0">
                                     {fm.mrn?.slice(-5) || "Switch"}
                                   </span>
                                 )}
@@ -425,7 +439,7 @@ export default function Layout({ children }: { children: ReactNode }) {
                         setUserDropdownOpen(false);
                         nav("/patient/login?action=add_family");
                       }}
-                      className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-[12px] font-semibold text-emerald-700 hover:bg-emerald-50 transition"
+                      className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 transition"
                     >
                       <UserPlus size={14} /> + Add Family Member
                     </button>
@@ -437,14 +451,14 @@ export default function Layout({ children }: { children: ReactNode }) {
                       setUserDropdownOpen(false);
                       nav(isPatient ? "/login?role=patient" : "/login");
                     }}
-                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-[12px] font-semibold text-slate-700 hover:bg-slate-50 transition"
+                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
                   >
                     <User size={14} /> Switch Role / Login
                   </button>
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-[12px] font-semibold text-rose-600 hover:bg-rose-50 transition"
+                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 transition"
                   >
                     <LogOut size={14} /> Sign Out
                   </button>
@@ -455,7 +469,7 @@ export default function Layout({ children }: { children: ReactNode }) {
             <button
               type="button"
               onClick={() => nav(isPatient ? "/login?role=patient" : "/login")}
-              className="flex items-center gap-1.5 rounded-xl bg-[#0078d4] px-3 py-1.5 text-[12.5px] font-semibold text-white shadow-sm transition hover:bg-[#106ebe]"
+              className="flex items-center gap-1.5 rounded-xl bg-[#0078d4] px-3 py-1.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#106ebe]"
             >
               <User size={14} /> Sign In
             </button>
@@ -467,14 +481,15 @@ export default function Layout({ children }: { children: ReactNode }) {
         <button
           type="button"
           className="fixed inset-x-0 bottom-0 top-16 z-10 bg-black/55 lg:hidden"
-          onClick={() => setSidebarOpen(false)}
+          onClick={() => { setSidebarOpen(false); navigationButtonRef.current?.focus(); }}
+          tabIndex={-1}
           aria-label="Close navigation"
         />
       )}
 
       {/* Sidebar (Clinical & Admin) */}
       {hasSidebar && (
-        <aside className={`fixed bottom-0 left-0 top-16 z-20 flex w-[236px] flex-col gap-1 p-4 transition-transform duration-200 ${sidebarOpen ? "translate-x-0" : "-translate-x-full"}`}
+        <aside id="staff-navigation" className={`fixed bottom-0 left-0 top-16 z-20 flex w-[236px] flex-col gap-1 p-4 transition-transform duration-200 ${sidebarOpen ? "visible translate-x-0" : "invisible -translate-x-full"}`}
           style={{
             borderRight: "1px solid var(--line)",
             backgroundImage: "var(--glass-highlight), var(--glass-sheen), linear-gradient(rgba(255,255,255,.55), rgba(255,255,255,.55))",
@@ -483,7 +498,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           {(isDoctor || isNurse || loc.pathname === "/triage") ? (
             <div className="flex-1 overflow-y-auto pr-1 space-y-4 select-none scrollbar-thin text-left">
               <div>
-                <div className="mb-2 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">Workspace</div>
+                <div className="mb-2 px-3 text-xs font-bold uppercase tracking-wider text-slate-400">Workspace</div>
                 <div className="space-y-0.5">
                   {DOCTOR_WORKSPACE_NAV.map((n) => {
                     const isActive = n.end 
@@ -499,7 +514,7 @@ export default function Layout({ children }: { children: ReactNode }) {
                           }
                           closeSidebarOnMobile();
                         }}
-                        className="flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-[12.5px] font-bold transition"
+                        className="flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-sm font-bold transition"
                         style={{
                           color: isActive ? "#0078d4" : "var(--muted)",
                           background: isActive ? "rgba(0,120,212,.08)" : "transparent",
@@ -516,7 +531,7 @@ export default function Layout({ children }: { children: ReactNode }) {
             </div>
           ) : isCareTeam ? (
             <div className="space-y-1">
-              <div className="mb-2 px-3 text-[10.5px] font-bold uppercase tracking-wider text-slate-400">Care Team Portal</div>
+              <div className="mb-2 px-3 text-xs font-bold uppercase tracking-wider text-slate-400">Care Team Portal</div>
               {CARE_TEAM_NAV.map((n) => {
                 const isActive = n.end 
                   ? loc.pathname === n.to && !loc.search
@@ -526,7 +541,7 @@ export default function Layout({ children }: { children: ReactNode }) {
                     to={n.to}
                     key={n.to}
                     onClick={closeSidebarOnMobile}
-                    className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13.5px] font-semibold transition"
+                    className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold transition"
                     style={{
                       color: isActive ? "#0078d4" : "var(--muted)",
                       background: isActive ? "rgba(0,120,212,.08)" : "transparent",
@@ -543,7 +558,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           ) : (
             ADMIN_NAV.map((n) => (
               <NavLink to={n.to} key={n.to} onClick={closeSidebarOnMobile}
-                className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13.5px] font-semibold transition"
+                className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold transition"
                 style={({ isActive }: any) => ({
                   color: isActive ? "#123a7a" : "var(--muted)",
                   background: isActive ? "linear-gradient(90deg, rgba(37,100,207,.14), rgba(26,79,180,.14))" : "transparent",
@@ -561,7 +576,7 @@ export default function Layout({ children }: { children: ReactNode }) {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-[12.5px] font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition"
+                className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition"
               >
                 <LogOut size={15} />
                 <span>Sign Out</span>

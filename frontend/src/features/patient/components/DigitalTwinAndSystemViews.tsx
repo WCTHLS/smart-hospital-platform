@@ -92,17 +92,17 @@ export function DigitalTwinSvgMap() {
 
       {/* Selected location badge */}
       {selectedBed && (
-        <div className="flex items-center justify-between p-3 rounded-xl bg-slate-900 text-white-force text-[11.5px] border border-slate-800">
+        <div className="flex items-center justify-between p-3 rounded-xl bg-slate-900 text-white-force text-xs border border-slate-800">
           <div className="flex items-center gap-2">
             <span className="grid h-6 w-6 place-items-center rounded-lg bg-[#0078d4] text-white-force">
               <MapPin size={13} />
             </span>
             <div>
               <span className="font-extrabold text-white-force">Telemetry Unit {selectedBed}</span>
-              <span className="text-slate-400 block text-[10px]">Connected to IoT patient vitals monitoring grid</span>
+              <span className="text-slate-400 block text-xs">Connected to IoT patient vitals monitoring grid</span>
             </div>
           </div>
-          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-400 bg-emerald-950/60 border border-emerald-800/60 px-2 py-0.5 rounded-md">
+          <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-400 bg-emerald-950/60 border border-emerald-800/60 px-2 py-0.5 rounded-md">
             <Wifi size={10} /> Active Node
           </span>
         </div>
@@ -127,10 +127,10 @@ export function HospitalMapView() {
       <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
           <div>
-            <h2 className="text-[18px] font-black text-slate-900 flex items-center gap-2">
+            <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
               <MapPin className="text-rose-500" size={20} /> Hospital Floor &amp; Navigation Map
             </h2>
-            <p className="text-[12.5px] text-slate-500 mt-0.5">
+            <p className="text-sm text-slate-500 mt-0.5">
               Live interactive floor map and telemetry location coordinates of OPD consultation rooms, labs, and counters.
             </p>
           </div>
@@ -142,7 +142,7 @@ export function HospitalMapView() {
                 key={f.name}
                 type="button"
                 onClick={() => setActiveFloor(f.name)}
-                className={`px-3 py-1 rounded-lg text-[11px] font-bold transition whitespace-nowrap ${
+                className={`px-3 py-1 rounded-lg text-xs font-bold transition whitespace-nowrap ${
                   activeFloor === f.name ? "bg-white text-[#0078d4] shadow-xs" : "text-slate-600 hover:text-slate-900"
                 }`}
               >
@@ -167,12 +167,12 @@ export function HospitalMapView() {
               }`}
             >
               <div className="flex items-center justify-between">
-                <span className="font-extrabold text-[12.5px] text-slate-900">{fl.name}</span>
+                <span className="font-extrabold text-sm text-slate-900">{fl.name}</span>
                 {activeFloor === fl.name && (
-                  <span className="rounded-full bg-blue-100 text-[#0078d4] px-2 py-0.2 text-[9px] font-extrabold">Active</span>
+                  <span className="rounded-full bg-blue-100 text-[#0078d4] px-2 py-0.2 text-xs/none font-extrabold">Active</span>
                 )}
               </div>
-              <p className="text-[10.5px] text-slate-600 mt-1.5 leading-snug">{fl.units}</p>
+              <p className="text-xs text-slate-600 mt-1.5 leading-snug">{fl.units}</p>
             </div>
           ))}
         </div>
@@ -198,10 +198,10 @@ export function DepartmentsView() {
     <div className="space-y-4 text-left animate-in fade-in duration-200">
       <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm space-y-4">
         <div className="pb-3 border-b border-slate-100">
-          <h2 className="text-[18px] font-black text-slate-900 flex items-center gap-2">
+          <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
             <Building2 className="text-slate-700" size={20} /> Hospital Departments Directory
           </h2>
-          <p className="text-[12.5px] text-slate-500 mt-0.5">
+          <p className="text-sm text-slate-500 mt-0.5">
             Operational overview of hospital clinical departments, floor assignments, and occupancy indexes.
           </p>
         </div>
@@ -214,17 +214,17 @@ export function DepartmentsView() {
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <h4 className="font-extrabold text-slate-900 text-[13px]">{dept.name}</h4>
-                  <span className="text-[10.5px] text-slate-500 flex items-center gap-1 mt-0.5">
+                  <h4 className="font-extrabold text-slate-900 text-sm">{dept.name}</h4>
+                  <span className="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
                     <MapPin size={11} className="text-slate-400" /> {dept.room}
                   </span>
                 </div>
-                <span className={`rounded-full px-2 py-0.5 text-[9.5px] font-extrabold border ${dept.tone}`}>
+                <span className={`rounded-full px-2 py-0.5 text-xs/none font-extrabold border ${dept.tone}`}>
                   {dept.occupancy}
                 </span>
               </div>
 
-              <div className="pt-2 border-t border-slate-200/60 text-[11px] text-slate-600 flex items-center justify-between">
+              <div className="pt-2 border-t border-slate-200/60 text-xs text-slate-600 flex items-center justify-between">
                 <span>{dept.count}</span>
                 <span className="font-semibold text-slate-500">{dept.staff}</span>
               </div>
@@ -251,18 +251,18 @@ export function AssetsView() {
     <div className="space-y-4 text-left animate-in fade-in duration-200">
       <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm space-y-4">
         <div className="pb-3 border-b border-slate-100">
-          <h2 className="text-[18px] font-black text-slate-900 flex items-center gap-2">
+          <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
             <HardDrive className="text-slate-700" size={20} /> High-Value Medical Equipment Assets
           </h2>
-          <p className="text-[12.5px] text-slate-500 mt-0.5">
+          <p className="text-sm text-slate-500 mt-0.5">
             Calibration status, floor telemetry tracking, and connectivity diagnostics of hospital hardware devices.
           </p>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-[12px] text-left">
+          <table className="w-full text-xs text-left">
             <thead>
-              <tr className="border-b border-slate-200/80 pb-2 text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">
+              <tr className="border-b border-slate-200/80 pb-2 text-xs font-extrabold text-slate-400 uppercase tracking-wider">
                 <th className="pb-2.5">Asset Tag</th>
                 <th className="pb-2.5">Equipment Description</th>
                 <th className="pb-2.5">Current Location</th>
@@ -279,7 +279,7 @@ export function AssetsView() {
                   <td className="py-3 text-slate-500">{asset.calib}</td>
                   <td className="py-3 text-right">
                     <span
-                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[9.5px] font-extrabold border ${
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs/none font-extrabold border ${
                         asset.status === "Connected"
                           ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                           : "bg-slate-100 text-slate-600 border-slate-200"
@@ -317,14 +317,14 @@ export function SystemAlertsView() {
       <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm space-y-4">
         <div className="flex items-center justify-between pb-3 border-b border-slate-100">
           <div>
-            <h2 className="text-[18px] font-black text-slate-900 flex items-center gap-2">
+            <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
               <Bell className="text-amber-500" size={20} /> System Alerts &amp; Notifications
             </h2>
-            <p className="text-[12.5px] text-slate-500 mt-0.5">
+            <p className="text-sm text-slate-500 mt-0.5">
               Live notifications regarding your hospital appointments, lab order results, and medications.
             </p>
           </div>
-          <span className="rounded-full bg-amber-100 text-amber-800 border border-amber-300 px-2.5 py-0.5 text-[11px] font-extrabold">
+          <span className="rounded-full bg-amber-100 text-amber-800 border border-amber-300 px-2.5 py-0.5 text-xs font-extrabold">
             8 Alerts
           </span>
         </div>
@@ -337,16 +337,16 @@ export function SystemAlertsView() {
             >
               <div className="space-y-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="font-extrabold text-[13px] text-slate-900">{al.title}</span>
+                  <span className="font-extrabold text-sm text-slate-900">{al.title}</span>
                   {al.priority === "HIGH" && (
-                    <span className="px-2 py-0.2 rounded text-[9.5px] font-black bg-rose-100 text-rose-700 border border-rose-200">
+                    <span className="px-2 py-0.2 rounded text-xs/none font-black bg-rose-100 text-rose-700 border border-rose-200">
                       Action Required
                     </span>
                   )}
                 </div>
-                <p className="text-[11.5px] text-slate-600">{al.desc}</p>
+                <p className="text-xs text-slate-600">{al.desc}</p>
               </div>
-              <span className="text-[10.5px] font-semibold text-slate-400 shrink-0 whitespace-nowrap">{al.time}</span>
+              <span className="text-xs font-semibold text-slate-400 shrink-0 whitespace-nowrap">{al.time}</span>
             </div>
           ))}
         </div>
@@ -383,14 +383,14 @@ export function SystemTasksView() {
       <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm space-y-4">
         <div className="flex items-center justify-between pb-3 border-b border-slate-100">
           <div>
-            <h2 className="text-[18px] font-black text-slate-900 flex items-center gap-2">
+            <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
               <CheckSquare className="text-blue-600" size={20} /> Patient Care &amp; Clinical Tasks
             </h2>
-            <p className="text-[12.5px] text-slate-500 mt-0.5">
+            <p className="text-sm text-slate-500 mt-0.5">
               Personalized health checklists, medicine schedules, and appointment preparations.
             </p>
           </div>
-          <span className="rounded-full bg-blue-100 text-[#0078d4] border border-blue-200 px-2.5 py-0.5 text-[11px] font-extrabold">
+          <span className="rounded-full bg-blue-100 text-[#0078d4] border border-blue-200 px-2.5 py-0.5 text-xs font-extrabold">
             14 Tasks ({tasks.filter((t) => t.done).length} Completed)
           </span>
         </div>
@@ -414,14 +414,14 @@ export function SystemTasksView() {
                   className="h-4 w-4 rounded text-[#0078d4] focus:ring-0 cursor-pointer"
                 />
                 <span
-                  className={`text-[12px] font-semibold truncate ${
+                  className={`text-xs font-semibold truncate ${
                     task.done ? "line-through text-slate-400" : "text-slate-800"
                   }`}
                 >
                   {task.title}
                 </span>
               </div>
-              <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md shrink-0">
+              <span className="text-xs font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md shrink-0">
                 {task.tag}
               </span>
             </div>
@@ -459,14 +459,14 @@ export function SystemMessagesView() {
       <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm space-y-4 flex flex-col h-[520px]">
         <div className="flex items-center justify-between pb-3 border-b border-slate-100">
           <div>
-            <h2 className="text-[18px] font-black text-slate-900 flex items-center gap-2">
+            <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
               <MessageSquare className="text-teal-600" size={20} /> Healthcare Communications &amp; Messages
             </h2>
-            <p className="text-[12.5px] text-slate-500 mt-0.5">
+            <p className="text-sm text-slate-500 mt-0.5">
               Direct communications with your attending doctors, triage nurses, and hospital care team.
             </p>
           </div>
-          <span className="rounded-full bg-teal-100 text-teal-800 border border-teal-200 px-2.5 py-0.5 text-[11px] font-extrabold">
+          <span className="rounded-full bg-teal-100 text-teal-800 border border-teal-200 px-2.5 py-0.5 text-xs font-extrabold">
             6 Messages
           </span>
         </div>
@@ -479,12 +479,12 @@ export function SystemMessagesView() {
               className={`flex flex-col ${m.isMe ? "items-end" : "items-start"}`}
             >
               <div className="flex items-center gap-2 mb-1">
-                <span className="text-[11.5px] font-extrabold text-slate-800">{m.sender}</span>
-                <span className="text-[10px] text-slate-400">({m.role})</span>
-                <span className="text-[9.5px] text-slate-400">· {m.time}</span>
+                <span className="text-xs font-extrabold text-slate-800">{m.sender}</span>
+                <span className="text-xs text-slate-400">({m.role})</span>
+                <span className="text-xs/none text-slate-400">· {m.time}</span>
               </div>
               <div
-                className={`p-3 rounded-2xl max-w-lg text-[12px] leading-relaxed shadow-2xs ${
+                className={`p-3 rounded-2xl max-w-lg text-xs leading-relaxed shadow-2xs ${
                   m.isMe
                     ? "bg-[#0078d4] text-white-force rounded-br-none"
                     : "bg-slate-50 text-slate-800 border border-slate-200/80 rounded-bl-none"
@@ -503,11 +503,11 @@ export function SystemMessagesView() {
             value={msgInput}
             onChange={(e) => setMsgInput(e.target.value)}
             placeholder="Type a message to your clinical care coordinator..."
-            className="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-[12px] text-slate-800 placeholder:text-slate-400 outline-none focus:bg-white focus:border-[#0078d4] transition"
+            className="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 placeholder:text-slate-400 outline-none focus:bg-white focus:border-[#0078d4] transition"
           />
           <button
             type="submit"
-            className="px-4 py-2.5 rounded-xl bg-[#0078d4] hover:bg-[#0a6ec2] text-white-force font-bold text-[12px] shadow-sm flex items-center gap-1.5 transition"
+            className="px-4 py-2.5 rounded-xl bg-[#0078d4] hover:bg-[#0a6ec2] text-white-force font-bold text-xs shadow-sm flex items-center gap-1.5 transition"
           >
             <Send size={14} /> Send
           </button>

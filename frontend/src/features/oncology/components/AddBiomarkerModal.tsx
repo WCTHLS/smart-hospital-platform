@@ -89,7 +89,7 @@ export default function AddBiomarkerModal({ diagnosisId, onClose, onCreated }: A
           </Field>
 
           {error && (
-            <div className="rounded-lg px-3 py-2 text-[12px]" style={{ background: "rgba(239,68,68,.1)", color: "#b91c1c", border: "1px solid rgba(239,68,68,.3)" }}>
+            <div className="rounded-lg px-3 py-2 text-xs" style={{ background: "rgba(239,68,68,.1)", color: "#b91c1c", border: "1px solid rgba(239,68,68,.3)" }}>
               {error}
             </div>
           )}

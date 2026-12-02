@@ -1,3 +1,4 @@
+import Modal from "../../../components/Modal";
 import { useRef, useState, useEffect } from "react";
 import { User, Calendar, CreditCard, Shield, X, Mic, Square, Loader2 } from "lucide-react";
 import { api } from "../../../lib/api";
@@ -319,22 +320,19 @@ export default function WalkInModal({ onClose, onSuccess, initialPatient }: Walk
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="card w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh] shadow-2xl relative" style={{ border: "1px solid var(--glass-border)", background: "var(--panel)" }}>
-        
-        {/* Header */}
+    <Modal title="Walk-In Patient Registration" onClose={onClose}>
         <div className="flex items-center justify-between px-6 py-4 bg-white text-slate-900 border-b border-slate-200">
           <div className="flex items-center gap-2">
             <User size={18} className="text-[#0078d4]" />
             <h3 className="text-md font-extrabold text-slate-900">Walk-In Patient Registration</h3>
           </div>
-          <button onClick={onClose} className="p-1 rounded-lg hover:bg-slate-100 transition text-slate-500 hover:text-slate-900">
+          <button type="button" aria-label="Close dialog" onClick={onClose} className="grid h-11 w-11 shrink-0 place-items-center rounded-lg hover:bg-slate-100 transition text-slate-500 hover:text-slate-900">
             <X size={18} />
           </button>
         </div>
 
         {/* Steps Breadcrumb */}
-        <div className="flex bg-slate-50 text-slate-900 border-b border-slate-200 text-[12px] font-bold">
+        <div className="flex bg-slate-50 text-slate-900 border-b border-slate-200 text-xs font-bold">
           <div className={`flex-1 py-3 text-center transition ${step === 1 ? "bg-white text-[#0078d4] border-b-2 border-[#0078d4]" : "text-slate-500"}`}>
             1. Patient Info
           </div>
@@ -347,7 +345,7 @@ export default function WalkInModal({ onClose, onSuccess, initialPatient }: Walk
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-4">
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-6">
           {error && (
             <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs font-semibold">
               ⚠️ {error}
@@ -396,7 +394,7 @@ export default function WalkInModal({ onClose, onSuccess, initialPatient }: Walk
                 </div>
               )}
               {voiceTranscript && !voiceRecording && (
-                <div className="p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-[11px] text-slate-600">
+                <div className="p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-600">
                   <span className="font-bold text-slate-800">Heard:</span> "{voiceTranscript}" — please double-check the fields below before continuing.
                 </div>
               )}
@@ -439,7 +437,7 @@ export default function WalkInModal({ onClose, onSuccess, initialPatient }: Walk
                         <span>
                           {p.first_name} {p.last_name || ""} ({p.gender}, DOB: {p.dob ? String(p.dob).substring(0, 10) : "—"})
                         </span>
-                        <span className="text-[10px] bg-sky-100 text-[#0078d4] px-2 py-0.5 rounded font-bold">
+                        <span className="text-xs bg-sky-100 text-[#0078d4] px-2 py-0.5 rounded font-bold">
                           Use profile →
                         </span>
                       </div>
@@ -541,9 +539,9 @@ export default function WalkInModal({ onClose, onSuccess, initialPatient }: Walk
           {step === 2 && (
             <div className="space-y-4 animate-in fade-in duration-150">
               <div className="rounded-xl border border-sky-600/20 bg-sky-600/[0.06] p-3">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">Mapped specialty</div>
+                <div className="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Mapped specialty</div>
                 <div className="mt-1 text-sm font-extrabold text-[var(--cyan)]">{specialty || (slotsLoading ? "Mapping complaint..." : "Not available")}</div>
-                <div className="mt-1 text-[11px] text-[var(--muted)]">Based on: “{reason}”</div>
+                <div className="mt-1 text-xs text-[var(--muted)]">Based on: “{reason}”</div>
               </div>
 
               <Field label="Available Specialty Doctor (Today)">
@@ -570,7 +568,7 @@ export default function WalkInModal({ onClose, onSuccess, initialPatient }: Walk
 
               {selectedDoctorId && (
                 <div className="space-y-2">
-                  <label className="text-[12px]" style={{ color: "var(--muted)" }}>
+                  <label className="text-xs" style={{ color: "var(--muted)" }}>
                     Available Appointment Slots (Today)
                   </label>
                   {selectedDoctorSlots.length === 0 ? (
@@ -653,7 +651,7 @@ export default function WalkInModal({ onClose, onSuccess, initialPatient }: Walk
                 </div>
               </Field>
 
-              <div className="p-3 bg-sky-50 border border-sky-200 rounded-xl text-[11px] text-slate-700 flex items-start gap-2">
+              <div className="p-3 bg-sky-50 border border-sky-200 rounded-xl text-xs text-slate-700 flex items-start gap-2">
                 <Shield size={14} className="text-[#0078d4] shrink-0 mt-0.5" />
                 <span>
                   Confirming this transaction will mark the bill as paid in the system, register the appointment, and dispatch a checked-in token to the triage nurse.
@@ -705,7 +703,6 @@ export default function WalkInModal({ onClose, onSuccess, initialPatient }: Walk
           </div>
         </div>
 
-      </div>
-    </div>
+    </Modal>
   );
 }

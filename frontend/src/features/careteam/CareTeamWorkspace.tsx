@@ -1,3 +1,4 @@
+import WorkspaceAssistant, { AssistantButton } from "../../components/WorkspaceAssistant";
 import { useState, useEffect, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
@@ -34,6 +35,7 @@ const CT_QUICK = ["Who is on duty today?", "Summarize doctor vs nurse coverage",
 
 export default function CareTeamWorkspace({ readOnly: readOnlyProp = false }: { readOnly?: boolean }) {
   const qc = useQueryClient();
+  const [assistantOpen, setAssistantOpen] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
   const osSession = getOsSession();
   const readOnly = Boolean(readOnlyProp || (osSession?.role && osSession.role !== "ADMIN"));
@@ -207,7 +209,7 @@ export default function CareTeamWorkspace({ readOnly: readOnlyProp = false }: { 
     setRoom(doctor.room || "");
     setFloor(doctor.floor || "");
     setFee(String(doctor.opd_fee || "500"));
-    setPin(doctor.access_pin || "");
+    setPin("");
     setErrorMsg("");
     setSuccessMsg("");
     setSearchParams({ tab: "directory" });
@@ -487,9 +489,9 @@ export default function CareTeamWorkspace({ readOnly: readOnlyProp = false }: { 
     ];
 
     return (
-      <div className="flex flex-col lg:flex-row gap-4 items-start relative animate-in fade-in duration-300">
+      <div className={`grid min-w-0 grid-cols-1 items-start gap-4 ${showCopilot ? "2xl:grid-cols-[minmax(0,1fr)_320px]" : ""}`}>
         {/* Left main workspace */}
-        <div className="flex-1 space-y-4 min-w-0">
+        <div className="w-full min-w-0 flex-1 space-y-4">
           {/* KPI row */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
             {liveKpis.map((k) => (
@@ -497,39 +499,40 @@ export default function CareTeamWorkspace({ readOnly: readOnlyProp = false }: { 
                 <span className="absolute inset-x-0 top-0 h-1" style={{ background: k.color }} />
                 <div className="mb-2 grid h-9 w-9 place-items-center rounded-xl" style={{ background: `${k.color}1a`, color: k.color }}><k.icon size={18} /></div>
                 <div className="text-[22px] font-extrabold leading-none text-slate-800" style={{ fontVariantNumeric: "tabular-nums" }}>{k.value}</div>
-                <div className="mt-1 text-[11.5px] font-medium text-slate-500">{k.label}</div>
-                <div className="mt-0.5 text-[10px] text-slate-400">{k.sub}</div>
+                <div className="mt-1 text-xs font-medium text-slate-500">{k.label}</div>
+                <div className="mt-0.5 text-xs text-slate-400">{k.sub}</div>
               </div>
             ))}
           </div>
 
           {/* Roster + MDT */}
-          <div className="grid gap-3 xl:grid-cols-[1.55fr_1fr]">
+          <div className="grid min-w-0 grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
             {/* Care Team Roster */}
             <div className="rounded-2xl border border-black/[0.08] bg-white p-3.5 shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-[13px] font-bold text-[#0c3b63]">
+                <h3 className="text-sm font-bold text-[#0c3b63]">
                   Care Team Roster{" "}
-                  <span className="text-[10.5px] font-normal text-slate-400">Total {filteredRoster.length} staff</span>
+                  <span className="text-xs font-normal text-slate-400">Total {filteredRoster.length} staff</span>
                 </h3>
                 
                 {/* Search & Filters Controls */}
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <div className="relative">
+                <div className="flex w-full min-w-0 flex-wrap items-center gap-2">
+                  <div className="relative w-full sm:w-auto">
                     <Search size={11} className="absolute left-2.5 top-2.5 text-slate-400" />
                     <input
                       type="text"
-                      placeholder="Search staff..."
+                      placeholder="Search staff"
+                      aria-label="Search staff"
                       value={rosterSearch}
                       onChange={(e) => setRosterSearch(e.target.value)}
-                      className="pl-7 pr-2.5 py-1 border border-black/[0.08] rounded-lg text-[10.5px] w-28 bg-white focus:outline-none"
+                      className="pl-7 pr-2.5 py-1 border border-black/[0.08] rounded-lg min-h-10 w-full text-sm bg-white sm:w-48"
                     />
                   </div>
 
                   <button
                     type="button"
                     onClick={() => setRosterFiltersOpen(prev => !prev)}
-                    className={`flex items-center gap-1 rounded-lg border px-2 py-1 text-[10.5px] font-semibold transition ${
+                    className={`flex items-center gap-1 rounded-lg border px-2 py-1 text-xs font-semibold transition ${
                       rosterFiltersOpen ? "bg-sky-500/10 border-sky-500/20 text-[#0078d4]" : "border-black/[0.08] bg-white/70 text-slate-600"
                     }`}
                   >
@@ -537,9 +540,10 @@ export default function CareTeamWorkspace({ readOnly: readOnlyProp = false }: { 
                   </button>
 
                   <select
+                    aria-label="Department"
                     value={rosterDept}
                     onChange={(e) => setRosterDept(e.target.value)}
-                    className="rounded-lg border border-black/[0.08] bg-white/70 px-2 py-1 text-[10.5px] font-semibold text-slate-600 focus:outline-none"
+                    className="rounded-lg border border-black/[0.08] bg-white/70 px-2 py-1 text-xs font-semibold text-slate-600 focus:outline-none"
                   >
                     <option value="ALL">Dept: All</option>
                     {SPECIALTY_DEPARTMENTS.slice(0, 5).map((d) => (
@@ -548,9 +552,10 @@ export default function CareTeamWorkspace({ readOnly: readOnlyProp = false }: { 
                   </select>
 
                   <select
+                    aria-label="Shift"
                     value={rosterShift}
                     onChange={(e) => setRosterShift(e.target.value)}
-                    className="rounded-lg border border-black/[0.08] bg-white/70 px-2 py-1 text-[10.5px] font-semibold text-slate-600 focus:outline-none"
+                    className="rounded-lg border border-black/[0.08] bg-white/70 px-2 py-1 text-xs font-semibold text-slate-600 focus:outline-none"
                   >
                     <option value="ALL">Shift: All</option>
                     <option value="DAY">Day Shift</option>
@@ -562,9 +567,9 @@ export default function CareTeamWorkspace({ readOnly: readOnlyProp = false }: { 
 
               {/* Roster Table */}
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[640px] text-left text-[11px]">
+                <table className="w-full min-w-[640px] text-left text-xs">
                   <thead>
-                    <tr className="border-b border-black/[0.08] pb-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                    <tr className="border-b border-black/[0.08] pb-1.5 text-xs font-extrabold uppercase tracking-wider text-slate-400">
                       <th className="pb-1.5 font-bold">Staff Name</th>
                       <th className="pb-1.5 font-bold">Role</th>
                       <th className="pb-1.5 font-bold">Department</th>
@@ -579,19 +584,19 @@ export default function CareTeamWorkspace({ readOnly: readOnlyProp = false }: { 
                     {filteredRoster.slice(0, 5).map((r: any) => (
                       <tr key={r.id} className="hover:bg-slate-50/50 transition">
                         <td className="py-2 pr-3 flex items-center gap-2 font-semibold text-slate-700">
-                          <span className="grid h-6 w-6 place-items-center rounded-full bg-[rgba(0,120,212,.1)] text-[9px] font-bold text-[#0078d4]">
+                          <span className="grid h-6 w-6 place-items-center rounded-full bg-[rgba(0,120,212,.1)] text-xs/none font-bold text-[#0078d4]">
                             {initials(r.name)}
                           </span>
                           <span className="flex items-center gap-1">
                             {r.name}
-                            <span className="text-[9.5px] font-bold text-slate-400">{r.genderSymbol}</span>
+                            <span className="text-xs/none font-bold text-slate-400">{r.genderSymbol}</span>
                           </span>
                         </td>
                         <td className="py-2 pr-3 text-slate-500">{r.role}</td>
                         <td className="py-2 pr-3 text-slate-500">{r.dept}</td>
                         <td className="py-2 pr-3 text-slate-500">{r.shift}</td>
                         <td className="py-2 pr-3">
-                          <span className={`inline-flex rounded-full px-2 py-0.5 text-[9px] font-extrabold border ${
+                          <span className={`inline-flex rounded-full px-2 py-0.5 text-xs/none font-extrabold border ${
                             r.status === "On Duty"
                               ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20"
                               : "bg-slate-500/10 text-slate-600 border-slate-500/20"
@@ -627,7 +632,7 @@ export default function CareTeamWorkspace({ readOnly: readOnlyProp = false }: { 
                 <button 
                   type="button" 
                   onClick={() => setSearchParams({ tab: "directory" })}
-                  className="mt-3 text-[11px] font-semibold text-[#0078d4] hover:underline block"
+                  className="mt-3 text-xs font-semibold text-[#0078d4] hover:underline block"
                 >
                   View All Staff →
                 </button>
@@ -637,13 +642,13 @@ export default function CareTeamWorkspace({ readOnly: readOnlyProp = false }: { 
             {/* Multidisciplinary Care Team */}
             <div className="rounded-2xl border border-black/[0.08] bg-white p-3.5 shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
               <div className="mb-1 flex items-center justify-between">
-                <h3 className="text-[13px] font-bold text-[#0c3b63]">Multidisciplinary Care Team</h3>
+                <h3 className="text-sm font-bold text-[#0c3b63]">Multidisciplinary Care Team</h3>
                 
                 {/* Active Patient dropdown */}
                 <select
                   value={selectedMdtPatientId || ""}
                   onChange={(e) => setSelectedMdtPatientId(e.target.value)}
-                  className="rounded-lg border border-black/[0.08] bg-white/70 px-2 py-0.5 text-[10.5px] font-semibold text-slate-600 focus:outline-none"
+                  className="rounded-lg border border-black/[0.08] bg-white/70 px-2 py-0.5 text-xs font-semibold text-slate-600 focus:outline-none"
                 >
                   {activePatientChoices.map((c) => (
                     <option key={c.encounterId || c.patientId} value={c.patientId}>{c.name}</option>
@@ -651,7 +656,7 @@ export default function CareTeamWorkspace({ readOnly: readOnlyProp = false }: { 
                 </select>
               </div>
 
-              <div className="mb-2 text-[10px] text-slate-400 text-left">
+              <div className="mb-2 text-xs text-slate-400 text-left">
                 Department: <b className="text-slate-600">{selectedMdtPatient?.department || "OPD"}</b> · Live Active Case
               </div>
 
@@ -661,16 +666,16 @@ export default function CareTeamWorkspace({ readOnly: readOnlyProp = false }: { 
                     .filter((d: any) => !selectedMdtPatient?.doctorId || d.doctor_id === selectedMdtPatient.doctorId || d.role === "NURSE")
                     .slice(0, 4);
                   if (!assignedDocs.length) {
-                    return <div className="text-[11px] text-slate-400 italic py-4 text-center">No staff members mapped yet.</div>;
+                    return <div className="text-xs text-slate-400 italic py-4 text-center">No staff members mapped yet.</div>;
                   }
                   return assignedDocs.map((m: any) => (
                     <div key={m.doctor_id || m.staff_id || m.name} className="flex items-center gap-2 rounded-lg border border-black/[0.05] bg-white/60 p-2">
-                      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[rgba(0,120,212,.1)] text-[10px] font-bold text-[#0078d4]">{initials(m.name)}</span>
+                      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[rgba(0,120,212,.1)] text-xs font-bold text-[#0078d4]">{initials(m.name)}</span>
                       <div className="min-w-0 flex-1 text-left">
-                        <div className="text-[10px] text-slate-400">{m.specialty || m.department || m.role}</div>
-                        <div className="text-[12px] font-semibold text-slate-700">{m.name}</div>
+                        <div className="text-xs text-slate-400">{m.specialty || m.department || m.role}</div>
+                        <div className="text-xs font-semibold text-slate-700">{m.name}</div>
                       </div>
-                      <span className="text-[9.5px] font-bold text-slate-500">{m.role}</span>
+                      <span className="text-xs/none font-bold text-slate-500">{m.role}</span>
                     </div>
                   ));
                 })()}
@@ -680,7 +685,7 @@ export default function CareTeamWorkspace({ readOnly: readOnlyProp = false }: { 
                 <button 
                   type="button" 
                   onClick={() => setSearchParams({ tab: "directory" })}
-                  className="mt-3 text-[11px] font-semibold text-[#0078d4] hover:underline block text-left"
+                  className="mt-3 text-xs font-semibold text-[#0078d4] hover:underline block text-left"
                 >
                   + Add Team Member
                 </button>
@@ -693,7 +698,7 @@ export default function CareTeamWorkspace({ readOnly: readOnlyProp = false }: { 
             {/* Physician Assignments */}
             <div className="rounded-2xl border border-black/[0.08] bg-white p-3.5 shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
               <div className="mb-2 flex items-center justify-between">
-                <h3 className="text-[12.5px] font-bold text-[#0c3b63]">Physician Assignments</h3>
+                <h3 className="text-sm font-bold text-[#0c3b63]">Physician Assignments</h3>
                 {!readOnly && (
                   <button
                     type="button"
@@ -701,7 +706,7 @@ export default function CareTeamWorkspace({ readOnly: readOnlyProp = false }: { 
                       setSearchParams({ tab: "directory" });
                       setDirectoryRoleFilter("DOCTOR");
                     }}
-                    className="text-[10.5px] font-semibold text-[#0078d4] hover:underline"
+                    className="text-xs font-semibold text-[#0078d4] hover:underline"
                   >
                     View All
                   </button>
@@ -710,10 +715,10 @@ export default function CareTeamWorkspace({ readOnly: readOnlyProp = false }: { 
               <div className="space-y-1.5">
                 {livePhysicians.slice(0, 5).map((p, index) => (
                   <div key={index} className="flex items-center gap-2">
-                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[rgba(0,120,212,.1)] text-[9px] font-bold text-[#0078d4]">{initials(p.name)}</span>
+                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[rgba(0,120,212,.1)] text-xs/none font-bold text-[#0078d4]">{initials(p.name)}</span>
                     <div className="min-w-0 flex-1 text-left">
-                      <div className="truncate text-[11.5px] font-semibold text-slate-700">{p.name}</div>
-                      <div className="truncate text-[9.5px] text-slate-400">{p.dept} · {p.patients} Patients</div>
+                      <div className="truncate text-xs font-semibold text-slate-700">{p.name}</div>
+                      <div className="truncate text-xs/none text-slate-400">{p.dept} · {p.patients} Patients</div>
                     </div>
                   </div>
                 ))}
@@ -723,7 +728,7 @@ export default function CareTeamWorkspace({ readOnly: readOnlyProp = false }: { 
             {/* Nurse Assignments */}
             <div className="rounded-2xl border border-black/[0.08] bg-white p-3.5 shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
               <div className="mb-2 flex items-center justify-between">
-                <h3 className="text-[12.5px] font-bold text-[#0c3b63]">Nurse Assignments</h3>
+                <h3 className="text-sm font-bold text-[#0c3b63]">Nurse Assignments</h3>
                 {!readOnly && (
                   <button
                     type="button"
@@ -731,7 +736,7 @@ export default function CareTeamWorkspace({ readOnly: readOnlyProp = false }: { 
                       setSearchParams({ tab: "directory" });
                       setDirectoryRoleFilter("NURSE");
                     }}
-                    className="text-[10.5px] font-semibold text-[#0078d4] hover:underline"
+                    className="text-xs font-semibold text-[#0078d4] hover:underline"
                   >
                     View All
                   </button>
@@ -740,10 +745,10 @@ export default function CareTeamWorkspace({ readOnly: readOnlyProp = false }: { 
               <div className="space-y-1.5">
                 {liveNurses.slice(0, 5).map((p, index) => (
                   <div key={index} className="flex items-center gap-2">
-                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[rgba(3,131,135,.12)] text-[9px] font-bold text-[#038387]">{initials(p.name)}</span>
+                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[rgba(3,131,135,.12)] text-xs/none font-bold text-[#038387]">{initials(p.name)}</span>
                     <div className="min-w-0 flex-1 text-left">
-                      <div className="truncate text-[11.5px] font-semibold text-slate-700">{p.name}</div>
-                      <div className="truncate text-[9.5px] text-slate-400">{p.dept} · {p.patients} Patients</div>
+                      <div className="truncate text-xs font-semibold text-slate-700">{p.name}</div>
+                      <div className="truncate text-xs/none text-slate-400">{p.dept} · {p.patients} Patients</div>
                     </div>
                   </div>
                 ))}
@@ -753,8 +758,8 @@ export default function CareTeamWorkspace({ readOnly: readOnlyProp = false }: { 
             {/* Department Staffing Distribution (DB-backed) */}
             <div className="rounded-2xl border border-black/[0.08] bg-white p-3.5 shadow-[0_2px_12px_rgba(0,0,0,0.02)] xl:col-span-2">
               <div className="mb-3 flex items-center justify-between">
-                <h3 className="text-[12.5px] font-bold text-[#0c3b63] text-left">
-                  Department Staffing Breakdown <span className="text-[10px] font-normal text-slate-400">({totalStaffCount} Registered)</span>
+                <h3 className="text-sm font-bold text-[#0c3b63] text-left">
+                  Department Staffing Breakdown <span className="text-xs font-normal text-slate-400">({totalStaffCount} Registered)</span>
                 </h3>
               </div>
               <div className="space-y-2.5 text-left">
@@ -763,7 +768,7 @@ export default function CareTeamWorkspace({ readOnly: readOnlyProp = false }: { 
                 ) : (
                   liveWorkload.map((w) => (
                     <div key={w.dept} className="space-y-1">
-                      <div className="flex items-center justify-between text-[11px]">
+                      <div className="flex items-center justify-between text-xs">
                         <span className="font-semibold text-slate-700">{w.dept}</span>
                         <span className="font-bold text-slate-500">{w.count} staff ({w.pct}%)</span>
                       </div>
@@ -779,17 +784,18 @@ export default function CareTeamWorkspace({ readOnly: readOnlyProp = false }: { 
         </div>
 
         {/* Live AI Care Team Copilot */}
-        {showCopilot && (
-          <aside className="w-full lg:w-[310px] shrink-0 border border-black/[0.08] bg-white rounded-2xl p-4 shadow-[0_2px_12px_rgba(0,0,0,0.02)] flex flex-col lg:h-[780px] lg:sticky lg:top-6 text-left animate-in slide-in-from-right-3 duration-300">
+        <WorkspaceAssistant title="Care Team Copilot" open={assistantOpen} onClose={() => setAssistantOpen(false)} docked={showCopilot}>
+          <aside className="w-full min-w-0 border border-black/[0.08] bg-white rounded-2xl p-4 shadow-[0_2px_12px_rgba(0,0,0,0.02)] flex flex-col 2xl:min-h-[640px] text-left animate-in slide-in-from-right-3 duration-300">
             {/* Header */}
             <div className="flex items-center justify-between border-b border-black/[0.06] pb-3 mb-2">
-              <span className="flex items-center gap-1.5 text-[13.5px] font-extrabold text-[#0a5aa8]">
+              <span className="flex items-center gap-1.5 text-sm font-extrabold text-[#0a5aa8]">
                 <Sparkles size={15} /> Care Team Copilot
               </span>
               <button 
                 type="button" 
+                aria-label="Hide Care Team Copilot"
                 onClick={() => setShowCopilot(false)}
-                className="text-slate-400 hover:text-slate-600"
+                className="hidden text-slate-500 hover:text-slate-700 2xl:block"
               >
                 <X size={14} />
               </button>
@@ -802,7 +808,7 @@ export default function CareTeamWorkspace({ readOnly: readOnlyProp = false }: { 
                   key={t}
                   type="button"
                   onClick={() => setCopilotTab(t as any)}
-                  className="relative pb-2 text-[12px] font-semibold transition focus:outline-none"
+                  className="relative pb-2 text-xs font-semibold transition focus:outline-none"
                   style={{ color: copilotTab === t ? "#0078d4" : "#6b7280" }}
                 >
                   {t}
@@ -816,17 +822,17 @@ export default function CareTeamWorkspace({ readOnly: readOnlyProp = false }: { 
               {copilotTab === "Insights" && (
                 <>
                   <div>
-                    <div className="mb-2 text-[10px] font-bold uppercase tracking-wide text-slate-400">Live Staffing Insights</div>
+                    <div className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-400">Live Staffing Insights</div>
                     <div className="space-y-2">
                       <div className="rounded-xl border border-black/[0.05] bg-slate-50/50 p-2.5">
-                        <div className="text-[11.5px] font-bold text-slate-700">Active Clinical Duty</div>
-                        <p className="text-[10.5px] leading-snug text-slate-500 mt-1">
+                        <div className="text-xs font-bold text-slate-700">Active Clinical Duty</div>
+                        <p className="text-xs leading-snug text-slate-500 mt-1">
                           {doctorsOnDuty} Doctors and {nursesOnDuty} Nurses marked available on roster.
                         </p>
                       </div>
                       <div className="rounded-xl border border-black/[0.05] bg-slate-50/50 p-2.5">
-                        <div className="text-[11.5px] font-bold text-slate-700">Patient Load</div>
-                        <p className="text-[10.5px] leading-snug text-slate-500 mt-1">
+                        <div className="text-xs font-bold text-slate-700">Patient Load</div>
+                        <p className="text-xs leading-snug text-slate-500 mt-1">
                           {activePatientsCount} active encounters ({criticalCasesCount} triaged, {inConsultCount} in consult).
                         </p>
                       </div>
@@ -835,14 +841,14 @@ export default function CareTeamWorkspace({ readOnly: readOnlyProp = false }: { 
 
                   {/* Quick Ask */}
                   <div>
-                    <div className="mb-2 text-[10px] font-bold uppercase tracking-wide text-slate-400">Quick Ask</div>
+                    <div className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-400">Quick Ask</div>
                     <div className="flex flex-wrap gap-1.5">
                       {CT_QUICK.map((q) => (
                         <button
                           key={q}
                           type="button"
                           onClick={() => handleAskCopilot(q)}
-                          className="rounded-full border border-black/[0.08] bg-white/70 px-2.5 py-1 text-[10.5px] font-semibold text-slate-600 hover:border-[#0078d4]/40 hover:text-[#0a5aa8] transition"
+                          className="rounded-full border border-black/[0.08] bg-white/70 px-2.5 py-1 text-xs font-semibold text-slate-600 hover:border-[#0078d4]/40 hover:text-[#0a5aa8] transition"
                         >
                           {q}
                         </button>
@@ -854,16 +860,16 @@ export default function CareTeamWorkspace({ readOnly: readOnlyProp = false }: { 
 
               {copilotTab === "Tasks" && (
                 <div className="space-y-2">
-                  <div className="mb-2 text-[10px] font-bold uppercase tracking-wide text-slate-400">Active Queue Checkpoints</div>
+                  <div className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-400">Active Queue Checkpoints</div>
                   {(activeEncounters || []).length === 0 ? (
-                    <div className="p-4 text-center text-[11px] text-slate-400 border border-dashed border-slate-200 rounded-xl">
+                    <div className="p-4 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">
                       No active encounters awaiting coordinator review.
                     </div>
                   ) : (
                     (activeEncounters || []).slice(0, 6).map((enc: any) => (
-                      <div key={enc.encounter_id} className="p-2.5 rounded-lg border border-black/[0.05] bg-slate-50/70 text-[11px] flex items-center justify-between">
+                      <div key={enc.encounter_id} className="p-2.5 rounded-lg border border-black/[0.05] bg-slate-50/70 text-xs flex items-center justify-between">
                         <span className="font-semibold text-slate-700 truncate">{enc.department || "OPD"} · {enc.status}</span>
-                        <span className="text-[9.5px] font-mono text-slate-400">{enc.patient_id.slice(0, 6)}</span>
+                        <span className="text-xs/none font-mono text-slate-400">{enc.patient_id.slice(0, 6)}</span>
                       </div>
                     ))
                   )}
@@ -878,18 +884,18 @@ export default function CareTeamWorkspace({ readOnly: readOnlyProp = false }: { 
                       const isMe = msg.who === "user";
                       return (
                         <div key={i} className={`flex ${isMe ? "justify-end" : "justify-start"}`}>
-                          <div className={`rounded-xl p-2.5 max-w-[230px] shadow-sm text-[11.5px] leading-snug font-medium ${
+                          <div className={`rounded-xl p-2.5 max-w-[230px] shadow-sm text-xs leading-snug font-medium ${
                             isMe ? "bg-[#0078d4] text-white-force rounded-br-none" : "bg-slate-100 text-slate-800 rounded-bl-none"
                           }`}>
                             <div>{msg.text}</div>
-                            <div className={`text-[8.5px] text-right mt-1 font-semibold ${isMe ? "text-white/70" : "text-slate-400"}`}>{msg.time}</div>
+                            <div className={`text-xs/none text-right mt-1 font-semibold ${isMe ? "text-white/70" : "text-slate-400"}`}>{msg.time}</div>
                           </div>
                         </div>
                       );
                     })}
                     {loadingChat && (
                       <div className="flex justify-start">
-                        <div className="rounded-xl p-2.5 bg-slate-100 text-slate-500 text-[11px] italic flex items-center gap-1.5">
+                        <div className="rounded-xl p-2.5 bg-slate-100 text-slate-500 text-xs italic flex items-center gap-1.5">
                           <span className="h-2 w-2 animate-bounce rounded-full bg-slate-400" />
                           <span className="h-2 w-2 animate-bounce rounded-full bg-slate-400 delay-100" />
                           <span className="h-2 w-2 animate-bounce rounded-full bg-slate-400 delay-200" />
@@ -925,14 +931,14 @@ export default function CareTeamWorkspace({ readOnly: readOnlyProp = false }: { 
               )}
             </div>
           </aside>
-        )}
+        </WorkspaceAssistant>
       </div>
     );
   };
 
   const renderDirectoryTab = () => {
     return (
-      <div className="grid gap-4 xl:grid-cols-[380px_1fr] text-left animate-in fade-in duration-300">
+      <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,380px)_minmax(0,1fr)] text-left animate-in fade-in duration-300">
         {/* Left Form: Onboard Practitioner */}
         <div className="space-y-4">
           <SectionTitle plain>{editingDoctorId ? "Edit Profile Details" : "Onboard Practitioner"}</SectionTitle>
@@ -941,7 +947,7 @@ export default function CareTeamWorkspace({ readOnly: readOnlyProp = false }: { 
             <div className="flex items-center justify-between mb-3 border-b border-black/[0.05] pb-2">
               <span className="font-bold text-xs uppercase tracking-wider text-[#0078d4]">Registration Details</span>
               {editingDoctorId && (
-                <button type="button" onClick={handleCancelEdit} className="text-[10px] font-bold text-red-500 hover:text-red-655 flex items-center gap-0.5">
+                <button type="button" onClick={handleCancelEdit} className="text-xs font-bold text-red-500 hover:text-red-655 flex items-center gap-0.5">
                   <X size={10} /> Cancel Edit
                 </button>
               )}
@@ -1161,15 +1167,17 @@ export default function CareTeamWorkspace({ readOnly: readOnlyProp = false }: { 
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block font-bold text-slate-500">Access Login PIN *</label>
+                  <label htmlFor="care-team-pin" className="block font-bold text-slate-600">{editingDoctorId ? "New login PIN (optional)" : "Login PIN *"}</label>
                   <input
+                    id="care-team-pin"
+                    autoComplete="new-password"
                     type="password"
                     placeholder="4-8 characters"
                     maxLength={8}
                     className="input text-xs w-full p-2 border border-black/[0.08] rounded-lg"
                     value={pin}
                     onChange={(e) => setPin(e.target.value)}
-                    required
+                    required={!editingDoctorId}
                   />
                 </div>
               </div>
@@ -1226,7 +1234,7 @@ export default function CareTeamWorkspace({ readOnly: readOnlyProp = false }: { 
                   >
                     <tab.icon size={13} className={isActive ? "text-[#0078d4]" : "opacity-70"} />
                     <span>{tab.label}</span>
-                    <span className="rounded-full px-1.5 py-0.2 bg-slate-100 text-[10px] font-extrabold">{tab.count}</span>
+                    <span className="rounded-full px-1.5 py-0.2 bg-slate-100 text-xs font-extrabold">{tab.count}</span>
                   </button>
                 );
               })}
@@ -1247,13 +1255,12 @@ export default function CareTeamWorkspace({ readOnly: readOnlyProp = false }: { 
             {/* Staff Table */}
             {filteredDoctors && filteredDoctors.length > 0 ? (
               <div className="overflow-x-auto">
-                <table className="w-full text-slate-800 text-[12.5px] text-left">
+                <table className="w-full text-slate-800 text-sm text-left">
                   <thead>
-                    <tr className="border-b border-black/[0.08] pb-2 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                    <tr className="border-b border-black/[0.08] pb-2 text-xs font-extrabold uppercase tracking-wider text-slate-400">
                       <th className="pb-2 pr-3">Staff Member</th>
                       <th className="pb-2 pr-3">Role / Specialty</th>
                       <th className="pb-2 pr-3">Room / Location</th>
-                      <th className="pb-2 pr-3 text-center">Login PIN</th>
                       <th className="pb-2 text-right">Actions</th>
                     </tr>
                   </thead>
@@ -1267,7 +1274,6 @@ export default function CareTeamWorkspace({ readOnly: readOnlyProp = false }: { 
                           <td className="py-3 pr-3 text-slate-500">
                             {doc.room ? `${doc.room} (${doc.floor || "Floor 1"})` : "—"}
                           </td>
-                          <td className="py-3 pr-3 text-center font-bold text-slate-650">{doc.access_pin || "1234"}</td>
                           <td className="py-3 text-right space-x-2">
                             <button
                               type="button"
@@ -1318,7 +1324,7 @@ export default function CareTeamWorkspace({ readOnly: readOnlyProp = false }: { 
                   <Calendar size={18} className="text-[#0078d4]" />
                   <span>Configure Roster Schedules for {schedulingDoctor.name}</span>
                 </h3>
-                <button type="button" onClick={() => setSchedulingDoctor(null)} className="text-[10px] font-bold text-slate-400 hover:text-slate-650">
+                <button type="button" onClick={() => setSchedulingDoctor(null)} className="text-xs font-bold text-slate-400 hover:text-slate-650">
                   ✕ Close
                 </button>
               </div>
@@ -1566,10 +1572,11 @@ export default function CareTeamWorkspace({ readOnly: readOnlyProp = false }: { 
         {/* Header Right Buttons */}
         {tab === "overview" && (
           <div className="flex items-center gap-2">
-            <button
+            <AssistantButton title="Care Team Copilot" onClick={() => setAssistantOpen(true)} />
+          <button
               type="button"
               onClick={() => setShowCopilot((prev) => !prev)}
-              className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition shadow-sm ${
+              className={`!hidden 2xl:!inline-flex flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition shadow-sm ${
                 showCopilot
                   ? "bg-sky-500/10 text-sky-600 border-sky-500/25"
                   : "bg-white text-slate-600 border-black/[0.08] hover:bg-slate-50"

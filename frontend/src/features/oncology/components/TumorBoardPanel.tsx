@@ -30,11 +30,11 @@ function TumorBoardCard({ tbCase, diagnosisId, readOnly }: { tbCase: any; diagno
     <Card>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="text-[14.5px] font-extrabold" style={{ color: "var(--ink)" }}>
+          <h3 className="text-sm font-extrabold" style={{ color: "var(--ink)" }}>
             Tumor Board · {tbCase.scheduled_date || "Date TBD"}
           </h3>
           {tbCase.attendees?.length > 0 && (
-            <p className="text-[12px]" style={{ color: "var(--muted)" }}>
+            <p className="text-xs" style={{ color: "var(--muted)" }}>
               {tbCase.attendees.map((a: any) => `${a.name} (${a.specialty})`).join(", ")}
             </p>
           )}
@@ -43,13 +43,13 @@ function TumorBoardCard({ tbCase, diagnosisId, readOnly }: { tbCase: any; diagno
       </div>
 
       {tbCase.case_summary && (
-        <p className="mt-3 text-[12.5px] leading-relaxed" style={{ color: "var(--dim)" }}>{tbCase.case_summary}</p>
+        <p className="mt-3 text-sm leading-relaxed" style={{ color: "var(--dim)" }}>{tbCase.case_summary}</p>
       )}
 
       <div className="mt-3">
-        <label className="mb-1 block text-[12px]" style={{ color: "var(--muted)" }}>MDT recommendation</label>
+        <label className="mb-1 block text-xs" style={{ color: "var(--muted)" }}>MDT recommendation</label>
         {readOnly || tbCase.status === "DISCUSSED" ? (
-          <p className="text-[12.5px] rounded-lg p-2.5" style={{ background: "var(--panel2)", border: "1px solid var(--glass-border)", color: "var(--ink)" }}>
+          <p className="text-sm rounded-lg p-2.5" style={{ background: "var(--panel2)", border: "1px solid var(--glass-border)", color: "var(--ink)" }}>
             {tbCase.recommendation || "Pending discussion."}
           </p>
         ) : (
@@ -59,13 +59,13 @@ function TumorBoardCard({ tbCase, diagnosisId, readOnly }: { tbCase: any; diagno
               onChange={(e) => setRecommendation(e.target.value)}
               rows={2}
               placeholder="Record the multidisciplinary team's recommendation..."
-              className="w-full rounded-lg p-2.5 text-[12.5px] outline-none"
+              className="w-full rounded-lg p-2.5 text-sm outline-none"
               style={{ background: "var(--panel2)", border: "1px solid var(--glass-border)", color: "var(--ink)" }}
             />
             <button
               onClick={saveRecommendation}
               disabled={busy || !recommendation.trim()}
-              className="btn text-[12px] !py-1.5 !px-3 font-bold self-start"
+              className="btn text-xs !py-1.5 !px-3 font-bold self-start"
               style={{ background: "linear-gradient(135deg, #10b981, #059669)", color: "white", border: "none" }}
             >
               {busy ? "Saving..." : "Mark discussed & save"}

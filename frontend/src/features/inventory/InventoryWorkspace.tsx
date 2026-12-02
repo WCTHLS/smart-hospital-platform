@@ -1,3 +1,4 @@
+import Modal from "../../components/Modal";
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -18,7 +19,8 @@ export default function InventoryWorkspace() {
   const [selectedLocation, setSelectedLocation] = useState("All Locations");
   const [worklistTab, setWorklistTab] = useState<"ALL" | "LOW_STOCK" | "OUT_OF_STOCK" | "EXPIRING" | "NON_MOVING">("ALL");
   const [currentPage, setCurrentPage] = useState(1);
-  const [rightRailOpen, setRightRailOpen] = useState(true);
+  const [rightRailOpen, setRightRailOpen] = useState(false);
+  const [inventoryNavOpen, setInventoryNavOpen] = useState(false);
   const [copilotExpanded, setCopilotExpanded] = useState(false);
   const [copilotInput, setCopilotInput] = useState("");
   const [copilotChat, setCopilotChat] = useState<Array<{ role: "user" | "ai"; text: string }>>([]);
@@ -145,17 +147,20 @@ export default function InventoryWorkspace() {
           />
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <button type="button" aria-controls="inventory-navigation" aria-expanded={inventoryNavOpen} onClick={() => setInventoryNavOpen((open) => !open)} className="btn ghost min-h-11 lg:hidden">
+            Inventory views
+          </button>
           <button
             type="button"
             onClick={() => setWorklistTab("LOW_STOCK")}
-            className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-700 hover:bg-rose-100"
+            className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-bold text-rose-700 hover:bg-rose-100"
           >
             Low Stock: {tabCounts.low}
           </button>
           <button
             type="button"
             onClick={() => setWorklistTab("EXPIRING")}
-            className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800 hover:bg-amber-100"
+            className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-800 hover:bg-amber-100"
           >
             Expiring: {tabCounts.expiring}
           </button>
@@ -167,7 +172,7 @@ export default function InventoryWorkspace() {
                 ? "border-[#0284c7] bg-[#e0f2fe] text-[#0284c7]"
                 : "border-[#cbd5e1] bg-white text-[#334155] hover:bg-[#f8fafc]"
             }`}
-            title={rightRailOpen ? "Hide AI Copilot & Right Panel" : "Open AI Copilot & Right Panel"}
+            aria-haspopup="dialog"
           >
             <Sparkles size={13} className="text-[#0284c7]" /> AI Copilot
           </button>
@@ -177,11 +182,11 @@ export default function InventoryWorkspace() {
       {/* ========================================================================= MAIN LAYOUT CONTAINER */}
       <div className="flex flex-col lg:flex-row flex-1 min-w-0 gap-4 items-start">
         {/* --------------------------------------------------------------------- LEFT SIDEBAR */}
-        <aside className="flex w-full lg:w-52 shrink-0 flex-col justify-between rounded-2xl border border-[#e2e8f0] bg-white py-3">
+        <aside id="inventory-navigation" className={`${inventoryNavOpen ? "flex" : "hidden"} w-full shrink-0 flex-col justify-between rounded-2xl border border-slate-200 bg-white py-3 lg:flex lg:w-52`}>
           <div className="space-y-4 px-3">
             {/* WORKSPACE SECTION */}
             <div>
-              <div className="px-2 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-[#94a3b8]">
+              <div className="px-2 pb-1.5 text-xs font-bold uppercase tracking-wider text-[#94a3b8]">
                 WORKSPACE
               </div>
               <nav className="space-y-0.5">
@@ -204,7 +209,7 @@ export default function InventoryWorkspace() {
                     <button
                       key={item.name}
                       type="button"
-                      onClick={() => setActiveSidebarNav(item.name)}
+                      onClick={() => { setActiveSidebarNav(item.name); setInventoryNavOpen(false); }}
                       className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
                         isActive
                           ? "bg-[#e0f2fe] text-[#0284c7] font-semibold"
@@ -221,7 +226,7 @@ export default function InventoryWorkspace() {
 
             {/* SYSTEM SECTION */}
             <div>
-              <div className="px-2 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-[#94a3b8]">
+              <div className="px-2 pb-1.5 text-xs font-bold uppercase tracking-wider text-[#94a3b8]">
                 SYSTEM
               </div>
               <nav className="space-y-0.5">
@@ -249,7 +254,7 @@ export default function InventoryWorkspace() {
                       </div>
                       {item.badge && (
                         <span
-                          className={`rounded-full px-1.5 py-0.2 text-[10px] font-bold ${
+                          className={`rounded-full px-1.5 py-0.2 text-xs font-bold ${
                             item.name === "Alerts"
                               ? "bg-rose-100 text-rose-600"
                               : "bg-[#f1f5f9] text-[#64748b]"
@@ -266,7 +271,7 @@ export default function InventoryWorkspace() {
 
             {/* INVENTORY MODULES SECTION */}
             <div>
-              <div className="px-2 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-[#94a3b8]">
+              <div className="px-2 pb-1.5 text-xs font-bold uppercase tracking-wider text-[#94a3b8]">
                 INVENTORY MODULES
               </div>
               <nav className="space-y-0.5">
@@ -299,7 +304,7 @@ export default function InventoryWorkspace() {
 
           {/* Bottom Location Selector */}
           <div className="border-t border-[#f1f5f9] px-3 pt-3">
-            <div className="mb-1 text-[10px] font-medium text-[#94a3b8]">Location</div>
+            <div className="mb-1 text-xs font-medium text-[#94a3b8]">Location</div>
             <div className="relative">
               <select
                 value={selectedLocation}
@@ -320,8 +325,8 @@ export default function InventoryWorkspace() {
         {/* --------------------------------------------------------------------- CENTER MAIN CONTENT */}
         <main className="flex-1 min-w-0 w-full space-y-4">
           {/* Header Title */}
-          <div className="flex items-baseline gap-2">
-            <h1 className="text-[17px] font-bold text-[#0f172a] tracking-tight">Inventory Command Center</h1>
+          <div className="flex flex-wrap items-baseline gap-2">
+            <h1 className="text-base font-bold text-[#0f172a] tracking-tight">Inventory Command Center</h1>
             <span className="text-xs text-[#64748b]">Real-time overview of inventory operations</span>
           </div>
 
@@ -334,11 +339,11 @@ export default function InventoryWorkspace() {
                 <div className="grid h-7 w-7 place-items-center rounded-lg bg-[#f0f9ff] text-[#0284c7]">
                   <Boxes size={15} />
                 </div>
-                <div className="text-[11px] font-medium">Total Items</div>
+                <div className="text-xs font-medium">Total Items</div>
               </div>
               <div className="mt-2 flex items-baseline justify-between">
                 <span className="text-lg font-extrabold text-[#0f172a]">{Number(kpis.totalItems).toLocaleString()}</span>
-                <span className="text-[10px] font-semibold text-[#0284c7] hover:underline cursor-pointer">View Items</span>
+                <span className="text-xs font-semibold text-[#0284c7] hover:underline cursor-pointer">View Items</span>
               </div>
             </div>
 
@@ -348,11 +353,11 @@ export default function InventoryWorkspace() {
                 <div className="grid h-7 w-7 place-items-center rounded-lg bg-[#f0fdf4] text-[#16a34a]">
                   <span className="font-bold text-xs">₹</span>
                 </div>
-                <div className="text-[11px] font-medium">Total Stock Value</div>
+                <div className="text-xs font-medium">Total Stock Value</div>
               </div>
               <div className="mt-2 flex items-baseline justify-between">
                 <span className="text-lg font-extrabold text-[#0f172a]">{kpis.stockValue}</span>
-                <span className="text-[10px] font-semibold text-[#0284c7] hover:underline cursor-pointer">View Valuation</span>
+                <span className="text-xs font-semibold text-[#0284c7] hover:underline cursor-pointer">View Valuation</span>
               </div>
             </div>
 
@@ -362,11 +367,11 @@ export default function InventoryWorkspace() {
                 <div className="grid h-7 w-7 place-items-center rounded-lg bg-[#f5f3ff] text-[#7c3aed]">
                   <FileText size={15} />
                 </div>
-                <div className="text-[11px] font-medium">Purchase Orders</div>
+                <div className="text-xs font-medium">Purchase Orders</div>
               </div>
               <div className="mt-2 flex items-baseline justify-between">
                 <span className="text-lg font-extrabold text-[#0f172a]">{kpis.purchaseOrders}</span>
-                <span className="text-[10px] font-semibold text-[#0284c7] hover:underline cursor-pointer">View Orders</span>
+                <span className="text-xs font-semibold text-[#0284c7] hover:underline cursor-pointer">View Orders</span>
               </div>
             </div>
 
@@ -376,11 +381,11 @@ export default function InventoryWorkspace() {
                 <div className="grid h-7 w-7 place-items-center rounded-lg bg-[#fff7ed] text-[#ea580c]">
                   <Truck size={15} />
                 </div>
-                <div className="text-[11px] font-medium">GRN Pending</div>
+                <div className="text-xs font-medium">GRN Pending</div>
               </div>
               <div className="mt-2 flex items-baseline justify-between">
                 <span className="text-lg font-extrabold text-[#0f172a]">{kpis.grnPending}</span>
-                <span className="text-[10px] font-semibold text-[#0284c7] hover:underline cursor-pointer">View GRNs</span>
+                <span className="text-xs font-semibold text-[#0284c7] hover:underline cursor-pointer">View GRNs</span>
               </div>
             </div>
 
@@ -390,11 +395,11 @@ export default function InventoryWorkspace() {
                 <div className="grid h-7 w-7 place-items-center rounded-lg bg-[#f0fdfa] text-[#0d9488]">
                   <ArrowLeftRight size={15} />
                 </div>
-                <div className="text-[11px] font-medium">Transfers In Transit</div>
+                <div className="text-xs font-medium">Transfers In Transit</div>
               </div>
               <div className="mt-2 flex items-baseline justify-between">
                 <span className="text-lg font-extrabold text-[#0f172a]">{kpis.transfersInTransit}</span>
-                <span className="text-[10px] font-semibold text-[#0284c7] hover:underline cursor-pointer">View Details</span>
+                <span className="text-xs font-semibold text-[#0284c7] hover:underline cursor-pointer">View Details</span>
               </div>
             </div>
 
@@ -404,11 +409,11 @@ export default function InventoryWorkspace() {
                 <div className="grid h-7 w-7 place-items-center rounded-lg bg-[#f8fafc] text-[#475569]">
                   <Users size={15} />
                 </div>
-                <div className="text-[11px] font-medium">Suppliers</div>
+                <div className="text-xs font-medium">Suppliers</div>
               </div>
               <div className="mt-2 flex items-baseline justify-between">
                 <span className="text-lg font-extrabold text-[#0f172a]">{kpis.suppliers}</span>
-                <span className="text-[10px] font-semibold text-[#0284c7] hover:underline cursor-pointer">View Suppliers</span>
+                <span className="text-xs font-semibold text-[#0284c7] hover:underline cursor-pointer">View Suppliers</span>
               </div>
             </div>
           </div>
@@ -419,7 +424,7 @@ export default function InventoryWorkspace() {
             <div className="rounded-xl border border-[#e2e8f0] bg-white p-4 shadow-xs">
               <div className="flex items-center justify-between">
                 <h2 className="text-xs font-bold text-[#0f172a]">Stock Overview</h2>
-                <button type="button" className="text-[10.5px] font-medium text-[#0284c7] hover:underline">
+                <button type="button" className="text-xs font-medium text-[#0284c7] hover:underline">
                   View Analytics
                 </button>
               </div>
@@ -453,7 +458,7 @@ export default function InventoryWorkspace() {
                   </svg>
                   <div className="absolute text-center leading-none">
                     <div className="text-sm font-extrabold text-[#0f172a]">{Number(kpis.totalItems).toLocaleString()}</div>
-                    <div className="text-[9px] font-semibold text-[#64748b]">Total Items</div>
+                    <div className="text-xs/none font-semibold text-[#64748b]">Total Items</div>
                   </div>
                 </div>
 
@@ -476,7 +481,7 @@ export default function InventoryWorkspace() {
             <div className="rounded-xl border border-[#e2e8f0] bg-white p-4 shadow-xs">
               <div className="flex items-center justify-between">
                 <h2 className="text-xs font-bold text-[#0f172a]">Stock Value by Category</h2>
-                <button type="button" className="text-[10.5px] font-medium text-[#0284c7] hover:underline">
+                <button type="button" className="text-xs font-medium text-[#0284c7] hover:underline">
                   View Full Report
                 </button>
               </div>
@@ -510,7 +515,7 @@ export default function InventoryWorkspace() {
                   </svg>
                   <div className="absolute text-center leading-none">
                     <div className="text-xs font-extrabold text-[#0f172a]">{kpis.stockValue}</div>
-                    <div className="text-[9px] font-semibold text-[#64748b]">Total Value</div>
+                    <div className="text-xs/none font-semibold text-[#64748b]">Total Value</div>
                   </div>
                 </div>
 
@@ -534,9 +539,9 @@ export default function InventoryWorkspace() {
           <div className="rounded-xl border border-[#e2e8f0] bg-white p-4 shadow-xs">
             {/* Header & Tabs Bar */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f1f5f9] pb-3">
-              <div className="flex items-center gap-3">
-                <h2 className="text-sm font-bold text-[#0f172a]">Inventory Worklist</h2>
-                <div className="flex items-center gap-1">
+              <div className="w-full min-w-0 space-y-2">
+                <h2 className="text-base font-bold text-slate-900">Inventory Worklist</h2>
+                <div className="flex flex-wrap items-center gap-1">
                   {[
                     { id: "ALL", label: "All Items", count: Number(tabCounts.all).toLocaleString() },
                     { id: "LOW_STOCK", label: "Low Stock", count: Number(tabCounts.low).toLocaleString() },
@@ -553,14 +558,15 @@ export default function InventoryWorkspace() {
                           setWorklistTab(tab.id as any);
                           setCurrentPage(1);
                         }}
-                        className={`flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+                        aria-pressed={isActive}
+                        className={`flex min-h-11 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold transition ${
                           isActive
                             ? "bg-[#e0f2fe] text-[#0284c7]"
                             : "text-[#64748b] hover:bg-[#f8fafc] hover:text-[#0f172a]"
                         }`}
                       >
                         <span>{tab.label}</span>
-                        <span className={`text-[10px] ${isActive ? "text-[#0284c7]" : "text-[#94a3b8]"}`}>
+                        <span className={`text-xs ${isActive ? "text-[#0284c7]" : "text-[#94a3b8]"}`}>
                           {tab.count}
                         </span>
                       </button>
@@ -602,7 +608,7 @@ export default function InventoryWorkspace() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-[#f1f5f9] text-[10.5px] font-bold uppercase text-[#94a3b8]">
+                  <tr className="border-b border-[#f1f5f9] text-xs font-bold uppercase text-[#94a3b8]">
                     <th className="py-2.5 pr-3 font-semibold">ITEM CODE</th>
                     <th className="py-2.5 px-3 font-semibold">ITEM NAME</th>
                     <th className="py-2.5 px-3 font-semibold">CATEGORY</th>
@@ -633,7 +639,7 @@ export default function InventoryWorkspace() {
                         <td className="py-3 px-3 text-right text-[#64748b]">{maxVal}</td>
                         <td className="py-3 px-3">
                           <span
-                            className={`inline-block rounded-md px-2 py-0.5 text-[10.5px] font-semibold ${
+                            className={`inline-block rounded-md px-2 py-0.5 text-xs font-semibold ${
                               row.status === "In Stock"
                                 ? "bg-emerald-50 text-emerald-600 border border-emerald-200"
                                 : row.status === "Low Stock"
@@ -672,25 +678,28 @@ export default function InventoryWorkspace() {
             </div>
 
             {/* Pagination Footer */}
-            <div className="flex items-center justify-between border-t border-[#f1f5f9] pt-3 text-xs text-[#64748b]">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3 text-xs text-slate-600">
               <div>
                 Showing {filteredItems.length === 0 ? 0 : startIndex + 1} to {endIndex} of {filteredItems.length} items
               </div>
               <div className="flex items-center gap-1">
                 <button
                   type="button"
+                  aria-label="Previous inventory page"
                   disabled={safeCurrentPage <= 1}
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                   className="grid h-7 w-7 place-items-center rounded border border-[#e2e8f0] bg-white text-[#64748b] hover:bg-[#f8fafc] disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <ChevronLeft size={13} />
                 </button>
+                <span className="px-2 sm:hidden">Page {safeCurrentPage} of {totalPages}</span>
                 {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
                   <button
                     key={page}
                     type="button"
                     onClick={() => setCurrentPage(page)}
-                    className={`grid h-7 w-7 place-items-center rounded text-xs font-semibold ${
+                    aria-current={safeCurrentPage === page ? "page" : undefined}
+                    className={`hidden h-7 w-7 place-items-center rounded text-xs font-semibold sm:grid ${
                       safeCurrentPage === page
                         ? "border border-[#0284c7] bg-[#e0f2fe] text-[#0284c7]"
                         : "border border-[#e2e8f0] bg-white text-[#475569] hover:bg-[#f8fafc]"
@@ -701,6 +710,7 @@ export default function InventoryWorkspace() {
                 ))}
                 <button
                   type="button"
+                  aria-label="Next inventory page"
                   disabled={safeCurrentPage >= totalPages}
                   onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                   className="grid h-7 w-7 place-items-center rounded border border-[#e2e8f0] bg-white text-[#64748b] hover:bg-[#f8fafc] disabled:opacity-40 disabled:cursor-not-allowed"
@@ -719,7 +729,7 @@ export default function InventoryWorkspace() {
             <div className="rounded-xl border border-[#e2e8f0] bg-white p-4 shadow-xs">
               <div className="flex items-center justify-between border-b border-[#f1f5f9] pb-2">
                 <h3 className="text-xs font-bold text-[#0f172a]">Recent Purchase Orders</h3>
-                <button type="button" className="text-[10px] font-semibold text-[#0284c7] hover:underline">
+                <button type="button" className="text-xs font-semibold text-[#0284c7] hover:underline">
                   View All
                 </button>
               </div>
@@ -728,10 +738,10 @@ export default function InventoryWorkspace() {
                   <div key={p.po} className="flex items-center justify-between border-b border-[#f8fafc] pb-1.5 last:border-0">
                     <div>
                       <div className="font-mono font-bold text-[#0284c7]">{p.po}</div>
-                      <div className="text-[10px] text-[#64748b]">{p.supplier} • {p.date}</div>
+                      <div className="text-xs text-[#64748b]">{p.supplier} • {p.date}</div>
                     </div>
                     <div className="text-right">
-                      <span className={`inline-block rounded px-1.5 py-0.5 text-[9.5px] font-semibold ${
+                      <span className={`inline-block rounded px-1.5 py-0.5 text-xs/none font-semibold ${
                         p.status === "Delivered"
                           ? "bg-emerald-50 text-emerald-600"
                           : p.status === "Approved"
@@ -740,7 +750,7 @@ export default function InventoryWorkspace() {
                       }`}>
                         {p.status}
                       </span>
-                      <div className="text-[11px] font-bold text-[#0f172a]">{p.value}</div>
+                      <div className="text-xs font-bold text-[#0f172a]">{p.value}</div>
                     </div>
                   </div>
                 ))}
@@ -751,7 +761,7 @@ export default function InventoryWorkspace() {
             <div className="rounded-xl border border-[#e2e8f0] bg-white p-4 shadow-xs">
               <div className="flex items-center justify-between border-b border-[#f1f5f9] pb-2">
                 <h3 className="text-xs font-bold text-[#0f172a]">Expiring Items (Next 30 Days)</h3>
-                <button type="button" className="text-[10px] font-semibold text-[#0284c7] hover:underline">
+                <button type="button" className="text-xs font-semibold text-[#0284c7] hover:underline">
                   View All
                 </button>
               </div>
@@ -760,11 +770,11 @@ export default function InventoryWorkspace() {
                   <div key={e.name} className="flex items-center justify-between border-b border-[#f8fafc] pb-1.5 last:border-0">
                     <div>
                       <div className="font-bold text-[#0f172a]">{e.name}</div>
-                      <div className="text-[10px] text-[#64748b]">Batch: {e.batch} • Exp: {e.exp}</div>
+                      <div className="text-xs text-[#64748b]">Batch: {e.batch} • Exp: {e.exp}</div>
                     </div>
                     <div className="text-right">
                       <span className="font-bold text-[#e11d48]">{e.qty}</span>
-                      <div className="text-[9.5px] text-[#94a3b8]">Units</div>
+                      <div className="text-xs/none text-[#94a3b8]">Units</div>
                     </div>
                   </div>
                 ))}
@@ -778,7 +788,7 @@ export default function InventoryWorkspace() {
             <div className="rounded-xl border border-[#e2e8f0] bg-white p-4 shadow-xs">
               <div className="flex items-center justify-between border-b border-[#f1f5f9] pb-2">
                 <h3 className="text-xs font-bold text-[#0f172a]">Top Consumed Items (This Month)</h3>
-                <button type="button" className="text-[10px] font-semibold text-[#0284c7] hover:underline">
+                <button type="button" className="text-xs font-semibold text-[#0284c7] hover:underline">
                   View Report
                 </button>
               </div>
@@ -788,7 +798,7 @@ export default function InventoryWorkspace() {
                     <div className="font-bold text-[#0f172a]">{c.name}</div>
                     <div className="text-right">
                       <span className="font-bold text-[#0284c7]">{c.qty || c.consumed}</span>
-                      <span className="ml-1 text-[10px] text-[#64748b]">{c.unit}</span>
+                      <span className="ml-1 text-xs text-[#64748b]">{c.unit}</span>
                     </div>
                   </div>
                 ))}
@@ -802,14 +812,14 @@ export default function InventoryWorkspace() {
             <div className="rounded-xl border border-[#e2e8f0] bg-white p-4 shadow-xs">
               <div className="flex items-center justify-between border-b border-[#f1f5f9] pb-2">
                 <h3 className="text-xs font-bold text-[#0f172a]">Store-wise Stock Status</h3>
-                <button type="button" className="text-[10px] font-semibold text-[#0284c7] hover:underline">
+                <button type="button" className="text-xs font-semibold text-[#0284c7] hover:underline">
                   View All
                 </button>
               </div>
               <div className="mt-2 overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="text-[10px] text-[#94a3b8] uppercase">
+                    <tr className="text-xs text-[#94a3b8] uppercase">
                       <th className="pb-1.5 font-semibold">Store / Location</th>
                       <th className="pb-1.5 text-right font-semibold">Total</th>
                       <th className="pb-1.5 text-right font-semibold text-emerald-600">In Stock</th>
@@ -838,14 +848,14 @@ export default function InventoryWorkspace() {
             <div className="rounded-xl border border-[#e2e8f0] bg-white p-4 shadow-xs">
               <div className="flex items-center justify-between border-b border-[#f1f5f9] pb-2">
                 <h3 className="text-xs font-bold text-[#0f172a]">Supplier Performance (Top 5)</h3>
-                <button type="button" className="text-[10px] font-semibold text-[#0284c7] hover:underline">
+                <button type="button" className="text-xs font-semibold text-[#0284c7] hover:underline">
                   View Report
                 </button>
               </div>
               <div className="mt-2 overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="text-[10px] text-[#94a3b8] uppercase">
+                    <tr className="text-xs text-[#94a3b8] uppercase">
                       <th className="pb-1.5 font-semibold">Supplier</th>
                       <th className="pb-1.5 text-center font-semibold">On-time Delivery</th>
                       <th className="pb-1.5 text-center font-semibold">Quality Score</th>
@@ -877,14 +887,14 @@ export default function InventoryWorkspace() {
             <div className="rounded-xl border border-[#e2e8f0] bg-white p-4 shadow-xs">
               <div className="flex items-center justify-between border-b border-[#f1f5f9] pb-2">
                 <h3 className="text-xs font-bold text-[#0f172a]">Inventory Valuation Summary</h3>
-                <button type="button" className="text-[10px] font-semibold text-[#0284c7] hover:underline">
+                <button type="button" className="text-xs font-semibold text-[#0284c7] hover:underline">
                   View Report
                 </button>
               </div>
               <div className="mt-2 flex items-center justify-between gap-4 text-xs">
                 {/* Value list */}
                 <div className="space-y-1">
-                  <div className="text-[11px] font-bold text-[#64748b]">Total Stock Value: <b className="text-sm font-extrabold text-[#0f172a]">{kpis.stockValue}</b></div>
+                  <div className="text-xs font-bold text-[#64748b]">Total Stock Value: <b className="text-sm font-extrabold text-[#0f172a]">{kpis.stockValue}</b></div>
                   {categoryValueSegments.map((seg: any) => (
                     <div key={seg.label} className="text-[#334155]">
                       {seg.label} <span className="font-bold text-[#0f172a]">{seg.value}</span>
@@ -913,8 +923,9 @@ export default function InventoryWorkspace() {
         </main>
 
         {/* --------------------------------------------------------------------- RIGHT RAIL (AI COPILOT, ALERTS, TASKS) */}
-        {rightRailOpen ? (
-          <aside className="w-full xl:w-72 shrink-0 flex-col rounded-2xl border border-[#e2e8f0] bg-white p-3 space-y-3.5 flex animate-in slide-in-from-right duration-200">
+        {rightRailOpen && (
+          <Modal title="Inventory Copilot" onClose={() => setRightRailOpen(false)} className="!max-w-lg p-4">
+          <aside className="min-h-0 space-y-3.5 overflow-y-auto">
             {/* Header with Hide/Close Action */}
             <div className="flex items-center justify-between border-b border-[#f1f5f9] pb-2">
               <div className="flex items-center gap-1.5 text-xs font-bold text-[#0f172a]">
@@ -925,7 +936,7 @@ export default function InventoryWorkspace() {
                 type="button"
                 onClick={() => setRightRailOpen(false)}
                 className="grid h-6 w-6 place-items-center rounded-md text-[#64748b] hover:bg-[#f1f5f9] hover:text-[#0f172a]"
-                title="Hide Copilot & Right Panel"
+                aria-label="Close Inventory Copilot"
               >
                 <X size={14} />
               </button>
@@ -935,7 +946,7 @@ export default function InventoryWorkspace() {
             <div className="rounded-xl border border-[#f1f5f9] bg-[#fafafa] p-3 shadow-2xs">
               <div className="flex items-center justify-between border-b border-[#e2e8f0] pb-2">
                 <h3 className="text-xs font-bold text-[#0f172a]">Inventory Alerts</h3>
-                <button type="button" onClick={() => setWorklistTab("LOW_STOCK")} className="text-[10px] font-semibold text-[#0284c7] hover:underline">
+                <button type="button" onClick={() => setWorklistTab("LOW_STOCK")} className="text-xs font-semibold text-[#0284c7] hover:underline">
                   Filter Low
                 </button>
               </div>
@@ -949,8 +960,8 @@ export default function InventoryWorkspace() {
                   <div key={i} className="flex items-start gap-2">
                     <a.icon size={14} className={`mt-0.5 shrink-0 ${a.color}`} />
                     <div className="flex-1 leading-tight">
-                      <div className="font-bold text-[#0f172a] text-[11px]">{a.title}</div>
-                      <div className="text-[10px] text-[#64748b]">{a.sub}</div>
+                      <div className="font-bold text-[#0f172a] text-xs">{a.title}</div>
+                      <div className="text-xs text-[#64748b]">{a.sub}</div>
                     </div>
                   </div>
                 ))}
@@ -971,7 +982,7 @@ export default function InventoryWorkspace() {
                       onChange={() => toggleTask(t.id)}
                       className="h-3.5 w-3.5 rounded border-[#cbd5e1] text-[#0284c7] focus:ring-[#0284c7]"
                     />
-                    <span className={`text-[11.5px] ${t.done ? "line-through text-[#94a3b8]" : "text-[#334155]"}`}>
+                    <span className={`text-xs ${t.done ? "line-through text-[#94a3b8]" : "text-[#334155]"}`}>
                       {t.text}
                     </span>
                   </label>
@@ -985,7 +996,7 @@ export default function InventoryWorkspace() {
                 <div className="flex items-center gap-1.5">
                   <Sparkles size={13} className="text-[#0284c7]" />
                   <h3 className="text-xs font-bold text-[#0369a1]">Inventory Copilot</h3>
-                  <span className="rounded bg-[#0284c7] px-1 py-0.2 text-[8.5px] font-bold text-white uppercase">
+                  <span className="rounded bg-[#0284c7] px-1 py-0.2 text-xs/none font-bold text-white uppercase">
                     Live
                   </span>
                 </div>
@@ -1000,8 +1011,8 @@ export default function InventoryWorkspace() {
               </div>
 
               <div className="mt-2 text-xs space-y-1.5">
-                <div className="text-[10.5px] font-bold text-[#0c4a6e]">Live Stock Summary</div>
-                <ul className="space-y-1 text-[10.5px] text-[#0369a1]">
+                <div className="text-xs font-bold text-[#0c4a6e]">Live Stock Summary</div>
+                <ul className="space-y-1 text-xs text-[#0369a1]">
                   <li className="flex items-start gap-1.5">
                     <span className="font-bold">•</span>
                     <span>{kpis.totalItems} SKUs tracked · Value: {kpis.stockValue}.</span>
@@ -1018,7 +1029,7 @@ export default function InventoryWorkspace() {
                 {copilotChat.length > 0 && (
                   <div className="mt-2 space-y-1.5 rounded-lg border border-[#bae6fd] bg-white p-2 max-h-40 overflow-y-auto">
                     {copilotChat.map((msg, i) => (
-                      <div key={i} className={`text-[10.5px] ${msg.role === "user" ? "font-bold text-[#0f172a]" : "text-[#0284c7]"}`}>
+                      <div key={i} className={`text-xs ${msg.role === "user" ? "font-bold text-[#0f172a]" : "text-[#0284c7]"}`}>
                         {msg.role === "user" ? "You: " : "AI: "}{msg.text}
                       </div>
                     ))}
@@ -1033,11 +1044,13 @@ export default function InventoryWorkspace() {
                       value={copilotInput}
                       onChange={(e) => setCopilotInput(e.target.value)}
                       onKeyDown={(e) => e.key === "Enter" && handleAskCopilot()}
-                      placeholder="Ask about reorders, stock..."
-                      className="h-7 w-full rounded-lg border border-[#bae6fd] bg-white pl-2 pr-7 text-[10.5px] text-[#0f172a] placeholder-[#94a3b8] outline-none focus:border-[#0284c7]"
+                      aria-label="Ask about inventory"
+                      placeholder="Ask about reorders or stock"
+                      className="h-7 w-full rounded-lg border border-[#bae6fd] bg-white pl-2 pr-7 text-xs text-[#0f172a] placeholder-[#94a3b8] outline-none focus:border-[#0284c7]"
                     />
                     <button
                       type="button"
+                      aria-label="Send question"
                       onClick={() => handleAskCopilot()}
                       className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[#0284c7] hover:text-[#0369a1]"
                     >
@@ -1055,16 +1068,7 @@ export default function InventoryWorkspace() {
               </div>
             </div>
           </aside>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setRightRailOpen(true)}
-            className="fixed right-0 top-1/2 -translate-y-1/2 z-30 flex flex-col items-center gap-1.5 rounded-l-xl border-y border-l border-[#bae6fd] bg-[#f0f9ff] py-3 px-1.5 text-xs font-bold text-[#0284c7] shadow-md hover:bg-[#e0f2fe] transition"
-            title="Open AI Copilot & Operations Panel"
-          >
-            <Sparkles size={14} className="text-[#0284c7]" />
-            <span className="[writing-mode:vertical-lr] tracking-wider text-[10px] font-extrabold uppercase">AI Copilot</span>
-          </button>
+          </Modal>
         )}
 
       </div>

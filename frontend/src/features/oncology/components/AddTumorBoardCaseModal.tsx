@@ -71,7 +71,7 @@ export default function AddTumorBoardCaseModal({ patientId, diagnosisId, onClose
           </div>
 
           <div>
-            <div className="mb-1.5 text-[12px] font-semibold" style={{ color: "var(--muted)" }}>Attendees</div>
+            <div className="mb-1.5 text-xs font-semibold" style={{ color: "var(--muted)" }}>Attendees</div>
             <div className="space-y-1.5">
               {attendees.map((a, i) => (
                 <div key={i} className="grid grid-cols-[1fr_1fr_auto] gap-2">
@@ -83,7 +83,7 @@ export default function AddTumorBoardCaseModal({ patientId, diagnosisId, onClose
                 </div>
               ))}
             </div>
-            <button onClick={addAttendeeRow} className="mt-1.5 inline-flex items-center gap-1 text-[12px] font-semibold" style={{ color: "var(--cyan)" }}>
+            <button onClick={addAttendeeRow} className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold" style={{ color: "var(--cyan)" }}>
               <Plus size={13} /> Add attendee
             </button>
           </div>
@@ -93,7 +93,7 @@ export default function AddTumorBoardCaseModal({ patientId, diagnosisId, onClose
           </Field>
 
           {error && (
-            <div className="rounded-lg px-3 py-2 text-[12px]" style={{ background: "rgba(239,68,68,.1)", color: "#b91c1c", border: "1px solid rgba(239,68,68,.3)" }}>
+            <div className="rounded-lg px-3 py-2 text-xs" style={{ background: "rgba(239,68,68,.1)", color: "#b91c1c", border: "1px solid rgba(239,68,68,.3)" }}>
               {error}
             </div>
           )}

@@ -151,7 +151,7 @@ export default function AdminPortal() {
     setRoom(d.room);
     setFloor(d.floor);
     setFee(String(d.opd_fee));
-    setPin(d.access_pin);
+    setPin("");
     setSchedulingDoctor(null); // Close scheduling view if open
     setErrorMsg("");
     setSuccessMsg("");
@@ -297,7 +297,7 @@ export default function AdminPortal() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name || !experience || !room || !floor || !pin) {
+    if (!name || !experience || !room || !floor || (!editingDoctorId && !pin.trim())) {
       setErrorMsg("Please fill out all required fields.");
       return;
     }
@@ -350,7 +350,7 @@ export default function AdminPortal() {
           experience_years: parseInt(experience, 10),
           room,
           floor,
-          access_pin: pin,
+          access_pin: pin.trim() || undefined,
           opd_fee: payloadFee,
         });
         setSuccessMsg(`Successfully updated ${name}!`);
@@ -363,7 +363,7 @@ export default function AdminPortal() {
           experience_years: parseInt(experience, 10),
           room,
           floor,
-          access_pin: pin,
+          access_pin: pin.trim(),
           opd_fee: payloadFee,
         });
         setSuccessMsg(`Successfully registered ${name} (${role})!`);
@@ -386,17 +386,17 @@ export default function AdminPortal() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       {/* Header Banner */}
       <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
         <div>
           <h1 className="grad-text-page text-3xl font-extrabold tracking-tight">⚙ Hospital Administration</h1>
-          <p className="text-[13px]" style={{ color: "var(--muted)" }}>
+          <p className="text-sm" style={{ color: "var(--muted)" }}>
             Configure staff directory, OPD rosters, lab operating hours, slot durations, and capacity limits.
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--cyan)]/20 bg-[var(--cyan)]/5 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[var(--cyan)]">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--cyan)]/20 bg-[var(--cyan)]/5 px-3 py-1 text-xs font-bold uppercase tracking-wider text-[var(--cyan)]">
             <Landmark size={12} /> Master Admin Session
           </span>
         </div>
@@ -442,7 +442,7 @@ export default function AdminPortal() {
 
       {/* TAB 3: PATIENT CREDENTIALS MANAGEMENT */}
       {adminTab === "PATIENTS" && (
-        <div className="grid gap-6 lg:grid-cols-[400px_1fr] animate-in fade-in duration-300">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,400px)_minmax(0,1fr)] animate-in fade-in duration-300">
           <div className="space-y-4">
             <SectionTitle plain>Set / Reset Patient Portal Password</SectionTitle>
             <Card className="space-y-4">
@@ -482,7 +482,7 @@ export default function AdminPortal() {
                   <div className="flex items-center justify-between border-b border-slate-200 pb-2">
                     <div>
                       <div className="font-bold text-slate-900">{editingPatient.full_name}</div>
-                      <div className="text-[11px] font-mono text-slate-500">{editingPatient.mrn}</div>
+                      <div className="text-xs font-mono text-slate-500">{editingPatient.mrn}</div>
                     </div>
                     <button
                       type="button"
@@ -568,7 +568,7 @@ export default function AdminPortal() {
               ) : (
                 <table className="w-full min-w-[540px] text-left text-xs">
                   <thead>
-                    <tr className="border-b border-slate-200 text-[10.5px] font-extrabold uppercase text-slate-400">
+                    <tr className="border-b border-slate-200 text-xs font-extrabold uppercase text-slate-400">
                       <th className="py-2 pr-3">Patient &amp; MRN</th>
                       <th className="py-2 pr-3">Mobile</th>
                       <th className="py-2 pr-3">Portal Access</th>
@@ -580,7 +580,7 @@ export default function AdminPortal() {
                       <tr key={pt.patient_id} className="hover:bg-slate-50/70">
                         <td className="py-2.5 pr-3">
                           <div className="font-bold text-slate-800">{pt.full_name}</div>
-                          <div className="font-mono text-[10.5px] text-slate-500">{pt.mrn}</div>
+                          <div className="font-mono text-xs text-slate-500">{pt.mrn}</div>
                         </td>
                         <td className="py-2.5 pr-3 font-mono text-slate-700">{pt.mobile || "—"}</td>
                         <td className="py-2.5 pr-3">
@@ -599,7 +599,7 @@ export default function AdminPortal() {
                               setErrorMsg("");
                               setSuccessMsg("");
                             }}
-                            className="btn ghost !py-1 !px-2.5 text-[11px] font-bold"
+                            className="btn ghost !py-1 !px-2.5 text-xs font-bold"
                           >
                             <KeyRound size={12} /> Set Password
                           </button>
@@ -639,7 +639,7 @@ export default function AdminPortal() {
             ))}
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-[440px_1fr]">
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,440px)_minmax(0,1fr)]">
             {/* Lab Slot Timings Form */}
             <div className="space-y-4">
               <SectionTitle plain>Configure Operating Hours &amp; Slots</SectionTitle>
@@ -647,7 +647,7 @@ export default function AdminPortal() {
                 <div className="flex items-center justify-between mb-1 pb-2 border-b border-slate-200">
                   <div className="flex items-center gap-2">
                     <Clock className="text-[var(--cyan)]" size={16} />
-                    <span className="font-extrabold text-[12px] text-[var(--cyan)] uppercase tracking-wider">
+                    <span className="font-extrabold text-xs text-[var(--cyan)] uppercase tracking-wider">
                       {labCategory === "ALL" ? "Global Lab Timings" : `${labCategory} Department`}
                     </span>
                   </div>
@@ -680,29 +680,29 @@ export default function AdminPortal() {
                           {dayState.active && (
                             <div className="grid grid-cols-4 gap-2 mt-2">
                               <div>
-                                <span className="block text-[10px] text-[var(--dim)] mb-0.5">Start</span>
+                                <span className="block text-xs text-[var(--dim)] mb-0.5">Start</span>
                                 <input
                                   type="time"
                                   value={dayState.start}
                                   onChange={(e) => handleLabTimeChange(idx, "start", e.target.value)}
-                                  className="input !py-0.5 !px-1 text-[11px] font-bold"
+                                  className="input !py-0.5 !px-1 text-xs font-bold"
                                 />
                               </div>
                               <div>
-                                <span className="block text-[10px] text-[var(--dim)] mb-0.5">End</span>
+                                <span className="block text-xs text-[var(--dim)] mb-0.5">End</span>
                                 <input
                                   type="time"
                                   value={dayState.end}
                                   onChange={(e) => handleLabTimeChange(idx, "end", e.target.value)}
-                                  className="input !py-0.5 !px-1 text-[11px] font-bold"
+                                  className="input !py-0.5 !px-1 text-xs font-bold"
                                 />
                               </div>
                               <div>
-                                <span className="block text-[10px] text-[var(--dim)] mb-0.5">Duration</span>
+                                <span className="block text-xs text-[var(--dim)] mb-0.5">Duration</span>
                                 <select
                                   value={dayState.duration}
                                   onChange={(e) => handleLabTimeChange(idx, "duration", e.target.value)}
-                                  className="input !py-0.5 !px-1 text-[11px]"
+                                  className="input !py-0.5 !px-1 text-xs"
                                 >
                                   <option value="10">10 mins</option>
                                   <option value="15">15 mins</option>
@@ -712,11 +712,11 @@ export default function AdminPortal() {
                                 </select>
                               </div>
                               <div>
-                                <span className="block text-[10px] text-[var(--dim)] mb-0.5">Capacity</span>
+                                <span className="block text-xs text-[var(--dim)] mb-0.5">Capacity</span>
                                 <select
                                   value={dayState.capacity}
                                   onChange={(e) => handleLabTimeChange(idx, "capacity", e.target.value)}
-                                  className="input !py-0.5 !px-1 text-[11px]"
+                                  className="input !py-0.5 !px-1 text-xs"
                                 >
                                   <option value="1">1 / slot</option>
                                   <option value="3">3 / slot</option>
@@ -763,7 +763,7 @@ export default function AdminPortal() {
               <SectionTitle plain>Generated Lab Slot Timetable Preview</SectionTitle>
               <Card className="space-y-4 min-h-[400px]">
                 <div className="flex items-center justify-between">
-                  <h4 className="font-bold text-[13px] text-slate-800 flex items-center gap-2">
+                  <h4 className="font-bold text-sm text-slate-800 flex items-center gap-2">
                     <Calendar size={15} className="text-[var(--cyan)]" /> Active Daily Slot Matrix ({labCategory})
                   </h4>
                   <Tag tone="violet">Auto Generated</Tag>
@@ -776,7 +776,7 @@ export default function AdminPortal() {
                       return (
                         <div key={idx} className="p-3 border border-slate-200 rounded-xl bg-white/[0.01] opacity-40">
                           <div className="font-bold text-slate-400 text-xs">{dayName}</div>
-                          <div className="text-[11px] text-red-400 mt-1">Closed / No Slots</div>
+                          <div className="text-xs text-red-400 mt-1">Closed / No Slots</div>
                         </div>
                       );
                     }
@@ -788,10 +788,10 @@ export default function AdminPortal() {
                           <span className="font-bold text-slate-800 text-xs">{dayName}</span>
                           <Tag tone="green">{dur} min slots</Tag>
                         </div>
-                        <div className="text-[11px] text-[var(--cyan)] font-mono font-bold">
+                        <div className="text-xs text-[var(--cyan)] font-mono font-bold">
                           {dayState.start} — {dayState.end}
                         </div>
-                        <div className="text-[10.5px] text-[var(--muted)] flex justify-between">
+                        <div className="text-xs text-[var(--muted)] flex justify-between">
                           <span>Patient Limit: <b>{cap} / slot</b></span>
                           <span>Operating Status: <b className="text-emerald-400">Active</b></span>
                         </div>
@@ -807,7 +807,7 @@ export default function AdminPortal() {
 
       {/* TAB 1: OPD CLINICAL DIRECTORY & DOCTOR ROSTERS */}
       {adminTab === "OPD" && (
-        <div className="grid gap-6 lg:grid-cols-[420px_1fr]">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
         
         <div className="space-y-4">
           {/* Onboard / Edit Doctor */}
@@ -818,12 +818,12 @@ export default function AdminPortal() {
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2">
                     {editingDoctorId ? <Edit className="text-amber-400" size={16} /> : <Plus className="text-sky-500" size={16} />}
-                    <span className="font-extrabold text-[12px] text-sky-400 uppercase tracking-widest">
+                    <span className="font-extrabold text-xs text-sky-400 uppercase tracking-widest">
                       {editingDoctorId ? "Edit Form" : "Registration Form"}
                     </span>
                   </div>
                   {editingDoctorId && (
-                    <button type="button" onClick={handleCancelEdit} className="text-[10px] font-bold text-red-400 hover:text-red-300 flex items-center gap-0.5">
+                    <button type="button" onClick={handleCancelEdit} className="text-xs font-bold text-red-400 hover:text-red-300 flex items-center gap-0.5">
                       <X size={10} /> Cancel Edit
                     </button>
                   )}
@@ -1181,15 +1181,17 @@ export default function AdminPortal() {
                     )}
 
                     <div className="space-y-1">
-                      <label className="block font-bold text-slate-700">Security Login PIN *</label>
+                      <label htmlFor="staff-login-pin" className="block font-bold text-slate-700">{editingDoctorId ? "New login PIN (optional)" : "Login PIN *"}</label>
                       <input
-                        type="text"
+                        id="staff-login-pin"
+                        autoComplete="new-password"
+                        type="password"
                         pattern="[0-9A-Za-z]{4,8}"
-                        placeholder="4-8 characters (e.g. 1234)"
-                        className="input text-xs font-mono font-bold text-sky-400"
+                        placeholder="4 to 8 letters or numbers"
+                        className="input text-xs font-mono font-bold text-slate-800"
                         value={pin}
                         onChange={(e) => setPin(e.target.value)}
-                        required
+                        required={!editingDoctorId}
                       />
                     </div>
                   </div>
@@ -1263,16 +1265,16 @@ export default function AdminPortal() {
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-1.5">
                     <Calendar className="text-[var(--cyan)]" size={16} />
-                    <span className="font-extrabold text-[12px] text-[var(--cyan)] uppercase tracking-wider"> Roster &amp; Slots</span>
+                    <span className="font-extrabold text-xs text-[var(--cyan)] uppercase tracking-wider"> Roster &amp; Slots</span>
                   </div>
-                  <button type="button" onClick={() => setSchedulingDoctor(null)} className="text-[10px] font-bold text-slate-400 hover:text-slate-900 flex items-center gap-0.5">
+                  <button type="button" onClick={() => setSchedulingDoctor(null)} className="text-xs font-bold text-slate-400 hover:text-slate-900 flex items-center gap-0.5">
                     <X size={10} /> Close
                   </button>
                 </div>
 
                 <div className="pb-1.5 border-b border-slate-200">
-                  <h4 className="font-extrabold text-[14px] text-slate-900">{schedulingDoctor.name}</h4>
-                  <p className="text-[11px] text-[var(--muted)]">{schedulingDoctor.specialty} · {schedulingDoctor.room}</p>
+                  <h4 className="font-extrabold text-sm text-slate-900">{schedulingDoctor.name}</h4>
+                  <p className="text-xs text-[var(--muted)]">{schedulingDoctor.specialty} · {schedulingDoctor.room}</p>
                 </div>
 
                 <form onSubmit={handleSaveRoster} className="space-y-4 text-xs">
@@ -1296,29 +1298,29 @@ export default function AdminPortal() {
                           {dayState.active && (
                             <div className="mt-2 grid gap-2 sm:grid-cols-[1fr_1fr_80px]">
                               <div>
-                                <span className="block text-[10px] text-[var(--dim)] mb-0.5">Start</span>
+                                <span className="block text-xs text-[var(--dim)] mb-0.5">Start</span>
                                 <input
                                   type="time"
                                   value={dayState.start}
                                   onChange={(e) => handleTimeChange(idx, "start", e.target.value)}
-                                  className="input !py-0.5 !px-1.5 text-[11px] font-bold"
+                                  className="input !py-0.5 !px-1.5 text-xs font-bold"
                                 />
                               </div>
                               <div>
-                                <span className="block text-[10px] text-[var(--dim)] mb-0.5">End</span>
+                                <span className="block text-xs text-[var(--dim)] mb-0.5">End</span>
                                 <input
                                   type="time"
                                   value={dayState.end}
                                   onChange={(e) => handleTimeChange(idx, "end", e.target.value)}
-                                  className="input !py-0.5 !px-1.5 text-[11px] font-bold"
+                                  className="input !py-0.5 !px-1.5 text-xs font-bold"
                                 />
                               </div>
                               <div>
-                                <span className="block text-[10px] text-[var(--dim)] mb-0.5">Slot</span>
+                                <span className="block text-xs text-[var(--dim)] mb-0.5">Slot</span>
                                 <select
                                   value={dayState.duration}
                                   onChange={(e) => handleTimeChange(idx, "duration", e.target.value)}
-                                  className="input !py-0.5 !px-1 text-[11px]"
+                                  className="input !py-0.5 !px-1 text-xs"
                                 >
                                   <option value="10">10m</option>
                                   <option value="15">15m</option>
@@ -1368,7 +1370,7 @@ export default function AdminPortal() {
         <div className="space-y-4">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <SectionTitle plain>Clinical &amp; Staff Directory</SectionTitle>
-            <span className="text-[11px] text-[var(--muted)]">
+            <span className="text-xs text-[var(--muted)]">
               Total staff registered: <b className="text-slate-900 font-bold">{totalCount}</b>
             </span>
           </div>
@@ -1402,7 +1404,7 @@ export default function AdminPortal() {
                     <tab.icon size={13} className={isActive ? "text-white" : "opacity-70"} />
                     <span>{tab.label}</span>
                     <span
-                      className={`rounded-full px-1.5 py-0.5 text-[10px] font-mono leading-none ${
+                      className={`rounded-full px-1.5 py-0.5 text-xs font-mono leading-none ${
                         isActive
                           ? "bg-white/20 text-white font-bold"
                           : "bg-slate-200 text-slate-600"
@@ -1438,15 +1440,15 @@ export default function AdminPortal() {
             ) : !filteredDoctors?.length ? (
               <Empty>No staff match “{directorySearch}”.</Empty>
             ) : (
-              <div className="overflow-x-auto text-[12px]">
+              <div className="overflow-x-auto text-xs">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-slate-200 text-[10px] uppercase tracking-wider text-[var(--dim)] font-bold">
+                    <tr className="border-b border-slate-200 text-xs uppercase tracking-wider text-[var(--dim)] font-bold">
                       <th className="pb-3">Staff Member</th>
                       <th className="pb-3">Role / Specialty</th>
                       <th className="pb-3">Room / Location</th>
                       <th className="pb-3 text-right">OPD Fee</th>
-                      <th className="pb-3 text-center">Login PIN</th>
+
                       <th className="pb-3 text-center">Actions</th>
                     </tr>
                   </thead>
@@ -1471,7 +1473,7 @@ export default function AdminPortal() {
                         >
                           <td className="py-3.5 flex items-center gap-2">
                             <div
-                              className={`w-7 h-7 rounded-full flex items-center justify-center font-extrabold text-[11px] ${
+                              className={`w-7 h-7 rounded-full flex items-center justify-center font-extrabold text-xs ${
                                 isDoctor
                                    ? "bg-sky-600/10 border border-sky-600/25 text-sky-500"
                                    : isNurse
@@ -1497,7 +1499,7 @@ export default function AdminPortal() {
                                 {isCareTeam && <Tag tone="sky">Care Team</Tag>}
                                 {isInventory && <Tag tone="orange">Inventory</Tag>}
                               </div>
-                              <div className="text-[10px] text-[var(--muted)]">{d.experience_years} years exp</div>
+                              <div className="text-xs text-[var(--muted)]">{d.experience_years} years exp</div>
                             </div>
                           </td>
                           <td className="py-3.5 text-slate-700">
@@ -1515,26 +1517,23 @@ export default function AdminPortal() {
 
                           <td className="py-3.5 text-slate-700">
                             <div>{d.room}</div>
-                            <div className="text-[10px] text-[var(--muted)]">{d.floor}</div>
+                            <div className="text-xs text-[var(--muted)]">{d.floor}</div>
                           </td>
                           <td className="py-3.5 text-right font-mono font-bold text-slate-800">
                             {isDoctor ? `₹${d.opd_fee}` : "N/A"}
-                          </td>
-                          <td className="py-3.5 text-center font-mono font-bold text-sky-500">
-                            {d.access_pin}
                           </td>
                           <td className="py-3.5 text-center">
                             <div className="flex gap-2 justify-center">
                               <button
                                 onClick={() => handleStartEdit(d)}
-                                className="btn ghost !py-1 !px-2 text-[10.5px] font-bold inline-flex items-center gap-0.5 text-slate-700 hover:text-slate-900"
+                                className="btn ghost !py-1 !px-2 text-xs font-bold inline-flex items-center gap-0.5 text-slate-700 hover:text-slate-900"
                               >
                                 <Edit size={10.5} /> Profile
                               </button>
                               {isDoctor && (
                                 <button
                                   onClick={() => handleOpenRoster(d)}
-                                  className="btn ghost !py-1 !px-2 text-[10.5px] font-bold inline-flex items-center gap-0.5 text-[var(--cyan)] hover:text-sky-400"
+                                  className="btn ghost !py-1 !px-2 text-xs font-bold inline-flex items-center gap-0.5 text-[var(--cyan)] hover:text-sky-400"
                                 >
                                   <Calendar size={10.5} /> Roster
                                 </button>

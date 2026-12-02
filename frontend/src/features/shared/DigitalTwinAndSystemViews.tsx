@@ -93,7 +93,7 @@ export function DepartmentsView() {
           { name: "Radiology Central", count: "11 Studies", staff: "4 Radiologists", occupancy: "Moderate Load" },
         ].map((dept, idx) => (
           <div key={idx} className="rounded-2xl border border-black/[0.08] bg-white p-4 shadow-sm text-xs space-y-1">
-            <h4 className="font-extrabold text-slate-800 text-[12.5px]">{dept.name}</h4>
+            <h4 className="font-extrabold text-slate-800 text-sm">{dept.name}</h4>
             <div className="text-slate-500 font-semibold">{dept.count} · {dept.staff}</div>
             <div className="text-[#0078d4] font-bold">{dept.occupancy}</div>
           </div>
@@ -115,7 +115,7 @@ export function AssetsView() {
       <div className="rounded-2xl border border-black/[0.08] bg-white p-4 shadow-sm overflow-x-auto">
         <table className="w-full text-xs text-left">
           <thead>
-            <tr className="border-b border-black/[0.08] pb-1.5 text-[9.5px] font-extrabold text-slate-400 uppercase tracking-wider">
+            <tr className="border-b border-black/[0.08] pb-1.5 text-xs/none font-extrabold text-slate-400 uppercase tracking-wider">
               <th className="pb-2">Asset Tag</th>
               <th className="pb-2">Equipment Description</th>
               <th className="pb-2">Current Location</th>
@@ -135,7 +135,7 @@ export function AssetsView() {
                 <td className="py-2.5 font-semibold text-slate-600">{asset.loc}</td>
                 <td className="py-2.5 text-slate-500">{asset.calib}</td>
                 <td className="py-2.5 text-right">
-                  <span className={`inline-flex rounded-full px-2 py-0.5 text-[8.5px] font-extrabold border ${
+                  <span className={`inline-flex rounded-full px-2 py-0.5 text-xs/none font-extrabold border ${
                     asset.status === "Connected" ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20" : "bg-slate-500/10 text-slate-600 border-slate-500/20"
                   }`}>{asset.status}</span>
                 </td>

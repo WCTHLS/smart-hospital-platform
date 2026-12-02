@@ -133,12 +133,12 @@ export default function Prescription({
     <div className="w-full animate-in fade-in duration-300 space-y-3">
       {/* AI Generic Formulary Guidance Advisory Panel */}
       <Card className="border border-black/[0.08] bg-white p-4 shadow-[0_2px_12px_rgba(0,0,0,0.02)] rounded-2xl">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex min-w-0 items-start gap-2">
             <span className="text-base">💡</span>
             <div className="text-left">
-              <h4 className="font-extrabold text-xs text-[#0c3b63]">AI Pharmacological &amp; Generic Formula Guidance</h4>
-              <p className="text-[11px] text-slate-500">
+              <h4 className="text-sm font-semibold text-slate-900">AI formulary guidance</h4>
+              <p className="text-xs text-slate-500">
                 Analyzes patient issues and local PyTorch AI diagnostic reports to suggest generic formulations.
               </p>
             </div>
@@ -147,21 +147,21 @@ export default function Prescription({
             type="button"
             onClick={fetchGuidance}
             disabled={loadingGuidance}
-            className="border border-[#0078d4] text-[#0078d4] font-bold text-[11px] px-3.5 py-1.5 rounded-lg hover:bg-[#0078d4]/5 shrink-0 transition flex items-center gap-1.5"
+            className="btn ghost min-h-11"
           >
-            {loadingGuidance ? "Analyzing..." : "⚡ Suggest Generic Formulas"}
+            {loadingGuidance ? "Loading guidance…" : "Suggest generic formulations"}
           </button>
         </div>
 
         {guidanceData && showGuidance && (
           <div className="mt-3 pt-3 border-t border-black/[0.07] space-y-2.5 animate-in fade-in duration-200 text-xs">
             {/* Clean Summary Banner - High contrast dark slate text */}
-            <div className="flex items-start gap-2.5 text-[11px] leading-relaxed bg-[#0078d4]/5 p-2.5 rounded-xl border border-[#0078d4]/10 text-slate-700 font-semibold text-left">
+            <div className="flex items-start gap-2.5 text-xs leading-relaxed bg-[#0078d4]/5 p-2.5 rounded-xl border border-[#0078d4]/10 text-slate-700 font-semibold text-left">
               <span className="text-base leading-none">💡</span>
               <span>
                 Based on patient's current presentation <b>({guidanceData.chief_complaint?.replace(/parent:[^;]+;\s*/, "") || "Fever & cough"})</b>
                 {guidanceData.patient_original_reason && guidanceData.patient_original_reason !== guidanceData.chief_complaint && (
-                  <span className="text-[10.5px] text-amber-600 ml-1 font-bold">
+                  <span className="text-xs text-amber-600 ml-1 font-bold">
                     (Patient originally reported: <i>"{guidanceData.patient_original_reason}"</i>)
                   </span>
                 )}, active lab diagnostic reports ({guidanceData.ai_diagnostics_evaluated?.map((d: any) => d.test_name).join(", ") || "None"}), and medical history, here are the AI-suggested generic formulations:
@@ -186,8 +186,8 @@ export default function Prescription({
                         className="w-full flex items-center justify-between gap-3 p-2.5 text-left transition hover:bg-slate-50/50"
                       >
                         <div className="flex items-center gap-2">
-                          <span className="font-extrabold text-[#0078d4] text-[12px]">{f.formula_name}</span>
-                          <span className="text-[9.5px] text-[#0078d4] font-extrabold px-2 py-0.5 rounded-full bg-[#0078d4]/10 border border-[#0078d4]/15">
+                          <span className="font-extrabold text-[#0078d4] text-xs">{f.formula_name}</span>
+                          <span className="text-xs/none text-[#0078d4] font-extrabold px-2 py-0.5 rounded-full bg-[#0078d4]/10 border border-[#0078d4]/15">
                             {f.category}
                           </span>
                         </div>
@@ -198,14 +198,14 @@ export default function Prescription({
 
                       {/* Accordion Content Details */}
                       {isExpanded && (
-                        <div className="p-3 border-t border-black/[0.04] bg-slate-50/50 space-y-2 text-[11px] text-slate-600 leading-relaxed">
-                          <div className="text-[11.5px] text-slate-700 font-mono">
+                        <div className="p-3 border-t border-black/[0.04] bg-slate-50/50 space-y-2 text-xs text-slate-600 leading-relaxed">
+                          <div className="text-xs text-slate-700 font-mono">
                             <b>Active Formulations:</b> {f.active_ingredients}
                           </div>
-                          <div className="text-[11px] text-slate-600">
+                          <div className="text-xs text-slate-600">
                             <b>Dosage Guidance:</b> {f.dosage_guidance} | <b>Class:</b> {f.class}
                           </div>
-                          <div className="text-[10.5px] text-slate-500 italic bg-white p-2 rounded-lg border border-black/[0.03]">
+                          <div className="text-xs text-slate-500 italic bg-white p-2 rounded-lg border border-black/[0.03]">
                             💡 {f.clinical_rationale} ({f.safety_note})
                           </div>
                         </div>
@@ -220,9 +220,9 @@ export default function Prescription({
       </Card>
 
       <Card className="space-y-4">
-        <div className="mb-2 flex items-center justify-between">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <h4 className="font-bold text-slate-100" style={{ color: "#123a7a" }}>Prescription Form</h4>
-          <div className="flex gap-1">
+          <div className="flex min-w-0 flex-wrap gap-2">
             <button type="button" className="chip" onClick={() => add({ drug_name: "Azithromycin 500mg", dose: "500 mg", frequency: "1-0-0", duration_days: 3 })}>+ Azithromycin</button>
             <button type="button" className="chip" onClick={() => add({ drug_name: "Paracetamol 650mg", dose: "650 mg", frequency: "SOS", duration_days: 5 })}>+ Paracetamol</button>
           </div>
@@ -235,7 +235,7 @@ export default function Prescription({
         ) : (
           <div className="space-y-2">
             {/* Input Column Headers */}
-            <div className="hidden sm:grid gap-2 sm:grid-cols-[minmax(0,1fr)_105px_95px_110px_36px] px-3 text-[10.5px] font-extrabold text-slate-400 uppercase tracking-wider text-left">
+            <div className="hidden gap-2 lg:grid lg:grid-cols-[minmax(0,1fr)_105px_95px_110px_36px] px-3 text-xs font-extrabold text-slate-400 uppercase tracking-wider text-left">
               <div>Medicine Name</div>
               <div>Dose</div>
               <div>Frequency</div>
@@ -258,7 +258,7 @@ export default function Prescription({
 
               return (
                 <div key={i} className="mb-3 p-3 rounded-xl border border-black/[0.06] bg-slate-50/20 text-left">
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1fr)_105px_95px_110px_36px]">
+                  <div className="grid min-w-0 grid-cols-2 gap-2 lg:grid-cols-[minmax(0,1fr)_105px_95px_110px_36px]">
                     <div className="relative min-w-0">
                       <input
                         className="input w-full"
@@ -293,7 +293,7 @@ export default function Prescription({
                             >
                               <span className="min-w-0">
                                 <span className="block truncate font-semibold text-[var(--ink)]">{suggestion.drug_name}</span>
-                                <span className="block truncate text-[10px] text-[var(--muted)]">{suggestion.salt || suggestion.drug_class || "Medicine"}</span>
+                                <span className="block truncate text-xs text-[var(--muted)]">{suggestion.salt || suggestion.drug_class || "Medicine"}</span>
                               </span>
                               <span className={suggestion.available > 0 ? "shrink-0 font-semibold text-emerald-700" : "shrink-0 font-semibold text-rose-700"}>
                                 {suggestion.available > 0 ? `${suggestion.available} available` : "Out of stock"}
@@ -323,7 +323,7 @@ export default function Prescription({
                   />
                   
                   {it.drug_name.trim() && (
-                    <div className="mt-1.5 px-1 flex items-center justify-between text-[11px]">
+                    <div className="mt-1.5 px-1 flex items-center justify-between text-xs">
                       {matched ? (
                         <span className={available > 0 ? "text-[var(--mint)] font-medium" : "text-rose-400 font-semibold"}>
                           {available > 0 ? `✓ In stock: ${available} left` : "⚠ OUT OF STOCK"} 
@@ -333,7 +333,7 @@ export default function Prescription({
                         <span className="text-amber-400 font-semibold">⚠ Not found in stock</span>
                       )}
                       {matched && !matched.formulary && (
-                        <span className="text-amber-500 font-bold uppercase text-[9px] tracking-wider">Non-Formulary</span>
+                        <span className="text-amber-500 font-bold uppercase text-xs/none tracking-wider">Non-Formulary</span>
                       )}
                     </div>
                   )}
@@ -369,7 +369,7 @@ export default function Prescription({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
           <h4 className="font-bold text-slate-900">Saved Prescription — This Visit</h4>
-              <p className="mt-0.5 text-[11px] text-[var(--dim)]">
+              <p className="mt-0.5 text-xs text-[var(--dim)]">
                 Persisted against the current encounter only.
               </p>
             </div>
@@ -430,10 +430,10 @@ export default function Prescription({
           </div>
           {dischargeResult.compliance?.result?.gaps?.length > 0 && (
             <div className="space-y-1.5 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3">
-              <div className="flex items-center gap-2 text-[13px] font-bold text-amber-400">
+              <div className="flex items-center gap-2 text-sm font-bold text-amber-400">
                 <AlertTriangle size={15} /> Compliance gaps noted (discharge still went through)
               </div>
-              <ul className="list-inside list-disc text-[12.5px] text-amber-200/90">
+              <ul className="list-inside list-disc text-sm text-amber-200/90">
                 {dischargeResult.compliance.result.gaps.map((gap: any, i: number) => (
                   <li key={i}><b>{gap.area}:</b> {gap.detail}</li>
                 ))}

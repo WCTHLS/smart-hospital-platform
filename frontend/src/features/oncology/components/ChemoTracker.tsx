@@ -39,9 +39,9 @@ function CycleRow({ cycle, diagnosisId, readOnly }: { cycle: any; diagnosisId: s
   return (
     <div className="flex items-center justify-between gap-2 rounded-lg px-3 py-2" style={{ background: "var(--panel2)", border: "1px solid var(--glass-border)" }}>
       <div className="flex items-center gap-3">
-        <span className="font-bold text-[12.5px]" style={{ color: "var(--ink)" }}>Cycle {cycle.cycle_number}</span>
+        <span className="font-bold text-sm" style={{ color: "var(--ink)" }}>Cycle {cycle.cycle_number}</span>
         <Tag tone={cycleStatusTone(cycle.status)}>{cycle.status}</Tag>
-        <span className="text-[11.5px]" style={{ color: "var(--muted)" }}>
+        <span className="text-xs" style={{ color: "var(--muted)" }}>
           {cycle.administered_date ? `Given ${cycle.administered_date}` : cycle.scheduled_date ? `Scheduled ${cycle.scheduled_date}` : ""}
         </span>
       </div>
@@ -49,7 +49,7 @@ function CycleRow({ cycle, diagnosisId, readOnly }: { cycle: any; diagnosisId: s
         <button
           onClick={markAdministered}
           disabled={busy}
-          className="btn text-[11.5px] !py-1 !px-2.5 font-bold flex items-center gap-1"
+          className="btn text-xs !py-1 !px-2.5 font-bold flex items-center gap-1"
           style={{ background: "linear-gradient(135deg, #10b981, #059669)", color: "white", border: "none" }}
         >
           <CheckCircle2 size={13} /> {busy ? "Saving..." : "Mark administered"}
@@ -105,8 +105,8 @@ export default function ChemoTracker({ diagnosis, readOnly = false }: { diagnosi
         <Card key={r.regimen_id}>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h3 className="text-[15px] font-extrabold" style={{ color: "var(--ink)" }}>{r.protocol_name}</h3>
-              <p className="text-[12.5px]" style={{ color: "var(--muted)" }}>
+              <h3 className="text-base font-extrabold" style={{ color: "var(--ink)" }}>{r.protocol_name}</h3>
+              <p className="text-sm" style={{ color: "var(--muted)" }}>
                 {r.intent} · Line {r.line_of_therapy ?? "—"} · {r.cycle_length_days ? `${r.cycle_length_days}-day cycles` : ""}
               </p>
             </div>
@@ -131,7 +131,7 @@ export default function ChemoTracker({ diagnosis, readOnly = false }: { diagnosi
           </div>
 
           {r.discontinued_reason && (
-            <p className="mt-3 text-[12px]" style={{ color: "var(--muted)" }}>Discontinued: {r.discontinued_reason}</p>
+            <p className="mt-3 text-xs" style={{ color: "var(--muted)" }}>Discontinued: {r.discontinued_reason}</p>
           )}
         </Card>
       ))}

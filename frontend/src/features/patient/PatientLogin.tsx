@@ -302,7 +302,7 @@ export default function PatientLogin() {
             <h2 className="grad-text text-2xl font-extrabold">
               {isAddingFamilyMember ? "Add Family Member" : "Patient Registration"}
             </h2>
-            <p className="text-[13px] mt-0.5" style={{ color: "var(--muted)" }}>
+            <p className="text-sm mt-0.5" style={{ color: "var(--muted)" }}>
               {isAddingFamilyMember
                 ? "Register a new profile for your family member under this mobile number."
                 : "Create your secure health profile in 3 simple steps."}
@@ -318,7 +318,7 @@ export default function PatientLogin() {
                 ? "border-emerald-300 bg-emerald-50 text-emerald-800 font-semibold"
                 : "border-slate-200 bg-slate-50 text-slate-400 font-medium"
             }`}>
-              <div className="text-[10px] uppercase tracking-wider opacity-70">Step 1</div>
+              <div className="text-xs uppercase tracking-wider opacity-70">Step 1</div>
               <div className="text-xs truncate flex items-center gap-1 mt-0.5">
                 {mobileVerified ? <CheckCircle2 size={13} className="text-emerald-600 shrink-0" /> : <Phone size={13} className="shrink-0" />}
                 <span>Mobile Verification</span>
@@ -332,7 +332,7 @@ export default function PatientLogin() {
                 ? "border-emerald-300 bg-emerald-50 text-emerald-800 font-semibold"
                 : "border-slate-200 bg-slate-50 text-slate-400 font-medium"
             }`}>
-              <div className="text-[10px] uppercase tracking-wider opacity-70">Step 2</div>
+              <div className="text-xs uppercase tracking-wider opacity-70">Step 2</div>
               <div className="text-xs truncate flex items-center gap-1 mt-0.5">
                 <UserPlus size={13} className="shrink-0" />
                 <span>Basic Details</span>
@@ -344,7 +344,7 @@ export default function PatientLogin() {
                 ? "border-[#0078d4] bg-sky-50 text-[#0078d4] font-bold shadow-xs"
                 : "border-slate-200 bg-slate-50 text-slate-400 font-medium"
             }`}>
-              <div className="text-[10px] uppercase tracking-wider opacity-70">Step 3</div>
+              <div className="text-xs uppercase tracking-wider opacity-70">Step 3</div>
               <div className="text-xs truncate flex items-center gap-1 mt-0.5">
                 <Activity size={13} className="shrink-0" />
                 <span>Health Issues</span>
@@ -367,7 +367,7 @@ export default function PatientLogin() {
                 <Phone size={18} className="text-[#0078d4]" />
                 <span>Verify Your Mobile Number</span>
               </div>
-              <span className="text-[12px] font-semibold text-slate-400">Step 1 of 3</span>
+              <span className="text-xs font-semibold text-slate-400">Step 1 of 3</span>
             </div>
 
             <p className="text-xs text-slate-500">
@@ -400,7 +400,7 @@ export default function PatientLogin() {
                     type="button"
                     disabled={busy || !/^\d{10}$/.test(mobile)}
                     onClick={handleSendOtp}
-                    className="btn ghost sm shrink-0 text-[12.5px] px-4 font-bold"
+                    className="btn ghost sm shrink-0 text-sm px-4 font-bold"
                   >
                     {busy ? <Loader2 size={14} className="animate-spin" /> : otpSent ? "Resend OTP" : "Send OTP"}
                   </button>
@@ -409,7 +409,7 @@ export default function PatientLogin() {
 
               {otpSent && !mobileVerified && (
                 <div className="space-y-2 p-3.5 rounded-2xl bg-sky-50/60 border border-sky-200 animate-in slide-in-from-top-2 duration-200">
-                  <div className="text-[11.5px] font-bold text-[#0078d4] flex items-center gap-1.5">
+                  <div className="text-xs font-bold text-[#0078d4] flex items-center gap-1.5">
                     <LockKeyhole size={14} /> Enter 6-digit OTP sent to +91 {mobile}
                   </div>
                   <div className="flex gap-2 items-center">
@@ -431,7 +431,7 @@ export default function PatientLogin() {
                       {busy ? "Verifying..." : "Verify & Continue →"}
                     </button>
                   </div>
-                  <p className="text-[10.5px] text-slate-400">
+                  <p className="text-xs text-slate-400">
                     💡 For demo testing, enter code <b>1234</b> or any 4+ digits.
                   </p>
                 </div>
@@ -463,7 +463,7 @@ export default function PatientLogin() {
                         Registered Profiles on +91 {mobile} ({existingProfiles.length})
                       </span>
                     </div>
-                    <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                    <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
                       ✓ OTP Verified
                     </span>
                   </div>
@@ -477,13 +477,13 @@ export default function PatientLogin() {
                           </div>
                           <div>
                             <p className="text-xs font-bold text-slate-800">{p.full_name || p.name}</p>
-                            <p className="text-[11px] text-slate-400 font-mono">{p.mrn} {p.gender ? `· ${p.gender}` : ""}</p>
+                            <p className="text-xs text-slate-400 font-mono">{p.mrn} {p.gender ? `· ${p.gender}` : ""}</p>
                           </div>
                         </div>
                         <button
                           type="button"
                           onClick={() => nav(`/login?role=patient&username=${encodeURIComponent(mobile)}`)}
-                          className="btn ghost sm text-[11px] font-bold flex items-center gap-1 text-[#0078d4]"
+                          className="btn ghost sm text-xs font-bold flex items-center gap-1 text-[#0078d4]"
                         >
                           <span>Sign In</span>
                           <ArrowUpRight size={13} />
@@ -525,7 +525,7 @@ export default function PatientLogin() {
                     setStep("demographics");
                   }
                 }}
-                className={`flex items-center justify-center gap-2 rounded-xl px-7 py-2.5 text-[13.5px] font-bold transition-all duration-200 ${
+                className={`flex items-center justify-center gap-2 rounded-xl px-7 py-2.5 text-sm font-bold transition-all duration-200 ${
                   mobileVerified
                     ? "bg-[#15803d] text-white shadow-[0_8px_20px_rgba(21,128,61,0.38)] hover:bg-[#166534] active:scale-95 cursor-pointer"
                     : "bg-slate-200 text-slate-400 cursor-not-allowed opacity-70"
@@ -548,7 +548,7 @@ export default function PatientLogin() {
                   {isAddingFamilyMember ? "Family Member Details" : "Basic Demographics & Password"}
                 </span>
               </div>
-              <span className="text-[12px] font-semibold text-slate-400">Step 2 of 3</span>
+              <span className="text-xs font-semibold text-slate-400">Step 2 of 3</span>
             </div>
 
             {/* Verified Mobile Confirmation Bar */}
@@ -567,7 +567,7 @@ export default function PatientLogin() {
                   setOtpSent(false);
                   setStep("mobile");
                 }}
-                className="text-[11px] font-bold text-emerald-700 hover:text-emerald-900 underline flex items-center gap-1"
+                className="text-xs font-bold text-emerald-700 hover:text-emerald-900 underline flex items-center gap-1"
               >
                 <RefreshCw size={11} /> Change Mobile
               </button>
@@ -701,7 +701,7 @@ export default function PatientLogin() {
                       </button>
                     </div>
                     {registration.confirm_password && registration.password !== registration.confirm_password && (
-                      <p className="mt-1 text-[11px] font-medium text-rose-500">Passwords do not match</p>
+                      <p className="mt-1 text-xs font-medium text-rose-500">Passwords do not match</p>
                     )}
                   </Field>
                 </>
@@ -728,7 +728,7 @@ export default function PatientLogin() {
                 type="button"
                 disabled={busy}
                 onClick={handleNextToMedical}
-                className={`flex items-center justify-center gap-2 rounded-xl px-7 py-2.5 text-[14px] font-bold transition-all duration-200 ${
+                className={`flex items-center justify-center gap-2 rounded-xl px-7 py-2.5 text-sm font-bold transition-all duration-200 ${
                   isDemographicsComplete
                     ? "bg-[#15803d] text-white shadow-[0_8px_20px_rgba(21,128,61,0.38)] hover:bg-[#166534] hover:shadow-[0_10px_24px_rgba(21,128,61,0.48)] active:scale-95 cursor-pointer ring-2 ring-[#15803d]/20"
                     : "bg-[#86efac]/50 text-[#166534]/70 border border-[#86efac] hover:bg-[#86efac]/80 cursor-pointer"
@@ -753,7 +753,7 @@ export default function PatientLogin() {
                   Add specific symptoms, chronic conditions (e.g. shoulder injury, back pain), or upload past medical files for this profile.
                 </p>
               </div>
-              <span className="text-[12px] font-semibold text-slate-400">Step 3 of 3</span>
+              <span className="text-xs font-semibold text-slate-400">Step 3 of 3</span>
             </div>
 
             {/* Health Conditions Section */}
@@ -887,7 +887,7 @@ export default function PatientLogin() {
               </button>
               <button
                 type="button"
-                className="flex items-center justify-center gap-2 rounded-xl px-7 py-2.5 text-[14px] font-bold text-white bg-[#15803d] shadow-[0_8px_20px_rgba(21,128,61,0.38)] hover:bg-[#166534] hover:shadow-[0_10px_24px_rgba(21,128,61,0.48)] transition-all active:scale-95 cursor-pointer"
+                className="flex items-center justify-center gap-2 rounded-xl px-7 py-2.5 text-sm font-bold text-white bg-[#15803d] shadow-[0_8px_20px_rgba(21,128,61,0.38)] hover:bg-[#166534] hover:shadow-[0_10px_24px_rgba(21,128,61,0.48)] transition-all active:scale-95 cursor-pointer"
                 disabled={busy}
                 onClick={handleCompleteRegistration}
               >

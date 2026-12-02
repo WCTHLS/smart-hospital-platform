@@ -38,8 +38,8 @@ export default function StageTracker({ stage, token, skipTriage = false }: Stage
         </h3>
         {token && (
           <div className="rounded-xl border border-sky-500/20 bg-sky-500/5 px-3 py-2 text-left text-xs sm:text-right">
-            <span className="text-[10px]" style={{ color: "var(--dim)" }}>QUEUE TOKEN:</span> <b>{token.number}</b>
-            {token.room && <span className="text-[11px] text-[var(--cyan)] block">{token.room} ({token.floor})</span>}
+            <span className="text-xs" style={{ color: "var(--dim)" }}>QUEUE TOKEN:</span> <b>{token.number}</b>
+            {token.room && <span className="text-xs text-[var(--cyan)] block">{token.room} ({token.floor})</span>}
           </div>
         )}
       </div>
@@ -57,7 +57,7 @@ export default function StageTracker({ stage, token, skipTriage = false }: Stage
             return (
               <div className="relative z-10 flex min-w-0 flex-col items-center" key={item.label}>
                 <div
-                  className="grid h-7 w-7 place-items-center rounded-full border text-[10px] font-black"
+                  className="grid h-7 w-7 place-items-center rounded-full border text-xs font-black"
                   style={{
                     borderColor: done || current ? "var(--cyan)" : "var(--line2)",
                     background: done || current ? "linear-gradient(150deg,var(--cyan),var(--violet))" : "var(--bg2)",
@@ -75,9 +75,9 @@ export default function StageTracker({ stage, token, skipTriage = false }: Stage
         <div className="mt-3 rounded-xl border border-sky-500/25 bg-sky-500/[0.07] px-3 py-2.5 text-center">
           <div className="text-xs font-extrabold text-slate-900">
             {stages[activeStage].label}
-            <span className="ml-2 text-[9px] uppercase tracking-wider text-[var(--cyan)]">Current</span>
+            <span className="ml-2 text-xs/none uppercase tracking-wider text-[var(--cyan)]">Current</span>
           </div>
-          <p className="mt-1 text-[11px] leading-relaxed text-[var(--muted)]">{stages[activeStage].msg}</p>
+          <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">{stages[activeStage].msg}</p>
         </div>
       </div>
 
@@ -88,7 +88,7 @@ export default function StageTracker({ stage, token, skipTriage = false }: Stage
           return (
             <div
               key={i}
-              className={`min-w-0 flex min-h-[76px] flex-col items-center justify-between rounded-xl border px-1.5 py-2.5 text-[10px] transition lg:px-2 xl:min-h-[82px] xl:px-3 xl:text-[11px] 2xl:text-xs ${
+              className={`min-w-0 flex min-h-[76px] flex-col items-center justify-between rounded-xl border px-1.5 py-2.5 text-xs transition lg:px-2 xl:min-h-[82px] xl:px-3 xl:text-xs 2xl:text-xs ${
                 current
                   ? "border-[var(--cyan)] bg-[var(--cyan)]/5"
                   : "border-[var(--line2)]"

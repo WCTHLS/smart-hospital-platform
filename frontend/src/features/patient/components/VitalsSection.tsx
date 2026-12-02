@@ -218,10 +218,10 @@ export default function VitalsSection({
             <Activity size={18} className="stroke-[2.5]" />
           </div>
           <div>
-            <h3 className="text-[15px] font-extrabold text-[#0c3b63]">
+            <h3 className="text-base font-extrabold text-[#0c3b63]">
               Recorded Vitals History
             </h3>
-            <p className="text-[11.5px] text-slate-500 font-medium">
+            <p className="text-xs text-slate-500 font-medium">
               Vitals recorded during clinical encounters and triage assessments
             </p>
           </div>
@@ -236,11 +236,11 @@ export default function VitalsSection({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search doctor, concern, date..."
-              className="w-full rounded-xl border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-[12px] font-medium text-slate-800 placeholder:text-slate-400 focus:border-[#0078d4] focus:outline-none focus:ring-2 focus:ring-[#0078d4]/10 transition"
+              className="w-full rounded-xl border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:border-[#0078d4] focus:outline-none focus:ring-2 focus:ring-[#0078d4]/10 transition"
             />
           </div>
 
-          <span className="rounded-full bg-slate-100 border border-slate-200 px-3 py-1 text-[11px] font-bold text-slate-600 shrink-0">
+          <span className="rounded-full bg-slate-100 border border-slate-200 px-3 py-1 text-xs font-bold text-slate-600 shrink-0">
             {records.length} {records.length === 1 ? "Record" : "Records"}
           </span>
         </div>
@@ -250,8 +250,8 @@ export default function VitalsSection({
       {filteredRecords.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-200 bg-white py-12 text-center">
           <Activity size={32} className="mx-auto text-slate-300 mb-2" />
-          <h4 className="text-[13px] font-bold text-slate-700">No Vitals Found</h4>
-          <p className="text-[11.5px] text-slate-400 mt-0.5">
+          <h4 className="text-sm font-bold text-slate-700">No Vitals Found</h4>
+          <p className="text-xs text-slate-400 mt-0.5">
             {searchQuery ? "No vital sign records matching your search query." : "No vital sign records found in your medical chart."}
           </p>
         </div>
@@ -286,26 +286,26 @@ export default function VitalsSection({
                 >
                   <div className="flex items-center gap-2 flex-wrap min-w-0">
                     {/* Timestamp */}
-                    <span className="inline-flex items-center gap-1.5 text-[12px] font-extrabold text-slate-900 bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-lg">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-slate-900 bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-lg">
                       <Calendar size={13} className="text-[#0078d4]" />
                       {dateStr}
                     </span>
 
                     {/* Nurse Name */}
-                    <span className="inline-flex items-center gap-1.5 text-[11.5px] font-bold text-emerald-800 bg-emerald-50/90 border border-emerald-200/80 px-2.5 py-1 rounded-lg">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800 bg-emerald-50/90 border border-emerald-200/80 px-2.5 py-1 rounded-lg">
                       <UserCheck size={13} className="text-emerald-600" />
                       <span>Taken by: <b className="text-emerald-950 font-extrabold">{record.nurse_name || "Nurse Priya Sharma"}</b></span>
                     </span>
 
                     {isLatest && (
-                      <span className="rounded-full bg-blue-100 text-[#0078d4] border border-blue-200 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide">
+                      <span className="rounded-full bg-blue-100 text-[#0078d4] border border-blue-200 px-2.5 py-0.5 text-xs font-extrabold uppercase tracking-wide">
                         ● Latest Vitals
                       </span>
                     )}
 
                     {/* Attending Doctor */}
                     {doc?.name && (
-                      <span className="inline-flex items-center gap-1 text-[11.5px] font-bold text-slate-800 bg-blue-50/60 border border-blue-100 px-2.5 py-0.5 rounded-lg">
+                      <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-800 bg-blue-50/60 border border-blue-100 px-2.5 py-0.5 rounded-lg">
                         <Stethoscope size={13} className="text-[#0078d4]" />
                         {doc.name}
                         {doc.specialty && <span className="font-normal text-slate-500">({doc.specialty})</span>}
@@ -314,7 +314,7 @@ export default function VitalsSection({
 
                     {/* Department / Room */}
                     {(department || doc?.room) && (
-                      <span className="text-[11px] text-slate-500 flex items-center gap-1">
+                      <span className="text-xs text-slate-500 flex items-center gap-1">
                         <MapPin size={11} className="text-slate-400" />
                         {[department, doc?.room].filter(Boolean).join(" · ")}
                       </span>
@@ -325,7 +325,7 @@ export default function VitalsSection({
                   <div className="flex items-center gap-2 flex-wrap self-start lg:self-auto">
                     {healthConcern && (
                       <span
-                        className="text-[11.5px] text-slate-700 bg-amber-50/80 border border-amber-200/70 px-2.5 py-0.5 rounded-lg font-medium truncate max-w-md"
+                        className="text-xs text-slate-700 bg-amber-50/80 border border-amber-200/70 px-2.5 py-0.5 rounded-lg font-medium truncate max-w-md"
                         title={healthConcern}
                       >
                         <b className="text-amber-900 font-bold">Concern:</b> {healthConcern}
@@ -333,11 +333,11 @@ export default function VitalsSection({
                     )}
 
                     {ev.isFlagged ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-red-100 text-red-700 border border-red-200 px-2.5 py-0.5 text-[10px] font-extrabold">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-red-100 text-red-700 border border-red-200 px-2.5 py-0.5 text-xs font-extrabold">
                         <AlertTriangle size={11} /> Flagged
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 text-[10px] font-bold">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 text-xs font-bold">
                         <CheckCircle2 size={11} /> Normal
                       </span>
                     )}
@@ -350,7 +350,7 @@ export default function VitalsSection({
                           e.stopPropagation();
                           togglePastExpand(id);
                         }}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-bold text-slate-600 hover:bg-slate-100 transition ml-1"
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-bold text-slate-600 hover:bg-slate-100 transition ml-1"
                       >
                         {isExpanded ? (
                           <>
@@ -378,16 +378,16 @@ export default function VitalsSection({
                             : "bg-slate-50/70 border-slate-200 text-slate-800"
                         }`}
                       >
-                        <div className="text-[9.5px] font-bold uppercase text-slate-400 flex items-center justify-center gap-1">
+                        <div className="text-xs/none font-bold uppercase text-slate-400 flex items-center justify-center gap-1">
                           <Heart size={10} className="text-red-500" /> BP
                         </div>
-                        <div className="text-[14px] font-black tracking-tight my-0.5 tabular-nums">
+                        <div className="text-sm font-black tracking-tight my-0.5 tabular-nums">
                           {record.bp ||
                             (record.bp_systolic && record.bp_diastolic
                               ? `${record.bp_systolic}/${record.bp_diastolic}`
                               : "--")}
                         </div>
-                        <div className="text-[9px] font-semibold text-slate-500">
+                        <div className="text-xs/none font-semibold text-slate-500">
                           mmHg {ev.isBpAbnormal && "· High"}
                         </div>
                       </div>
@@ -400,13 +400,13 @@ export default function VitalsSection({
                             : "bg-slate-50/70 border-slate-200 text-slate-800"
                         }`}
                       >
-                        <div className="text-[9.5px] font-bold uppercase text-slate-400 flex items-center justify-center gap-1">
+                        <div className="text-xs/none font-bold uppercase text-slate-400 flex items-center justify-center gap-1">
                           <Activity size={10} className="text-rose-500" /> Pulse
                         </div>
-                        <div className="text-[14px] font-black tracking-tight my-0.5 tabular-nums">
+                        <div className="text-sm font-black tracking-tight my-0.5 tabular-nums">
                           {record.heart_rate != null ? record.heart_rate : "--"}
                         </div>
-                        <div className="text-[9px] font-semibold text-slate-500">
+                        <div className="text-xs/none font-semibold text-slate-500">
                           bpm {ev.isHrAbnormal && "· Alert"}
                         </div>
                       </div>
@@ -419,13 +419,13 @@ export default function VitalsSection({
                             : "bg-slate-50/70 border-slate-200 text-slate-800"
                         }`}
                       >
-                        <div className="text-[9.5px] font-bold uppercase text-slate-400 flex items-center justify-center gap-1">
+                        <div className="text-xs/none font-bold uppercase text-slate-400 flex items-center justify-center gap-1">
                           <Wind size={10} className="text-cyan-500" /> SpO₂
                         </div>
-                        <div className="text-[14px] font-black tracking-tight my-0.5 tabular-nums">
+                        <div className="text-sm font-black tracking-tight my-0.5 tabular-nums">
                           {record.spo2 != null ? `${record.spo2}%` : "--"}
                         </div>
-                        <div className="text-[9px] font-semibold text-slate-500">
+                        <div className="text-xs/none font-semibold text-slate-500">
                           {ev.isSpo2Abnormal ? "Low SpO₂" : "Optimal"}
                         </div>
                       </div>
@@ -438,56 +438,56 @@ export default function VitalsSection({
                             : "bg-slate-50/70 border-slate-200 text-slate-800"
                         }`}
                       >
-                        <div className="text-[9.5px] font-bold uppercase text-slate-400 flex items-center justify-center gap-1">
+                        <div className="text-xs/none font-bold uppercase text-slate-400 flex items-center justify-center gap-1">
                           <Thermometer size={10} className="text-amber-500" /> Temp
                         </div>
-                        <div className="text-[14px] font-black tracking-tight my-0.5 tabular-nums">
+                        <div className="text-sm font-black tracking-tight my-0.5 tabular-nums">
                           {record.temperature != null ? `${record.temperature}°F` : "--"}
                         </div>
-                        <div className="text-[9px] font-semibold text-slate-500">
+                        <div className="text-xs/none font-semibold text-slate-500">
                           {ev.isTempAbnormal ? "Fever" : "Normal"}
                         </div>
                       </div>
 
                       {/* 5. Weight */}
                       <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-2 text-center text-slate-800">
-                        <div className="text-[9.5px] font-bold uppercase text-slate-400 flex items-center justify-center gap-1">
+                        <div className="text-xs/none font-bold uppercase text-slate-400 flex items-center justify-center gap-1">
                           <Weight size={10} className="text-slate-500" /> Weight
                         </div>
-                        <div className="text-[14px] font-black tracking-tight my-0.5 tabular-nums">
+                        <div className="text-sm font-black tracking-tight my-0.5 tabular-nums">
                           {record.weight_kg != null ? `${record.weight_kg} kg` : "--"}
                         </div>
-                        <div className="text-[9px] font-semibold text-slate-500">
+                        <div className="text-xs/none font-semibold text-slate-500">
                           Mass
                         </div>
                       </div>
 
                       {/* 6. Height */}
                       <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-2 text-center text-slate-800">
-                        <div className="text-[9.5px] font-bold uppercase text-slate-400 flex items-center justify-center gap-1">
+                        <div className="text-xs/none font-bold uppercase text-slate-400 flex items-center justify-center gap-1">
                           <Ruler size={10} className="text-slate-500" /> Height
                         </div>
-                        <div className="text-[14px] font-black tracking-tight my-0.5 tabular-nums">
+                        <div className="text-sm font-black tracking-tight my-0.5 tabular-nums">
                           {record.height_cm != null ? `${record.height_cm} cm` : "--"}
                         </div>
-                        <div className="text-[9px] font-semibold text-slate-500">
+                        <div className="text-xs/none font-semibold text-slate-500">
                           Stature
                         </div>
                       </div>
 
                       {/* 7. BMI */}
                       <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-2 text-center text-slate-800">
-                        <div className="text-[9.5px] font-bold uppercase text-slate-400 flex items-center justify-center gap-1">
+                        <div className="text-xs/none font-bold uppercase text-slate-400 flex items-center justify-center gap-1">
                           <TrendingUp size={10} className="text-teal-600" /> BMI
                         </div>
-                        <div className="text-[14px] font-black tracking-tight my-0.5 tabular-nums">
+                        <div className="text-sm font-black tracking-tight my-0.5 tabular-nums">
                           {record.bmi != null
                             ? record.bmi
                             : record.weight_kg && record.height_cm
                             ? (record.weight_kg / ((record.height_cm / 100) ** 2)).toFixed(1)
                             : "--"}
                         </div>
-                        <div className="text-[9px] font-semibold text-slate-500">
+                        <div className="text-xs/none font-semibold text-slate-500">
                           kg/m²
                         </div>
                       </div>

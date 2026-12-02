@@ -1,3 +1,4 @@
+import Modal from "../../components/Modal";
 import { useState, useRef, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -86,6 +87,7 @@ function HospitalArt() {
 
 export default function LoginOS() {
   const navigate = useNavigate();
+  const [recoveryOpen, setRecoveryOpen] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
 
   const getInitialRole = (): RoleType => {
@@ -536,7 +538,7 @@ export default function LoginOS() {
                     </div>
                     <div>
                       <div className="text-xs font-bold text-slate-800">{f.title}</div>
-                      <div className="text-[11px] text-slate-500">{f.body}</div>
+                      <div className="text-xs text-slate-500">{f.body}</div>
                     </div>
                   </div>
                 ))}
@@ -567,7 +569,7 @@ export default function LoginOS() {
 
               {/* Role Selection Tabs (Visible on credentials step) */}
               {(role !== "Patient" || patientStep === "credentials") && (
-                <div className="grid grid-cols-4 gap-1.5 rounded-2xl bg-slate-100 p-1.5 text-center mb-5">
+                <div className="grid grid-cols-2 gap-1.5 rounded-2xl min-[420px]:grid-cols-4 bg-slate-100 p-1.5 text-center mb-5">
                   {PRIMARY_ROLES.map((r) => {
                     const active = r.label === role;
                     return (
@@ -577,10 +579,10 @@ export default function LoginOS() {
                         onClick={() => {
                           switchRole(r.label);
                         }}
-                        className="flex items-center justify-center gap-1.5 rounded-lg py-2 text-[12px] font-semibold transition"
+                        className="flex items-center justify-center gap-1.5 rounded-lg min-h-11 py-2 text-sm font-semibold transition"
                         style={{
                           background: active ? "#fff" : "transparent",
-                          color: active ? "#0a5aa8" : "#64748b",
+                          color: active ? "#0a5aa8" : "#475569",
                           boxShadow: active ? "0 2px 8px rgba(28,33,51,.08)" : "none",
                           border: active ? "1px solid rgba(0,120,212,.22)" : "1px solid transparent",
                         }}
@@ -595,10 +597,11 @@ export default function LoginOS() {
                     <button
                       type="button"
                       onClick={() => setMoreDropdownOpen((prev) => !prev)}
-                      className="flex w-full items-center justify-center gap-1 rounded-lg py-2 text-[11.5px] font-semibold transition"
+                      aria-expanded={moreDropdownOpen}
+                      className="flex min-h-11 w-full items-center justify-center gap-1 rounded-lg py-2 text-xs font-semibold transition"
                       style={{
                         background: isMoreStaffActive ? "#fff" : "transparent",
-                        color: isMoreStaffActive ? "#0a5aa8" : "#64748b",
+                        color: isMoreStaffActive ? "#0a5aa8" : "#475569",
                         boxShadow: isMoreStaffActive ? "0 2px 8px rgba(28,33,51,.08)" : "none",
                         border: isMoreStaffActive ? "1px solid rgba(0,120,212,.22)" : "1px solid transparent",
                       }}
@@ -618,7 +621,7 @@ export default function LoginOS() {
                     {moreDropdownOpen && (
                       <div className="absolute right-0 top-full mt-2 w-56 rounded-2xl border border-black/[0.08] bg-white p-1.5 shadow-2xl z-50">
                         <div className="px-3 py-1.5 border-b border-slate-100 mb-1">
-                          <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Hospital Departments</span>
+                          <span className="text-xs font-extrabold uppercase tracking-wider text-slate-400">Hospital Departments</span>
                         </div>
                         {MORE_STAFF_ROLES.map((mr) => {
                           const isSelected = mr.label === role;
@@ -629,7 +632,7 @@ export default function LoginOS() {
                               onClick={() => {
                                 switchRole(mr.label);
                               }}
-                              className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-[12.5px] font-semibold transition ${
+                              className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-semibold transition ${
                                 isSelected
                                   ? "bg-sky-50 text-[#0078d4] font-bold"
                                   : "text-slate-700 hover:bg-slate-50"
@@ -640,7 +643,7 @@ export default function LoginOS() {
                               </span>
                               <div className="min-w-0 flex-1">
                                 <div className="leading-snug">{mr.label}</div>
-                                <div className="text-[10px] text-slate-400 font-normal truncate">{mr.desc}</div>
+                                <div className="text-xs text-slate-400 font-normal truncate">{mr.desc}</div>
                               </div>
                             </button>
                           );
@@ -656,7 +659,7 @@ export default function LoginOS() {
                 /* Patient Step 2: OTP Verification */
                 <div className="space-y-4 animate-in fade-in duration-150">
                   {error && (
-                    <div className="flex items-start gap-2 rounded-xl border border-[#f0b7b9] bg-[#fdf1f1] px-3 py-2.5 text-[12.5px] font-medium text-[#b42026]">
+                    <div className="flex items-start gap-2 rounded-xl border border-[#f0b7b9] bg-[#fdf1f1] px-3 py-2.5 text-sm font-medium text-[#b42026]">
                       <AlertCircle size={15} className="mt-px shrink-0" />
                       <span>{error}</span>
                     </div>
@@ -667,7 +670,7 @@ export default function LoginOS() {
                       <LockKeyhole size={16} />
                       <span>Enter 6-Digit OTP</span>
                     </div>
-                    <p className="text-[11.5px] text-slate-600">
+                    <p className="text-xs text-slate-600">
                       We sent a verification code to <b>+91 {username}</b>.
                     </p>
                     <input
@@ -678,7 +681,7 @@ export default function LoginOS() {
                       placeholder="••••••"
                       autoFocus
                     />
-                    <p className="text-[10.5px] text-slate-400">
+                    <p className="text-xs text-slate-400">
                       💡 Demo code: enter <b>1234</b> or any 4+ digits.
                     </p>
                   </div>
@@ -687,7 +690,7 @@ export default function LoginOS() {
                     type="button"
                     disabled={loading || patientOtp.length < 1}
                     onClick={handleVerifyPatientOtp}
-                    className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#0078d4] text-[14px] font-semibold text-white shadow-[0_8px_20px_rgba(0,120,212,.28)] transition hover:bg-[#106ebe] disabled:opacity-70"
+                    className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#005daa] text-sm font-semibold text-white shadow-[0_8px_20px_rgba(0,120,212,.28)] transition hover:bg-[#106ebe] disabled:opacity-70"
                   >
                     {loading ? <><Loader2 size={16} className="animate-spin" /> Verifying…</> : "Verify OTP & Continue →"}
                   </button>
@@ -707,7 +710,7 @@ export default function LoginOS() {
                 /* Patient Step 3: Family Profile Picker */
                 <div className="space-y-4 animate-in fade-in duration-150">
                   {error && (
-                    <div className="flex items-start gap-2 rounded-xl border border-[#f0b7b9] bg-[#fdf1f1] px-3 py-2.5 text-[12.5px] font-medium text-[#b42026]">
+                    <div className="flex items-start gap-2 rounded-xl border border-[#f0b7b9] bg-[#fdf1f1] px-3 py-2.5 text-sm font-medium text-[#b42026]">
                       <AlertCircle size={15} className="mt-px shrink-0" />
                       <span>{error}</span>
                     </div>
@@ -718,7 +721,7 @@ export default function LoginOS() {
                       <Users size={15} className="text-[#0078d4]" />
                       <span>Select who is signing in:</span>
                     </span>
-                    <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                    <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
                       ✓ OTP Verified
                     </span>
                   </div>
@@ -738,7 +741,7 @@ export default function LoginOS() {
                             <p className="text-xs font-bold text-slate-800 group-hover:text-[#0078d4] transition">
                               {p.name || `${p.first_name} ${p.last_name}`}
                             </p>
-                            <p className="text-[11px] text-slate-400 font-mono">
+                            <p className="text-xs text-slate-400 font-mono">
                               {p.mrn} {p.gender ? `· ${p.gender}` : ""} {p.dob ? `· DOB ${p.dob}` : ""}
                             </p>
                           </div>
@@ -780,14 +783,14 @@ export default function LoginOS() {
                 /* Standard Credentials Form */
                 <form onSubmit={submit} className="space-y-4">
                   {error && (
-                    <div className="flex items-start gap-2 rounded-xl border border-[#f0b7b9] bg-[#fdf1f1] px-3 py-2.5 text-[12.5px] font-medium text-[#b42026]">
+                    <div className="flex items-start gap-2 rounded-xl border border-[#f0b7b9] bg-[#fdf1f1] px-3 py-2.5 text-sm font-medium text-[#b42026]">
                       <AlertCircle size={15} className="mt-px shrink-0" />
                       <span>{error}</span>
                     </div>
                   )}
 
                   <div>
-                    <label className="mb-1.5 block text-[12px] font-semibold text-slate-600">
+                    <label className="mb-1.5 block text-xs font-semibold text-slate-600">
                       {getUsernameLabel()}
                     </label>
                     <div className="flex h-11 items-center gap-2.5 rounded-xl border border-black/[0.1] bg-white px-3 text-slate-400 transition focus-within:border-[#0078d4] focus-within:ring-2 focus-within:ring-[rgba(0,120,212,.14)]">
@@ -798,13 +801,13 @@ export default function LoginOS() {
                         type="text"
                         autoComplete="username"
                         placeholder={getUsernamePlaceholder()}
-                        className="w-full bg-transparent text-[13.5px] text-slate-700 outline-none placeholder:text-slate-400"
+                        className="w-full bg-transparent text-sm text-slate-700 outline-none placeholder:text-slate-400"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="mb-1.5 block text-[12px] font-semibold text-slate-600">
+                    <label className="mb-1.5 block text-xs font-semibold text-slate-600">
                       {role === "Doctor" || role === "Nurse" || role === "Pharmacy" || role === "Lab Technician" || role === "Reception Desk"
                         ? "Security PIN / Password"
                         : role === "Admin"
@@ -823,7 +826,7 @@ export default function LoginOS() {
                             ? "Enter admin password (cliniq)"
                             : "Enter password / PIN"
                         }
-                        className="w-full bg-transparent text-[13.5px] text-slate-700 outline-none placeholder:text-slate-400"
+                        className="w-full bg-transparent text-sm text-slate-700 outline-none placeholder:text-slate-400"
                       />
                       <button
                         type="button"
@@ -837,22 +840,22 @@ export default function LoginOS() {
                   </div>
 
                   <div className="flex items-center justify-between">
-                    <label className="flex items-center gap-2 text-[12.5px] text-slate-600">
+                    <label className="flex items-center gap-2 text-sm text-slate-600">
                       <input type="checkbox" className="h-3.5 w-3.5 rounded border-slate-300 accent-[#0078d4]" defaultChecked />
                       Remember me
                     </label>
-                    <button type="button" className="text-[12.5px] font-semibold text-[#0a5aa8] hover:underline">Forgot password?</button>
+                    <button type="button" aria-haspopup="dialog" onClick={() => setRecoveryOpen(true)} className="min-h-11 text-sm font-semibold text-[#005daa] hover:underline">Forgot password?</button>
                   </div>
 
                   <button
                     type="submit"
                     disabled={loading}
-                    className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#0078d4] text-[14px] font-semibold text-white shadow-[0_8px_20px_rgba(0,120,212,.28)] transition hover:bg-[#106ebe] disabled:cursor-not-allowed disabled:opacity-70"
+                    className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#005daa] text-sm font-semibold text-white shadow-[0_8px_20px_rgba(0,120,212,.28)] transition hover:bg-[#106ebe] disabled:cursor-not-allowed disabled:opacity-70"
                   >
                     {loading ? <><Loader2 size={16} className="animate-spin" /> Signing in…</> : `Sign In as ${role}`}
                   </button>
 
-                  <p className="text-center text-[11.5px] text-slate-400">
+                  <p className="text-center text-xs text-slate-600">
                     {getDemoHint()}
                   </p>
                 </form>
@@ -863,7 +866,7 @@ export default function LoginOS() {
                 <>
                   {role !== "Doctor" && role !== "Patient" ? (
                     <>
-                      <div className="my-5 flex items-center gap-3 text-[11px] font-medium text-slate-400">
+                      <div className="my-5 flex items-center gap-3 text-xs font-medium text-slate-400">
                         <span className="h-px flex-1 bg-black/[0.08]" /> or <span className="h-px flex-1 bg-black/[0.08]" />
                       </div>
 
@@ -871,13 +874,13 @@ export default function LoginOS() {
                         type="button"
                         disabled={loading}
                         onClick={handleSsoDemo}
-                        className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-black/[0.1] bg-white text-[13.5px] font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-70"
+                        className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-black/[0.1] bg-white text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-70"
                       >
                         <KeyRound size={16} className="text-slate-500" /> Sign in as {role} (Demo SSO)
                       </button>
                     </>
                   ) : (
-                    <div className="mt-4 rounded-xl border border-sky-100 bg-sky-50/70 px-3 py-2 text-center text-[11.5px] text-slate-600">
+                    <div className="mt-4 rounded-xl border border-sky-100 bg-sky-50/70 px-3 py-2 text-center text-xs text-slate-600">
                       <b>Admin-Managed Access:</b>{" "}
                       {role === "Doctor"
                         ? "Doctors must authenticate with their PIN configured in Hospital Admin."
@@ -885,7 +888,7 @@ export default function LoginOS() {
                     </div>
                   )}
 
-                  <p className="mt-5 text-center text-[12.5px] text-slate-500">
+                  <p className="mt-5 text-center text-sm text-slate-500">
                     {role === "Patient" ? (
                       <>
                         New patient or family member?{" "}
@@ -918,10 +921,22 @@ export default function LoginOS() {
           </div>
         </div>
         
+        {recoveryOpen && (
+          <Modal title="Account recovery" onClose={() => setRecoveryOpen(false)} className="!max-w-sm p-5">
+            <h2 className="text-lg font-bold">Account recovery</h2>
+            <p className="mt-2 text-sm text-slate-700">
+              {role === "Patient"
+                ? "Contact the hospital reception desk to reset your portal password. Have your registered mobile number ready."
+                : "Contact your hospital administrator or IT help desk to reset your staff PIN or password."}
+            </p>
+            <button type="button" className="btn mt-5 min-h-11 self-end" onClick={() => setRecoveryOpen(false)}>Close</button>
+          </Modal>
+        )}
+
         {/* Footer */}
         <footer className="mt-auto border-t border-black/[0.05] pt-6 pb-2 text-center text-xs text-slate-500 font-semibold space-y-1">
           <div>© 2026 WaferWire Cloud Technologies</div>
-          <div className="text-[11px] text-slate-400">Redmond, USA · Hyderabad, India</div>
+          <div className="text-xs text-slate-600">Redmond, USA · Hyderabad, India</div>
         </footer>
       </div>
     </div>

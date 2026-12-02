@@ -1,3 +1,4 @@
+import Modal from "../../../components/Modal";
 import { useEffect, useState } from "react";
 import { X, Search, Loader2 } from "lucide-react";
 import { api } from "../../../lib/api";
@@ -98,19 +99,15 @@ export default function RegisterDiagnosisModal({ onClose, onCreated }: RegisterD
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div
-        className="card flex w-full max-w-2xl flex-col overflow-hidden shadow-2xl"
-        style={{ border: "1px solid var(--glass-border)", background: "var(--panel)", maxHeight: "90vh" }}
-      >
+    <Modal title="Register New Oncology Diagnosis" onClose={onClose}>
         <div className="flex items-center justify-between border-b border-white/5 px-6 py-4">
           <h3 className="grad-text text-md font-extrabold">Register New Oncology Diagnosis</h3>
-          <button onClick={onClose} className="rounded-lg p-1 text-[var(--muted)] transition hover:bg-white/5 hover:text-white">
+          <button type="button" aria-label="Close dialog" onClick={onClose} className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-[var(--muted)] transition hover:bg-white/5 hover:text-white">
             <X size={18} />
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-auto px-6 py-4 space-y-4">
+        <div className="min-h-0 flex-1 overflow-auto px-4 py-4 sm:px-6 space-y-4">
           {!patient ? (
             <div>
               <Field label="Search patient by name, MRN or mobile">
@@ -120,7 +117,7 @@ export default function RegisterDiagnosisModal({ onClose, onCreated }: RegisterD
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="e.g. Meera, MRN-300001..."
-                    className="w-full bg-transparent text-[13px] outline-none"
+                    className="w-full bg-transparent text-sm outline-none"
                     autoFocus
                   />
                   {searching && <Loader2 size={14} className="animate-spin" style={{ color: "var(--muted)" }} />}
@@ -136,28 +133,28 @@ export default function RegisterDiagnosisModal({ onClose, onCreated }: RegisterD
                       style={{ background: "var(--panel2)", border: "1px solid var(--glass-border)" }}
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-[13px] font-bold" style={{ color: "var(--ink)" }}>{p.name}</span>
-                        <span className="text-[11px]" style={{ color: "var(--muted)" }}>{p.age ? `${p.age}y` : ""} {p.gender?.[0]}</span>
+                        <span className="text-sm font-bold" style={{ color: "var(--ink)" }}>{p.name}</span>
+                        <span className="text-xs" style={{ color: "var(--muted)" }}>{p.age ? `${p.age}y` : ""} {p.gender?.[0]}</span>
                       </div>
-                      <div className="text-[11px]" style={{ color: "var(--dim)" }}>{p.mrn}</div>
+                      <div className="text-xs" style={{ color: "var(--dim)" }}>{p.mrn}</div>
                     </button>
                   ))}
                 </div>
               )}
               {!searching && query.trim().length >= 2 && results.length === 0 && (
-                <div className="mt-2 text-[12px]" style={{ color: "var(--dim)" }}>No matching patients found.</div>
+                <div className="mt-2 text-xs" style={{ color: "var(--dim)" }}>No matching patients found.</div>
               )}
             </div>
           ) : (
             <>
               <div className="flex items-center justify-between rounded-xl px-3 py-2" style={{ background: "var(--panel2)", border: "1px solid var(--glass-border)" }}>
                 <div>
-                  <div className="text-[13px] font-bold" style={{ color: "var(--ink)" }}>{patient.name}</div>
-                  <div className="text-[11px]" style={{ color: "var(--dim)" }}>{patient.mrn} · {patient.age}y · {patient.gender}</div>
+                  <div className="text-sm font-bold" style={{ color: "var(--ink)" }}>{patient.name}</div>
+                  <div className="text-xs" style={{ color: "var(--dim)" }}>{patient.mrn} · {patient.age}y · {patient.gender}</div>
                 </div>
                 <button
                   onClick={() => { setPatient(null); setQuery(""); }}
-                  className="text-[12px] font-semibold"
+                  className="text-xs font-semibold"
                   style={{ color: "var(--cyan)" }}
                 >
                   Change
@@ -195,7 +192,7 @@ export default function RegisterDiagnosisModal({ onClose, onCreated }: RegisterD
                   <input value={tnmM} onChange={(e) => setTnmM(e.target.value)} placeholder="M0" className="input" />
                 </Field>
                 <Field label="Metastatic">
-                  <label className="flex h-[38px] items-center gap-2 text-[13px]" style={{ color: "var(--ink)" }}>
+                  <label className="flex h-[38px] items-center gap-2 text-sm" style={{ color: "var(--ink)" }}>
                     <input type="checkbox" checked={metastatic} onChange={(e) => setMetastatic(e.target.checked)} />
                     Metastatic disease present
                   </label>
@@ -215,7 +212,7 @@ export default function RegisterDiagnosisModal({ onClose, onCreated }: RegisterD
           )}
 
           {error && (
-            <div className="rounded-lg px-3 py-2 text-[12px]" style={{ background: "rgba(239,68,68,.1)", color: "#b91c1c", border: "1px solid rgba(239,68,68,.3)" }}>
+            <div className="rounded-lg px-3 py-2 text-xs" style={{ background: "rgba(239,68,68,.1)", color: "#b91c1c", border: "1px solid rgba(239,68,68,.3)" }}>
               {error}
             </div>
           )}
@@ -227,7 +224,6 @@ export default function RegisterDiagnosisModal({ onClose, onCreated }: RegisterD
             {busy ? "Saving..." : "Register diagnosis"}
           </button>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

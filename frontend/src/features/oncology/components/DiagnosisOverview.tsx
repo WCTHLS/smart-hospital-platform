@@ -37,7 +37,7 @@ export default function DiagnosisOverview({ diagnosis, readOnly = false }: { dia
             <h3 className="text-lg font-extrabold" style={{ color: "var(--ink)" }}>
               {diagnosis.cancer_type} Cancer
             </h3>
-            <p className="text-[13px]" style={{ color: "var(--muted)" }}>
+            <p className="text-sm" style={{ color: "var(--muted)" }}>
               {diagnosis.primary_site || "Site not specified"} · {diagnosis.histology || "Histology pending"}
             </p>
           </div>
@@ -60,10 +60,10 @@ export default function DiagnosisOverview({ diagnosis, readOnly = false }: { dia
         )}
 
         {diagnosis.notes && (
-          <p className="mt-3 text-[12.5px] leading-relaxed" style={{ color: "var(--dim)" }}>{diagnosis.notes}</p>
+          <p className="mt-3 text-sm leading-relaxed" style={{ color: "var(--dim)" }}>{diagnosis.notes}</p>
         )}
 
-        <div className="mt-3 flex flex-wrap gap-3 text-[11.5px]" style={{ color: "var(--muted)" }}>
+        <div className="mt-3 flex flex-wrap gap-3 text-xs" style={{ color: "var(--muted)" }}>
           {diagnosis.icd10_code && <span>ICD-10: <b>{diagnosis.icd10_code}</b></span>}
           {diagnosis.icdo_morphology_code && <span>ICD-O-3: <b>{diagnosis.icdo_morphology_code}</b></span>}
           {diagnosis.diagnosed_date && <span>Diagnosed: <b>{diagnosis.diagnosed_date}</b></span>}
@@ -88,10 +88,10 @@ export default function DiagnosisOverview({ diagnosis, readOnly = false }: { dia
             {diagnosis.biomarkers.map((b: any) => (
               <div key={b.biomarker_id} className="rounded-xl p-3" style={{ background: "var(--panel2)", border: "1px solid var(--glass-border)" }}>
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-[13px]" style={{ color: "var(--ink)" }}>{b.marker_name}</span>
+                  <span className="font-bold text-sm" style={{ color: "var(--ink)" }}>{b.marker_name}</span>
                   <Tag tone={resultTone(b.result)}>{b.result || "—"}</Tag>
                 </div>
-                <div className="mt-1 text-[11.5px]" style={{ color: "var(--muted)" }}>
+                <div className="mt-1 text-xs" style={{ color: "var(--muted)" }}>
                   {b.value && <span>{b.value} · </span>}
                   {b.method}
                 </div>

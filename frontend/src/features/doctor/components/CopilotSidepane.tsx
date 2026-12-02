@@ -138,8 +138,8 @@ export default function CopilotSidepane({
     <aside className="flex flex-col border border-black/[0.06] rounded-2xl bg-white/70 shadow-[0_10px_26px_rgba(28,33,51,.05)] h-[660px]">
       {/* Header */}
       <div className="flex items-center justify-between border-b border-black/[0.06] px-4 py-3">
-        <span className="flex items-center gap-1.5 text-[13px] font-extrabold text-[#0078d4]"><Sparkles size={14} /> Copilot Desk</span>
-        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Live AI</span>
+        <span className="flex items-center gap-1.5 text-sm font-extrabold text-[#0078d4]"><Sparkles size={14} /> Copilot Desk</span>
+        <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Live AI</span>
       </div>
 
       {/* Tabs */}
@@ -149,7 +149,7 @@ export default function CopilotSidepane({
             key={t} 
             type="button" 
             onClick={() => setCopilotTab(t)}
-            className="relative py-2.5 text-[12px] font-extrabold transition outline-none animate-none"
+            className="relative py-2.5 text-xs font-extrabold transition outline-none animate-none"
             style={{ color: copilotTab === t ? "#0078d4" : "#64748b" }}
           >
             {t}
@@ -166,7 +166,7 @@ export default function CopilotSidepane({
           <div className="space-y-4 animate-in fade-in duration-200">
             {/* Clinical Insights warnings */}
             <div>
-              <div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Clinical Insights</div>
+              <div className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400">Clinical Insights</div>
               <div className="space-y-2">
                 {warningItems.map((n, i) => (
                   <div key={i} className={`${cardClass} flex gap-2.5 p-2.5`}>
@@ -174,24 +174,24 @@ export default function CopilotSidepane({
                       <ShieldAlert size={14} />
                     </span>
                     <div className="min-w-0 flex-1 text-left">
-                      <div className="text-[11.5px] font-extrabold text-slate-700">{n.label}</div>
-                      <p className="text-[10px] leading-snug text-slate-400 font-bold">{n.tone === "red" ? "Active EMR Allergy Alert" : "Chronic Problem List"}</p>
+                      <div className="text-xs font-extrabold text-slate-700">{n.label}</div>
+                      <p className="text-xs leading-snug text-slate-400 font-bold">{n.tone === "red" ? "Active EMR Allergy Alert" : "Chronic Problem List"}</p>
                     </div>
                   </div>
                 ))}
-                {warningItems.length === 0 && <div className="text-[11px] text-slate-400 font-semibold italic text-center py-2">No active warning codes.</div>}
+                {warningItems.length === 0 && <div className="text-xs text-slate-400 font-semibold italic text-center py-2">No active warning codes.</div>}
               </div>
             </div>
 
             {/* Suggested lab/imaging orders */}
             <div>
               <div className="mb-2 flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Suggested Labs &amp; Orders</span>
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Suggested Labs &amp; Orders</span>
                 {suggestions.length > 0 && (
                   <button 
                     onClick={onGetSuggestions} 
                     disabled={loadingSuggestions} 
-                    className="text-[10.5px] font-bold text-[#0078d4] hover:underline"
+                    className="text-xs font-bold text-[#0078d4] hover:underline"
                   >
                     {loadingSuggestions ? "..." : "Refresh"}
                   </button>
@@ -199,7 +199,7 @@ export default function CopilotSidepane({
               </div>
               {suggestions.length === 0 ? (
                 <div className={`${cardClass} space-y-2.5 text-center`}>
-                  <p className="text-[11.5px] leading-relaxed text-slate-500 font-semibold">
+                  <p className="text-xs leading-relaxed text-slate-500 font-semibold">
                     {loadingSuggestions
                       ? "Analyzing chief complaint, vitals & history with Clinical AI..."
                       : "Generate AI-recommended labs & imaging for this presentation."}
@@ -215,7 +215,7 @@ export default function CopilotSidepane({
                   </button>
                 </div>
               ) : (
-                <div className="space-y-2 text-[12px] text-left">
+                <div className="space-y-2 text-xs text-left">
                   {suggestions.map((s: any, idx: number) => {
                     const isSelected = sel.includes(s.test);
                     return (
@@ -225,7 +225,7 @@ export default function CopilotSidepane({
                           <button
                             type="button"
                             onClick={() => toggle(s.test)}
-                            className={`text-[10.5px] font-extrabold px-2.5 py-0.5 rounded-lg border transition shrink-0 ${
+                            className={`text-xs font-extrabold px-2.5 py-0.5 rounded-lg border transition shrink-0 ${
                               isSelected
                                 ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                                 : "bg-[#0078d4] text-white-force border-[#0078d4] hover:bg-[#106ebe]"
@@ -234,7 +234,7 @@ export default function CopilotSidepane({
                             {isSelected ? "✓ Ordered" : "+ Add Order"}
                           </button>
                         </div>
-                        <div className="text-[10.5px] text-slate-500 leading-snug font-medium">{s.reason}</div>
+                        <div className="text-xs text-slate-500 leading-snug font-medium">{s.reason}</div>
                       </div>
                     );
                   })}
@@ -244,7 +244,7 @@ export default function CopilotSidepane({
 
             {/* Quick Ask */}
             <div>
-              <div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">Quick Ask Copilot</div>
+              <div className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400">Quick Ask Copilot</div>
               <div className="flex flex-wrap gap-1.5">
                 {[
                   "Summarize this patient",
@@ -257,7 +257,7 @@ export default function CopilotSidepane({
                       setCopilotTab("Ask Copilot");
                       handleSendChat(undefined, q);
                     }}
-                    className="text-[10.5px] border border-black/[0.08] bg-white/95 px-2.5 py-1.5 rounded-lg hover:bg-slate-50 text-slate-600 font-bold transition shadow-[0_2px_6px_rgba(0,0,0,0.01)] text-left w-full"
+                    className="text-xs border border-black/[0.08] bg-white/95 px-2.5 py-1.5 rounded-lg hover:bg-slate-50 text-slate-600 font-bold transition shadow-[0_2px_6px_rgba(0,0,0,0.01)] text-left w-full"
                   >
                     • {q}
                   </button>
@@ -271,7 +271,7 @@ export default function CopilotSidepane({
         {/* TASKS TAB */}
         {copilotTab === "Tasks" && (
           <div className="space-y-3 text-left animate-in fade-in duration-200">
-            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Workflow Checklist</div>
+            <div className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Workflow Checklist</div>
             {[
               { label: "Review patient triage complain", checked: !!chiefComplaint },
               { label: "Check latest triage vitals", checked: !!p360Data?.latest_vitals },
@@ -281,7 +281,7 @@ export default function CopilotSidepane({
             ].map((taskItem, i) => (
               <div key={i} className="flex items-center gap-2.5 p-2 bg-white/40 border border-black/[0.04] rounded-lg">
                 <CheckSquare size={14} className={taskItem.checked ? "text-emerald-500" : "text-slate-300"} />
-                <span className={`text-[11px] font-bold ${taskItem.checked ? "text-slate-400 line-through" : "text-slate-600"}`}>
+                <span className={`text-xs font-bold ${taskItem.checked ? "text-slate-400 line-through" : "text-slate-600"}`}>
                   {taskItem.label}
                 </span>
               </div>
@@ -295,7 +295,7 @@ export default function CopilotSidepane({
             <div className="flex-1 overflow-y-auto space-y-2.5 max-h-[440px] pr-1">
               {chatHistory.map((chat, idx) => (
                 <div key={idx} className={`flex flex-col ${chat.sender === "user" ? "items-end" : "items-start"}`}>
-                  <div className={`max-w-[85%] p-2.5 rounded-2xl text-[11.5px] leading-relaxed shadow-[0_2px_8px_rgba(0,0,0,0.01)] ${
+                  <div className={`max-w-[85%] p-2.5 rounded-2xl text-xs leading-relaxed shadow-[0_2px_8px_rgba(0,0,0,0.01)] ${
                     chat.sender === "user" 
                       ? "bg-[#0078d4] text-white-force rounded-tr-none font-semibold text-right" 
                       : "bg-white/80 border border-black/[0.05] text-slate-700 rounded-tl-none font-medium text-left"
@@ -305,7 +305,7 @@ export default function CopilotSidepane({
                 </div>
               ))}
               {chatLoading && (
-                <div className="flex items-center gap-1.5 text-slate-400 text-[10px] font-semibold pl-2">
+                <div className="flex items-center gap-1.5 text-slate-400 text-xs font-semibold pl-2">
                   <span className="h-3 w-3 animate-spin rounded-full border border-slate-300 border-t-[#0078d4]" />
                   Copilot is analyzing...
                 </div>
@@ -337,24 +337,24 @@ export default function CopilotSidepane({
         <div className="border-t border-black/[0.06] bg-slate-50/50 p-3.5 space-y-3 text-left">
           {rxDone ? (
             <div className="space-y-2 py-1 animate-in fade-in">
-              <div className="flex items-center gap-2 font-extrabold text-[11px] text-emerald-600">
+              <div className="flex items-center gap-2 font-extrabold text-xs text-emerald-600">
                 <CheckCircle2 size={16} /> Approved &amp; E-signed.
               </div>
-              <p className="text-[10.5px] text-slate-400 font-semibold">Prescription finalized successfully.</p>
+              <p className="text-xs text-slate-400 font-semibold">Prescription finalized successfully.</p>
             </div>
           ) : !cds ? (
-            <div className="text-[10px] text-slate-400 font-semibold italic text-center">
+            <div className="text-xs text-slate-400 font-semibold italic text-center">
               Allergies, dosage warning, and live stock are checked automatically after adding drugs.
             </div>
           ) : (
             <div className="space-y-2.5 text-xs">
               <div className="flex items-center justify-between border-b border-black/[0.04] pb-1.5">
-                <h4 className="font-extrabold text-slate-700 text-[11px]">Clinical Decision Support</h4>
+                <h4 className="font-extrabold text-slate-700 text-xs">Clinical Decision Support</h4>
                 <AgentBadge label="Rx CDS" />
               </div>
               
               {cds.block && (
-                <div className="bg-rose-50 border border-rose-200 text-rose-700 p-2 rounded-xl text-[10.5px] font-bold flex items-start gap-1">
+                <div className="bg-rose-50 border border-rose-200 text-rose-700 p-2 rounded-xl text-xs font-bold flex items-start gap-1">
                   <ShieldAlert size={14} className="shrink-0 mt-px" />
                   <span>Prescription blocked by a severe allergy conflict.</span>
                 </div>
@@ -365,36 +365,36 @@ export default function CopilotSidepane({
                   cds.alerts.map((a: any, i: number) => (
                     <div key={i} className="flex justify-between items-start gap-2 bg-white p-2 border border-black/[0.04] rounded-lg">
                       <div className="min-w-0 flex-1">
-                        <div className="font-bold text-slate-700 text-[10.5px]">{a.drug}</div>
-                        <div className="text-[10px] text-slate-400 font-semibold leading-tight">{a.message}</div>
+                        <div className="font-bold text-slate-700 text-xs">{a.drug}</div>
+                        <div className="text-xs text-slate-400 font-semibold leading-tight">{a.message}</div>
                       </div>
                       <Tag tone={sevTone(a.severity)}>{a.severity}</Tag>
                     </div>
                   ))
                 ) : (
-                  <div className="text-emerald-600 font-extrabold text-[11px]">✓ No conflicts — safe to prescribe.</div>
+                  <div className="text-emerald-600 font-extrabold text-xs">✓ No conflicts — safe to prescribe.</div>
                 )}
               </div>
               
               {cds.suggestions?.length > 0 && (
-                <div className="mt-2 text-[10.5px] space-y-1.5 bg-white p-2.5 rounded-xl border border-black/[0.05] shadow-[0_2px_8px_rgba(0,0,0,0.01)]">
+                <div className="mt-2 text-xs space-y-1.5 bg-white p-2.5 rounded-xl border border-black/[0.05] shadow-[0_2px_8px_rgba(0,0,0,0.01)]">
                   <div className="font-extrabold text-slate-700 flex items-center gap-1.5">
                     <AgentBadge label="Suggested" /> Suggested alternatives:
                   </div>
                   {cds.suggestions.map((s: any, i: number) => {
                     const isErr = s.suggestion === "No response was returned";
                     return isErr ? (
-                      <div key={i} className="p-2 rounded-lg text-rose-500 border border-rose-100 bg-rose-50/20 font-semibold text-[10px]">
-                        ⚠ {s.suggestion} — <span className="text-[9.5px] text-slate-400 font-normal">{s.reason}</span>
+                      <div key={i} className="p-2 rounded-lg text-rose-500 border border-rose-100 bg-rose-50/20 font-semibold text-xs">
+                        ⚠ {s.suggestion} — <span className="text-xs/none text-slate-400 font-normal">{s.reason}</span>
                       </div>
                     ) : (
                       <button
                         key={i}
                         type="button"
                         onClick={() => applySuggestion(s.for, s.suggestion)}
-                        className="block text-left w-full hover:bg-slate-50 p-1.5 rounded-lg border border-dashed border-[#0078d4]/20 text-[#0078d4] px-2 mt-1 text-[10px] font-bold"
+                        className="block text-left w-full hover:bg-slate-50 p-1.5 rounded-lg border border-dashed border-[#0078d4]/20 text-[#0078d4] px-2 mt-1 text-xs font-bold"
                       >
-                        Use <b>{s.suggestion}</b> for {s.for} — <span className="text-[9.5px] text-slate-400 font-normal">{s.reason}</span>
+                        Use <b>{s.suggestion}</b> for {s.for} — <span className="text-xs/none text-slate-400 font-normal">{s.reason}</span>
                       </button>
                     );
                   })}
@@ -402,17 +402,17 @@ export default function CopilotSidepane({
               )}
               
               <div className="flex flex-col gap-1.5 mt-2 pt-2 border-t border-black/[0.04]">
-                <label className="flex items-center gap-2 text-[10.5px] font-bold text-slate-500 cursor-pointer">
+                <label className="flex items-center gap-2 text-xs font-bold text-slate-500 cursor-pointer">
                   <input type="checkbox" checked={rxAccept} onChange={(e) => { setRxAccept(e.target.checked); if (e.target.checked) setRxOverride(false); }} className="h-3 w-3 accent-[#0078d4]" /> Accept suggested substitutions
                 </label>
                 {cds.block && (
-                  <label className="flex items-center gap-2 text-[10.5px] text-rose-500 font-extrabold cursor-pointer">
+                  <label className="flex items-center gap-2 text-xs text-rose-500 font-extrabold cursor-pointer">
                     <input type="checkbox" checked={rxOverride} onChange={(e) => { setRxOverride(e.target.checked); if (e.target.checked) setRxAccept(false); }} className="h-3 w-3 accent-rose-500" /> Override warnings &amp; sign anyway
                   </label>
                 )}
               </div>
               
-              {rxErr && <div className="bg-rose-50 border border-rose-200 text-rose-700 p-2 rounded-xl text-[10px] font-bold mt-2">{rxErr}</div>}
+              {rxErr && <div className="bg-rose-50 border border-rose-200 text-rose-700 p-2 rounded-xl text-xs font-bold mt-2">{rxErr}</div>}
               
               <button 
                 className="btn mt-2.5 w-full justify-center font-extrabold bg-[#0078d4] text-white-force hover:bg-[#0078d4]/90 p-2 rounded-xl shadow-[0_4px_12px_rgba(0,120,212,0.2)]" 

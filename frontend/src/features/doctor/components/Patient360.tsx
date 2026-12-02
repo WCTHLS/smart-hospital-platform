@@ -22,16 +22,16 @@ function HistoricalVisitDropdown({ encounter }: { encounter: any }) {
         className="w-full text-left p-2 flex items-center justify-between text-xs font-semibold hover:bg-white/5 rounded-xl transition"
       >
         <div className="truncate">
-          <span className="text-white font-bold">{encounter.date}</span>
+          <span className="text-slate-800 font-bold">{encounter.date}</span>
           <span className="text-[var(--dim)] ml-1.5">· {encounter.department}</span>
         </div>
-        <span className="text-[var(--cyan)] font-bold text-[13px] ml-2">
+        <span className="text-[var(--cyan)] font-bold text-sm ml-2">
           {open ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
         </span>
       </button>
 
       {open && (
-        <div className="p-3 border-t border-[var(--glass-border)] space-y-3 text-[11px] leading-relaxed">
+        <div className="p-3 border-t border-[var(--glass-border)] space-y-3 text-xs leading-relaxed">
           {isLoading ? (
             <div className="text-center py-2 text-[var(--dim)]">Retrieving raw EMR records...</div>
           ) : details ? (
@@ -39,8 +39,8 @@ function HistoricalVisitDropdown({ encounter }: { encounter: any }) {
               {/* Vitals */}
               {details.vitals ? (
                 <div>
-                  <div className="font-bold text-white text-[10px] uppercase tracking-wide text-[var(--dim)] mb-1">Vitals:</div>
-                  <div className="grid grid-cols-2 gap-1 text-[10.5px] sm:grid-cols-3">
+                  <div className="font-bold text-xs uppercase tracking-wide text-[var(--dim)] mb-1">Vitals:</div>
+                  <div className="grid grid-cols-2 gap-1 text-xs sm:grid-cols-3">
                     <div className="bg-white/5 p-1 rounded text-center"><small style={{ color: "var(--dim)" }}>BP</small><br /><b>{details.vitals.bp}</b></div>
                     <div className="bg-white/5 p-1 rounded text-center"><small style={{ color: "var(--dim)" }}>SpO₂</small><br /><b>{details.vitals.spo2}%</b></div>
                     <div className="bg-white/5 p-1 rounded text-center"><small style={{ color: "var(--dim)" }}>Temp</small><br /><b>{details.vitals.temperature}°F</b></div>
@@ -48,7 +48,7 @@ function HistoricalVisitDropdown({ encounter }: { encounter: any }) {
                 </div>
               ) : (
                 <div>
-                  <div className="font-bold text-white text-[10px] uppercase tracking-wide text-[var(--dim)] mb-0.5">Vitals:</div>
+                  <div className="font-bold text-xs uppercase tracking-wide text-[var(--dim)] mb-0.5">Vitals:</div>
                   <span className="text-[var(--muted)]">No vitals captured.</span>
                 </div>
               )}
@@ -56,10 +56,10 @@ function HistoricalVisitDropdown({ encounter }: { encounter: any }) {
               {/* Diagnosed Conditions / Issues */}
               {details.note?.icd10_codes?.length > 0 && (
                 <div>
-                  <div className="font-bold text-white text-[10px] uppercase tracking-wide text-[var(--dim)] mb-1">Diagnosed Condition(s):</div>
+                  <div className="font-bold text-xs uppercase tracking-wide text-[var(--dim)] mb-1">Diagnosed Condition(s):</div>
                   <div className="flex flex-wrap gap-1.5 mb-2">
                     {details.note.icd10_codes.map((icd: any) => (
-                      <span key={icd.code} className="text-[10.5px] bg-red-500/10 text-red-400 font-bold px-2.5 py-0.5 rounded-xl border border-red-500/20">
+                      <span key={icd.code} className="text-xs bg-red-500/10 text-red-400 font-bold px-2.5 py-0.5 rounded-xl border border-red-500/20">
                         ⚠ {icd.label} ({icd.code})
                       </span>
                     ))}
@@ -70,14 +70,14 @@ function HistoricalVisitDropdown({ encounter }: { encounter: any }) {
               {/* SOAP Note Text */}
               {details.note ? (
                 <div>
-                  <div className="font-bold text-white text-[10px] uppercase tracking-wide text-[var(--dim)] mb-1">Clinical Note (SOAP):</div>
-                  <div className="p-2 rounded bg-white/5 border border-white/5 text-[10.5px] whitespace-pre-line text-slate-300">
+                  <div className="font-bold text-xs uppercase tracking-wide text-[var(--dim)] mb-1">Clinical Note (SOAP):</div>
+                  <div className="p-2 rounded bg-white/5 border border-white/5 text-xs whitespace-pre-line text-slate-300">
                     {details.note.final_text}
                   </div>
                 </div>
               ) : (
                 <div>
-                  <div className="font-bold text-white text-[10px] uppercase tracking-wide text-[var(--dim)] mb-0.5">Clinical Note (SOAP):</div>
+                  <div className="font-bold text-xs uppercase tracking-wide text-[var(--dim)] mb-0.5">Clinical Note (SOAP):</div>
                   <span className="text-[var(--muted)]">Not documented or pending.</span>
                 </div>
               )}
@@ -85,8 +85,8 @@ function HistoricalVisitDropdown({ encounter }: { encounter: any }) {
               {/* Prescription Items */}
               {details.prescription && details.prescription.items?.length > 0 ? (
                 <div>
-                  <div className="font-bold text-white text-[10px] uppercase tracking-wide text-[var(--dim)] mb-1">Prescribed Medications:</div>
-                  <ul className="list-disc list-inside text-[var(--muted)] space-y-0.5 text-[10.5px]">
+                  <div className="font-bold text-xs uppercase tracking-wide text-[var(--dim)] mb-1">Prescribed Medications:</div>
+                  <ul className="list-disc list-inside text-[var(--muted)] space-y-0.5 text-xs">
                     {details.prescription.items.map((item: any, idx: number) => (
                       <li key={idx}>
                         <span className="text-slate-300 font-medium">{item.drug_name}</span> ({item.dose}) — <span className="italic">{item.frequency}</span>
@@ -96,7 +96,7 @@ function HistoricalVisitDropdown({ encounter }: { encounter: any }) {
                 </div>
               ) : (
                 <div>
-                  <div className="font-bold text-white text-[10px] uppercase tracking-wide text-[var(--dim)] mb-0.5">Prescribed Medications:</div>
+                  <div className="font-bold text-xs uppercase tracking-wide text-[var(--dim)] mb-0.5">Prescribed Medications:</div>
                   <span className="text-[var(--muted)]">No medications prescribed.</span>
                 </div>
               )}
@@ -104,13 +104,13 @@ function HistoricalVisitDropdown({ encounter }: { encounter: any }) {
               {/* Lab Results */}
               {details.labs?.length > 0 ? (
                 <div>
-                  <div className="font-bold text-white text-[10px] uppercase tracking-wide text-[var(--dim)] mb-1">Lab Results:</div>
+                  <div className="font-bold text-xs uppercase tracking-wide text-[var(--dim)] mb-1">Lab Results:</div>
                   <div className="space-y-1">
                     {details.labs.map((o: any) => (
                       <div key={o.lab_order_id} className="p-1.5 border border-white/5 rounded bg-white/5">
-                        <div className="font-semibold text-slate-300 text-[10.5px]">{o.test}</div>
+                        <div className="font-semibold text-slate-300 text-xs">{o.test}</div>
                         {o.results?.map((r: any, idx: number) => (
-                          <div key={idx} className="flex justify-between items-center text-[10px] mt-0.5 text-[var(--muted)]">
+                          <div key={idx} className="flex justify-between items-center text-xs mt-0.5 text-[var(--muted)]">
                             <span>• {r.analyte}</span>
                             <span className={r.flag !== "N" ? "text-amber-400 font-bold" : ""}>
                               {r.value} {r.unit} {r.flag !== "N" ? `(${r.flag})` : ""}
@@ -250,7 +250,7 @@ export default function Patient360({ patientId, encounterId }: Patient360Props) 
           <h4 className="font-bold flex items-center gap-1.5" style={{ color: "#123a7a" }}>
             Chronic Medical Issues (Problem List)
           </h4>
-          <span className="text-[10px] uppercase font-extrabold tracking-wider text-[var(--dim)]">Persists Across Encounters</span>
+          <span className="text-xs uppercase font-extrabold tracking-wider text-[var(--dim)]">Persists Across Encounters</span>
         </div>
         
         {data.issues?.length ? (
@@ -261,7 +261,7 @@ export default function Patient360({ patientId, encounterId }: Patient360Props) 
                 className="flex items-center gap-1.5 px-2.5 py-1 text-xs rounded-xl border border-red-500/20 bg-red-500/5 text-red-400 font-bold"
               >
                 <span>⚠ {i.issue_name}</span>
-                {i.onset_info && <span className="text-[10px] text-slate-400 font-normal">({i.onset_info})</span>}
+                {i.onset_info && <span className="text-xs text-slate-400 font-normal">({i.onset_info})</span>}
               </div>
             ))}
           </div>
@@ -312,7 +312,7 @@ export default function Patient360({ patientId, encounterId }: Patient360Props) 
               <FileText size={16} className="text-sky-500" /> Active Consultation Notes &amp; Advice
             </h4>
             {notesSuccess && (
-              <span className="text-[11px] text-emerald-400 font-semibold flex items-center gap-1">
+              <span className="text-xs text-emerald-400 font-semibold flex items-center gap-1">
                 <CheckCircle2 size={12} /> Saved successfully
               </span>
             )}
@@ -320,7 +320,7 @@ export default function Patient360({ patientId, encounterId }: Patient360Props) 
           <div className="space-y-2 text-xs">
             {/* Quick Macro Chips */}
             <div className="flex flex-wrap gap-1.5 pb-1.5 border-b border-white/5">
-              <span className="text-[10px] text-[var(--muted)] font-bold self-center mr-1">QUICK TEMPLATES:</span>
+              <span className="text-xs text-[var(--muted)] font-bold self-center mr-1">QUICK TEMPLATES:</span>
               {[
                 { label: "🌡 Fever Care", text: "Fever Care:\n- Take Tab Paracetamol 650mg if temperature > 100°F (max 4 times/day).\n- Drink plenty of water and warm fluids.\n- Rest well; consume light, easy-to-digest meals." },
                 { label: "🤢 Acidity / GERD", text: "Acidity & GERD Care:\n- Take Antacid / Pantoprazole 40mg 30 minutes before breakfast.\n- Avoid spicy, oily, fatty, and caffeinated items.\n- Avoid lying down for 2 hours post-meals." },
@@ -337,7 +337,7 @@ export default function Patient360({ patientId, encounterId }: Patient360Props) 
                     });
                     setNotesSuccess(false);
                   }}
-                  className="btn ghost !py-0.5 !px-2 text-[10px] border border-white/5 bg-white/[0.02] hover:bg-white/10 text-slate-300 hover:text-white"
+                  className="btn ghost !py-0.5 !px-2 text-xs border border-white/5 bg-white/[0.02] hover:bg-white/10 text-slate-300 hover:text-white"
                 >
                   {macro.label}
                 </button>
@@ -345,7 +345,7 @@ export default function Patient360({ patientId, encounterId }: Patient360Props) 
             </div>
             {parentEncounter && (
               <div 
-                className="p-3 rounded-xl border text-[11px] space-y-1 mb-2.5 animate-in fade-in duration-200"
+                className="p-3 rounded-xl border text-xs space-y-1 mb-2.5 animate-in fade-in duration-200"
                 style={{ 
                   background: "rgba(26,79,180, 0.05)", 
                   borderColor: "rgba(26,79,180, 0.25)",
@@ -355,7 +355,7 @@ export default function Patient360({ patientId, encounterId }: Patient360Props) 
                 <div className="font-bold flex items-center gap-1.5 text-sky-400">
                   <span>📝</span> Parent Visit Diagnosis & Advice ({parentEncounter.arrival?.slice(0, 10)})
                 </div>
-                <div className="text-[11px] whitespace-pre-line text-slate-300 text-left">
+                <div className="text-xs whitespace-pre-line text-slate-300 text-left">
                   {parentEncounter.notes || "No diagnosis or advice recorded in parent visit."}
                 </div>
               </div>
@@ -393,7 +393,7 @@ export default function Patient360({ patientId, encounterId }: Patient360Props) 
         <Card className="flex min-w-0 flex-col">
           <div className="mb-3 flex items-center justify-between gap-2">
             <h4 className="font-bold" style={{ color: "#123a7a" }}>Recent results</h4>
-            <span className="rounded-full bg-[rgba(37,100,207,0.08)] px-2 py-0.5 text-[10px] font-bold text-[var(--cyan)]">
+            <span className="rounded-full bg-[rgba(37,100,207,0.08)] px-2 py-0.5 text-xs font-bold text-[var(--cyan)]">
               {recentLabSections.length} {recentLabSections.length === 1 ? "test" : "tests"}
             </span>
           </div>
@@ -403,17 +403,17 @@ export default function Patient360({ patientId, encounterId }: Patient360Props) 
                 <div key={lab.lab_order_id} className="min-w-0 rounded-xl border border-[var(--line)] bg-white/20 p-2.5">
                   <div className="mb-2 flex min-w-0 items-start justify-between gap-2 border-b border-[var(--line)] pb-2">
                     <b className="min-w-0 break-words text-xs leading-tight text-[var(--ink)]">{lab.test}</b>
-                    <span className="shrink-0 text-[9px] text-[var(--dim)]">{lab.date}</span>
+                    <span className="shrink-0 text-xs/none text-[var(--dim)]">{lab.date}</span>
                   </div>
                   <div className="divide-y divide-[var(--line)]">
                     {lab.results.map((r: any, i: number) => (
                       r.analyte === "Lab Findings" ? (
-                        <div key={`${r.analyte}-${i}`} className="py-2 text-[11px] leading-relaxed text-[var(--muted)]">
-                          <span className="mb-0.5 block text-[9px] font-bold uppercase tracking-wide text-[var(--dim)]">Findings</span>
+                        <div key={`${r.analyte}-${i}`} className="py-2 text-xs leading-relaxed text-[var(--muted)]">
+                          <span className="mb-0.5 block text-xs/none font-bold uppercase tracking-wide text-[var(--dim)]">Findings</span>
                           <span className="break-words">{r.value || "Result completed"}</span>
                         </div>
                       ) : (
-                        <div key={`${r.analyte}-${i}`} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-1.5 text-[11px]">
+                        <div key={`${r.analyte}-${i}`} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-1.5 text-xs">
                           <span className="min-w-0 break-words text-[var(--muted)]">{r.analyte}</span>
                           <span className="flex shrink-0 items-center gap-1.5">
                             <b className="whitespace-nowrap text-[var(--ink)]">{r.value} {r.unit}</b>
@@ -445,7 +445,7 @@ export default function Patient360({ patientId, encounterId }: Patient360Props) 
             <h4 className="flex items-center gap-2 font-bold" style={{ color: "#123a7a" }}>
               <FileText size={16} className="text-[var(--cyan)]" /> Uploaded reports
             </h4>
-            <span className="rounded-full bg-[rgba(37,100,207,0.08)] px-2 py-0.5 text-[10px] font-bold text-[var(--cyan)]">
+            <span className="rounded-full bg-[rgba(37,100,207,0.08)] px-2 py-0.5 text-xs font-bold text-[var(--cyan)]">
               {data.documents?.length || 0}
             </span>
           </div>
@@ -460,7 +460,7 @@ export default function Patient360({ patientId, encounterId }: Patient360Props) 
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="break-words font-semibold leading-tight text-[var(--ink)]">{d.title}</div>
-                  <div className="mt-1 text-[10px] text-[var(--muted)]">{d.date} · {d.doc_type}</div>
+                  <div className="mt-1 text-xs text-[var(--muted)]">{d.date} · {d.doc_type}</div>
                 </div>
                 {d.uri ? (
                   <a 
@@ -471,12 +471,12 @@ export default function Patient360({ patientId, encounterId }: Patient360Props) 
                     }
                     target="_blank" 
                     rel="noopener noreferrer"
-                    className="inline-flex shrink-0 items-center gap-1 pt-0.5 text-[10px] font-bold text-[var(--cyan)] hover:underline"
+                    className="inline-flex shrink-0 items-center gap-1 pt-0.5 text-xs font-bold text-[var(--cyan)] hover:underline"
                   >
                     Open <ExternalLink size={10} />
                   </a>
                 ) : (
-                  <span className="shrink-0 pt-0.5 text-[10px] text-[var(--dim)]">Unavailable</span>
+                  <span className="shrink-0 pt-0.5 text-xs text-[var(--dim)]">Unavailable</span>
                 )}
               </div>
             )) : <Empty>No uploaded reports</Empty>}

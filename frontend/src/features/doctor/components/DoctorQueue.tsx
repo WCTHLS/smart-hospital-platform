@@ -1,10 +1,24 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { Stethoscope, User, ShieldAlert, Users, MapPin, ArrowRight, Search, FileClock, X, Eye } from "lucide-react";
+import { Stethoscope, User, ShieldAlert, Users, MapPin, ArrowRight, Search, FileClock, Eye } from "lucide-react";
 import { api, ApiError } from "../../../lib/api";
 import { Card, Tag, Empty } from "../../../components/ui";
 import { getOsSession, osInitials } from "../../os/osSession";
+
+type QueueTab = "first" | "reconsult" | "completed";
+
+const doctorQueueTabs: { id: QueueTab; label: string }[] = [
+  { id: "first", label: "First consult" },
+  { id: "reconsult", label: "Report review" },
+  { id: "completed", label: "Completed" },
+];
+
+function visitQueueTab(visit: { status?: string; is_reconsult?: boolean }): QueueTab {
+  const status = visit.status?.toUpperCase();
+  if (status === "COMPLETED" || status === "DISCHARGED") return "completed";
+  return visit.is_reconsult ? "reconsult" : "first";
+}
 
 interface DoctorQueueProps {
   onSelectPatient: (enc: any) => void;
@@ -20,7 +34,7 @@ export default function DoctorQueue({ onSelectPatient }: DoctorQueueProps) {
   const [selectedDoctorId, setSelectedDoctorId] = useState<string>(() => {
     return isDoctorRole ? (localStorage.getItem("selected_doctor_id") || "") : "";
   });
-  const [queueTab, setQueueTab] = useState<"first" | "reconsult" | "completed">("first");
+  const [queueTab, setQueueTab] = useState<QueueTab>("first");
   const [searchQuery, setSearchQuery] = useState("");
   const [doctorSearchQuery, setDoctorSearchQuery] = useState("");
   const [docAvailable, setDocAvailable] = useState<boolean>(true);
@@ -30,7 +44,7 @@ export default function DoctorQueue({ onSelectPatient }: DoctorQueueProps) {
     queryFn: api.doctors,
   });
 
-  const { data: queue, error: queueError } = useQuery({
+  const { data: queue, error: queueError, isLoading: loadingQueue, refetch: refetchQueue } = useQuery({
     queryKey: ["doctor-queue", selectedDoctorId],
     queryFn: () => api.doctorEncounters(selectedDoctorId),
     enabled: !!selectedDoctorId && isDoctorRole,
@@ -89,19 +103,13 @@ export default function DoctorQueue({ onSelectPatient }: DoctorQueueProps) {
     return Array.from(byId.values());
   }, [isReadOnlyRole, pendingTriage, recentTriage, activeEncounters, doctors]);
 
-  const reportReviewCount = queue?.filter((enc: any) => enc.is_reconsult).length || 0;
-  const [showReportReviewNotice, setShowReportReviewNotice] = useState(false);
-  const notifiedDoctorRef = useRef("");
-
-  useEffect(() => {
-    if (!isDoctorRole || !selectedDoctorId || reportReviewCount === 0) return;
-    if (notifiedDoctorRef.current === selectedDoctorId) return;
-
-    notifiedDoctorRef.current = selectedDoctorId;
-    setShowReportReviewNotice(true);
-    const timer = window.setTimeout(() => setShowReportReviewNotice(false), 7000);
-    return () => window.clearTimeout(timer);
-  }, [isDoctorRole, reportReviewCount, selectedDoctorId]);
+  const visitsByTab = useMemo(() => {
+    const groups: Record<QueueTab, NonNullable<typeof queue>> = { first: [], reconsult: [], completed: [] };
+    for (const visit of queue ?? []) groups[visitQueueTab(visit)].push(visit);
+    return groups;
+  }, [queue]);
+  const reportReviewCount = visitsByTab.reconsult.length;
+  const isMissingDoctor = queueError instanceof ApiError && queueError.status === 404;
 
   useEffect(() => {
     if (isDoctorRole && !selectedDoctorId) {
@@ -175,7 +183,7 @@ export default function DoctorQueue({ onSelectPatient }: DoctorQueueProps) {
 
                 <div className="space-y-2">
                   <div className="flex justify-between items-start">
-                    <span className="text-[12px] font-bold uppercase tracking-wider text-[var(--dim)]">
+                    <span className="text-xs font-bold uppercase tracking-wider text-[var(--dim)]">
                       Token: <b className="text-slate-900 font-extrabold text-base">{enc.token?.number || "—"}</b>
                     </span>
                     <div className="flex items-center gap-1.5">
@@ -191,19 +199,19 @@ export default function DoctorQueue({ onSelectPatient }: DoctorQueueProps) {
                   </div>
 
                   <div>
-                    <h4 className="text-base font-extrabold text-slate-900">{enc.patient?.name}</h4>
-                    <p className="text-[12px]" style={{ color: "var(--muted)" }}>
+                    <h3 className="break-words text-base font-semibold text-slate-900">{enc.patient?.name || "Patient"}</h3>
+                    <p className="text-xs" style={{ color: "var(--muted)" }}>
                       {enc.patient?.age} yrs · {enc.patient?.gender} · {enc.patient?.mobile}
                     </p>
                   </div>
 
-                  <div className="holo p-2 text-[12px] whitespace-pre-line text-slate-600">
+                  <div className="holo p-2 text-xs whitespace-pre-line text-slate-600">
                     <b>Chief Complaint:</b><br />
-                    {enc.triage?.chief_complaint || enc.reason || enc.patient_original_reason || enc.notes || "Routine consultation."}
+                    {enc.triage?.chief_complaint || enc.reason || enc.patient_original_reason || "Reason not recorded."}
                   </div>
 
                   {enc.token?.room && (
-                    <div className="flex items-center gap-1.5 text-[11.5px] text-[var(--dim)]">
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
                       <MapPin size={12} className="text-[var(--cyan)]" />
                       <span>{enc.token.room} ({enc.token.floor})</span>
                       {enc.token.eta_minutes != null && <span className="ml-auto">Est: ~{enc.token.eta_minutes}m</span>}
@@ -213,7 +221,7 @@ export default function DoctorQueue({ onSelectPatient }: DoctorQueueProps) {
 
                 <button
                   onClick={() => onSelectPatient({ ...enc, _doctorName: activeDoc?.name || null })}
-                  className={`btn mt-4 w-full flex items-center justify-center gap-1.5 ${isRedFlag ? "r" : ""}`}
+                  className={`btn mt-4 min-h-11 w-full flex items-center justify-center gap-1.5 ${isRedFlag ? "r" : ""}`}
                 >
                   Consult Patient <ArrowRight size={14} />
                 </button>
@@ -230,18 +238,18 @@ export default function DoctorQueue({ onSelectPatient }: DoctorQueueProps) {
       return (
         <Card className="flex flex-col md:flex-row md:items-center justify-between gap-3 !py-2.5 !px-4 relative overflow-hidden animate-in fade-in duration-200 border border-sky-200/80 bg-sky-50/40">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-full bg-[#0078d4]/10 border border-[#0078d4]/25 flex items-center justify-center text-[#0078d4] font-extrabold text-[12px]">
+            <div className="w-8 h-8 rounded-full bg-[#0078d4]/10 border border-[#0078d4]/25 flex items-center justify-center text-[#0078d4] font-extrabold text-xs">
               {osInitials(osSession?.name || "Staff")}
             </div>
             <div>
-              <span className="text-[13px] font-extrabold text-slate-900">{osSession?.name || "Clinical Staff"}</span>
-              <span className="text-[11px] text-slate-500 ml-2 font-semibold">
+              <span className="text-sm font-extrabold text-slate-900">{osSession?.name || "Clinical Staff"}</span>
+              <span className="text-xs text-slate-500 ml-2 font-semibold">
                 {osSession?.roleLabel || osSession?.role || "Nurse"} · Hospital Patient Directory (Read-Only)
               </span>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white border border-sky-200 px-3 py-1 text-[11px] font-extrabold text-[#0078d4] shadow-2xs">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white border border-sky-200 px-3 py-1 text-xs font-extrabold text-[#0078d4] shadow-2xs">
               <Eye size={12} /> Read-Only Access · Editing restricted to Triage
             </span>
           </div>
@@ -250,29 +258,32 @@ export default function DoctorQueue({ onSelectPatient }: DoctorQueueProps) {
     }
 
     if (!activeDoc || !isUnlocked) return null;
+    const floor = String(activeDoc.floor ?? "").trim();
     return (
-      <Card className="flex flex-col md:flex-row md:items-center justify-between gap-3 !py-2.5 !px-4 relative overflow-hidden animate-in fade-in duration-200" style={{ background: "radial-gradient(150px 50px at 0% 0%, rgba(37,100,207,0.04), transparent)" }}>
-        <div className="flex items-center gap-2.5">
-          <div className="w-7 h-7 rounded-full bg-[var(--cyan)]/10 border border-[var(--cyan)]/25 flex items-center justify-center text-[var(--cyan)] font-extrabold text-[12px]">
+      <Card className="flex flex-wrap items-center justify-between gap-3 !border-slate-200 !bg-white !bg-none !p-3 !shadow-sm">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <div aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-blue-50 text-sm font-semibold text-[#005daa]">
             {activeDoc.name.split(" ").slice(-1)[0][0]}
           </div>
           <div>
-            <span className="text-[13px] font-extrabold text-slate-900">{activeDoc.name}</span>
-            <span className="text-[11px] text-[var(--muted)] ml-2">{activeDoc.specialty} · {activeDoc.room} ({activeDoc.floor})</span>
+            <p className="break-words text-sm font-semibold text-slate-900">{activeDoc.name}</p>
+            <p className="break-words text-sm text-slate-600">{[activeDoc.specialty, activeDoc.room, /^\d+$/.test(floor) ? `Floor ${floor}` : floor].filter(Boolean).join(" · ")}</p>
           </div>
         </div>
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={handleToggleAvailability}
-            className={`btn text-[11px] !py-1 !px-2.5 font-bold inline-flex items-center gap-1.5 transition ${
+            aria-pressed={docAvailable}
+            aria-label="Available for consultations"
+            className={`inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm font-semibold ${
               docAvailable
-                ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 hover:bg-emerald-500/20"
-                : "bg-red-500/10 text-red-400 border border-red-500/25 hover:bg-red-500/20"
+                ? "border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
+                : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
             }`}
           >
             <span className={`w-1.5 h-1.5 rounded-full ${docAvailable ? "bg-emerald-400 animate-pulse" : "bg-red-400"}`} />
-            {docAvailable ? "ONLINE / ACTIVE" : "OFF DUTY / AWAY"}
+            {docAvailable ? "Available" : "Off duty"}
           </button>
         </div>
       </Card>
@@ -281,7 +292,7 @@ export default function DoctorQueue({ onSelectPatient }: DoctorQueueProps) {
 
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
-      {isDoctorRole && queueError && (queueError as any).status === 404 ? (
+      {isDoctorRole && isMissingDoctor ? (
         <Card className="text-center py-10 space-y-4 max-w-md mx-auto">
           <ShieldAlert size={48} className="mx-auto text-amber-500 mb-3" />
           <h3 className="font-bold text-base text-amber-400">Doctor Profile Not Found</h3>
@@ -318,7 +329,7 @@ export default function DoctorQueue({ onSelectPatient }: DoctorQueueProps) {
             <span className="live">LIVE REFRESH</span>
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+          <div className="flex flex-col gap-3">
             <div className="relative flex-1 w-full">
               <Search size={16} className="absolute left-3 top-2.5 text-[var(--muted)]" />
               <input
@@ -388,14 +399,14 @@ export default function DoctorQueue({ onSelectPatient }: DoctorQueueProps) {
             }
 
             return (
-              <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
                 {filtered.map((enc: any) => {
                   const explicitLevel = enc.triage?.acuity_level || enc.triage?.acuity;
                   return (
                     <Card key={enc.encounter_id} className="hover-border relative overflow-hidden flex flex-col justify-between h-full transition">
                       <div className="space-y-2">
                         <div className="flex justify-between items-start gap-2">
-                          <span className="text-[12px] font-bold uppercase tracking-wider text-[var(--dim)]">
+                          <span className="text-xs font-bold uppercase tracking-wider text-[var(--dim)]">
                             {enc.token?.number ? (
                               <>Token: <b className="text-slate-900 font-extrabold text-base">{enc.token.number}</b></>
                             ) : (
@@ -415,18 +426,18 @@ export default function DoctorQueue({ onSelectPatient }: DoctorQueueProps) {
 
                         <div>
                           <h4 className="text-base font-extrabold text-slate-900">{enc.patient?.name || "Patient"}</h4>
-                          <p className="text-[12px]" style={{ color: "var(--muted)" }}>
+                          <p className="text-xs" style={{ color: "var(--muted)" }}>
                             {enc.patient?.age != null ? `${enc.patient.age} yrs` : "—"} · {enc.patient?.gender || "—"} {enc.patient?.mrn ? `· ${enc.patient.mrn}` : ""}
                           </p>
                         </div>
 
-                        <div className="holo p-2 text-[12px] whitespace-pre-line text-slate-600">
+                        <div className="holo p-2 text-xs whitespace-pre-line text-slate-600">
                           <b>Chief Complaint:</b><br />
                           {enc.triage?.chief_complaint || enc.reason || enc.patient_original_reason || enc.notes || "Routine visit."}
                         </div>
 
                         {enc._doctorName && (
-                          <div className="flex items-center gap-1.5 text-[11.5px] text-slate-500 font-semibold">
+                          <div className="flex items-center gap-1.5 text-xs text-slate-500 font-semibold">
                             <Stethoscope size={12} className="text-[#0078d4]" />
                             <span>Assigned: {enc._doctorName}</span>
                           </div>
@@ -449,118 +460,76 @@ export default function DoctorQueue({ onSelectPatient }: DoctorQueueProps) {
         </div>
       )}
 
-      {/* Doctor Patient Queue */}
-      {isDoctorRole && selectedDoctorId && (
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="grad-text-page text-lg font-extrabold flex items-center gap-2">
-              <Users size={18} /> Active Patient Queue
-            </h3>
-            <span className="live">LIVE REFRESH</span>
+      {/* Doctor patient queue */}
+      {isDoctorRole && selectedDoctorId && !isMissingDoctor && (
+        <section className="min-w-0 space-y-4" aria-labelledby="doctor-queue-heading">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="doctor-queue-heading" className="flex items-center gap-2 text-xl font-semibold text-slate-900">
+              <Users size={19} className="text-[#005daa]" aria-hidden="true" /> Patient queue
+            </h2>
+            {!queueError && <span className="live mint">Live updates</span>}
           </div>
 
-          {/* Search & Filter Bar */}
-          <div className="space-y-3">
-            <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
-              <div className="relative flex-1">
-                <Search size={16} className="absolute left-3 top-2.5 text-[var(--muted)]" />
-                <input
-                  type="text"
-                  placeholder="Search by patient name, token, or chief complaint…"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="input !pl-9 w-full"
-                  style={{ background: "var(--panel)", borderColor: "var(--glass-border)" }}
-                />
-              </div>
-              <div className="relative flex gap-2">
+          <div className="min-w-0 space-y-3 rounded-xl border border-slate-200 bg-white p-3 sm:p-4">
+            <div className="relative max-w-lg">
+              <Search size={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" aria-hidden="true" />
+              <input
+                type="search"
+                aria-label="Search patient queue"
+                placeholder="Search by name, token, or complaint"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                className="input min-h-11 !pl-10 text-base sm:text-sm"
+              />
+            </div>
+            <div className="grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap sm:gap-2" role="group" aria-label="Queue views">
+              {doctorQueueTabs.map(({ id, label }) => (
                 <button
-                  onClick={() => setQueueTab("first")}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap ${
-                    queueTab === "first" ? "bg-[#0078d4] text-white-force shadow-sm" : "bg-slate-100 text-slate-600 hover:text-slate-900 hover:bg-slate-200"
-                  }`}
+                  key={id}
+                  type="button"
+                  aria-pressed={queueTab === id}
+                  onClick={() => setQueueTab(id)}
+                  className={`min-h-11 min-w-0 rounded-lg border px-1 text-xs font-semibold sm:px-3 sm:text-sm ${queueTab === id
+                    ? "border-[#005daa] bg-[#005daa] text-white"
+                    : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-blue-50"}`}
                 >
-                  First Consult ({queue?.filter((e: any) => !e.is_reconsult && e.status !== "COMPLETED" && e.status !== "DISCHARGED").length || 0})
+                  {label} ({visitsByTab[id].length})
                 </button>
-                <button
-                  onClick={() => setQueueTab("reconsult")}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 whitespace-nowrap ${
-                    queueTab === "reconsult" ? "bg-[#0078d4] text-white-force shadow-sm" : "bg-slate-100 text-slate-600 hover:text-slate-900 hover:bg-slate-200"
-                  }`}
-                >
-                  Report Review ({queue?.filter((e: any) => e.is_reconsult && e.status !== "COMPLETED" && e.status !== "DISCHARGED").length || 0})
-                  {queue?.some((e: any) => e.is_reconsult && e.status !== "COMPLETED" && e.status !== "DISCHARGED") && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-[var(--cyan)] animate-pulse" />
-                  )}
-                </button>
-                <button
-                  onClick={() => setQueueTab("completed")}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap ${
-                    queueTab === "completed" ? "bg-[#0078d4] text-white-force shadow-sm" : "bg-slate-100 text-slate-600 hover:text-slate-900 hover:bg-slate-200"
-                  }`}
-                >
-                  Completed ({queue?.filter((e: any) => e.status === "COMPLETED" || e.status === "DISCHARGED").length || 0})
-                </button>
-                {showReportReviewNotice && reportReviewCount > 0 && (
-                  <div
-                    className="absolute right-0 top-[calc(100%+8px)] z-30 w-64 rounded-xl border border-sky-500/25 bg-white p-3 text-left shadow-xl"
-                    role="status"
-                    aria-live="polite"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setShowReportReviewNotice(false)}
-                      className="absolute right-2 top-2 text-[var(--dim)] transition hover:text-[var(--ink)]"
-                      aria-label="Dismiss report review notice"
-                    >
-                      <X size={14} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setQueueTab("reconsult");
-                        setShowReportReviewNotice(false);
-                      }}
-                      className="flex w-full items-start gap-2 pr-5"
-                    >
-                      <FileClock size={17} className="mt-0.5 shrink-0 text-[var(--cyan)]" />
-                      <span>
-                        <span className="block text-xs font-extrabold text-[var(--ink)]">Reports awaiting review</span>
-                        <span className="mt-0.5 block text-[11px] text-[var(--muted)]">
-                          {reportReviewCount} {reportReviewCount === 1 ? "patient is" : "patients are"} waiting.
-                        </span>
-                      </span>
-                    </button>
-                  </div>
+              ))}
+            </div>
+            {reportReviewCount > 0 && !queueError && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2">
+                <p className="flex items-start gap-2 text-sm text-[#0a4476]" role="status">
+                  <FileClock size={17} className="mt-0.5 shrink-0" aria-hidden="true" />
+                  {reportReviewCount} {reportReviewCount === 1 ? "patient awaiting report review" : "patients awaiting report review"}
+                </p>
+                {queueTab !== "reconsult" && (
+                  <button type="button" className="btn ghost min-h-11 !border-blue-300 text-sm" onClick={() => { setSearchQuery(""); setQueueTab("reconsult"); }}>
+                    View report review <ArrowRight size={15} aria-hidden="true" />
+                  </button>
                 )}
               </div>
-            </div>
+            )}
+          </div>
 
-            {(() => {
-              const tabFiltered = queue?.filter((enc: any) => {
-                const isFinished = enc.status === "COMPLETED" || enc.status === "DISCHARGED";
-                if (queueTab === "completed") {
-                  return isFinished;
-                } else if (queueTab === "reconsult") {
-                  return enc.is_reconsult && !isFinished;
-                } else {
-                  return !enc.is_reconsult && !isFinished;
-                }
-              }) || [];
-              
-              const searchLower = searchQuery.toLowerCase();
-              const filteredQueue = tabFiltered.filter((enc: any) => {
-                const matchName = enc.patient?.name?.toLowerCase().includes(searchLower);
-                const matchToken = enc.token?.number?.toLowerCase().includes(searchLower);
-                const matchChief = enc.triage?.chief_complaint?.toLowerCase().includes(searchLower);
-                const matchMobile = enc.patient?.mobile?.includes(searchQuery);
-                return matchName || matchToken || matchChief || matchMobile;
-              });
+          {loadingQueue ? (
+            <Empty>Loading patient queue...</Empty>
+          ) : queueError ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800" role="alert">
+              <span>The patient queue could not be loaded.</span>
+              <button type="button" className="btn ghost min-h-11" onClick={() => void refetchQueue()}>Try again</button>
+            </div>
+          ) : (() => {
+              const tabFiltered = visitsByTab[queueTab];
+              const searchLower = searchQuery.trim().toLowerCase();
+              const filteredQueue = searchLower ? tabFiltered.filter((enc: any) => [
+                enc.patient?.name, enc.token?.number, enc.triage?.chief_complaint, enc.reason, enc.patient_original_reason, enc.patient?.mobile,
+              ].some((value) => String(value ?? "").toLowerCase().includes(searchLower))) : tabFiltered;
 
               if (filteredQueue.length === 0) {
                 return (
                   <Empty>
-                    {searchQuery 
+                    {searchLower
                       ? `No patients match "${searchQuery}"`
                       : queueTab === "reconsult"
                       ? "No patients waiting for report review."
@@ -572,15 +541,15 @@ export default function DoctorQueue({ onSelectPatient }: DoctorQueueProps) {
               }
 
               return (
-                <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
                   {filteredQueue.map((enc: any) => {
-                    const acuity = enc.triage?.acuity || "4";
+                    const visitTab = visitQueueTab(enc);
                     const isRedFlag = enc.triage?.red_flag;
 
                     return (
                       <Card
                         key={enc.encounter_id}
-                        className={`hover-border relative overflow-hidden flex flex-col justify-between h-full transition ${
+                        className={`relative flex h-full min-w-0 flex-col justify-between !border-slate-200 !bg-white !bg-none !shadow-sm transition ${
                           isRedFlag ? "border-red-500/30" : ""
                         }`}
                         style={{ border: isRedFlag ? "1px solid rgba(239, 68, 68, 0.4)" : "" }}
@@ -588,19 +557,18 @@ export default function DoctorQueue({ onSelectPatient }: DoctorQueueProps) {
                         {isRedFlag && <div className="absolute top-0 right-0 w-24 h-24 bg-red-500/10 rounded-full blur-2xl" />}
 
                         <div className="space-y-2">
-                          <div className="flex justify-between items-start">
-                            <span className="text-[12px] font-bold uppercase tracking-wider text-[var(--dim)]">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-xs font-bold uppercase tracking-wider text-[var(--dim)]">
                               Token: <b className="text-slate-900 font-extrabold text-base">{enc.token?.number || "—"}</b>
                             </span>
-                            <div className="flex gap-1">
+                            <div className="flex flex-wrap gap-1">
                               {enc.triage?.acuity && (
                                 <Tag tone={["1", "2"].includes(String(enc.triage.acuity)) ? "red" : ["3"].includes(String(enc.triage.acuity)) ? "amber" : "green"}>
                                   ESI-{enc.triage.acuity}
                                 </Tag>
                               )}
-                              {enc.is_reconsult && (
-                                <Tag tone="cyan">REPORT REVIEW</Tag>
-                              )}
+                              {visitTab === "reconsult" && <Tag tone="blue">Awaiting review</Tag>}
+                              {visitTab === "completed" && <Tag tone="green">Completed</Tag>}
                               {(enc.channel === "VIDEO" || enc.appointment_type === "E_CONSULT") && (
                                 <Tag tone="purple">VIDEO E-CONSULT</Tag>
                               )}
@@ -612,18 +580,18 @@ export default function DoctorQueue({ onSelectPatient }: DoctorQueueProps) {
 
                           <div>
                             <h4 className="text-base font-extrabold text-slate-900">{enc.patient?.name}</h4>
-                            <p className="text-[12px]" style={{ color: "var(--muted)" }}>
-                              {enc.patient?.age} yrs · {enc.patient?.gender} · {enc.patient?.mobile}
+                            <p className="mt-0.5 break-words text-sm text-slate-600">
+                              {[enc.patient?.age != null ? `${enc.patient.age} yrs` : null, enc.patient?.gender, enc.patient?.mobile].filter(Boolean).join(" | ")}
                             </p>
                           </div>
 
-                          <div className="holo p-2 text-[12px] whitespace-pre-line text-slate-600">
-                            <b>Chief Complaint:</b><br />
+                          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
+                            <h4 className="mb-1 font-semibold text-slate-900">Reason for visit</h4>
                             {enc.triage?.chief_complaint || enc.reason || enc.patient_original_reason || enc.notes || "Routine consultation."}
                           </div>
 
                           {enc.token?.room && (
-                            <div className="flex items-center gap-1.5 text-[11.5px] text-[var(--dim)]">
+                            <div className="flex items-center gap-1.5 text-xs text-[var(--dim)]">
                               <MapPin size={12} className="text-[var(--cyan)]" />
                               <span>{enc.token.room} ({enc.token.floor})</span>
                               {enc.token.eta_minutes != null && <span className="ml-auto">Est: ~{enc.token.eta_minutes}m</span>}
@@ -633,13 +601,10 @@ export default function DoctorQueue({ onSelectPatient }: DoctorQueueProps) {
 
                         <button
                           onClick={() => onSelectPatient({ ...enc, _doctorName: activeDoc?.name || null })}
-                          className={`btn mt-4 w-full flex items-center justify-center gap-1.5 ${isRedFlag ? "r" : ""}`}
+                          className={`btn mt-4 min-h-11 w-full flex items-center justify-center gap-1.5 ${isRedFlag ? "r" : ""}`}
                         >
-                          {enc.status === "COMPLETED" || enc.status === "DISCHARGED" ? (
-                            <>Review Consult <ArrowRight size={14} /></>
-                          ) : (
-                            <>Consult Patient <ArrowRight size={14} /></>
-                          )}
+                          {visitTab === "completed" ? "Open completed visit" : visitTab === "reconsult" ? "Review reports" : "Consult patient"}
+                          <ArrowRight size={15} aria-hidden="true" />
                         </button>
                       </Card>
                     );
@@ -647,8 +612,7 @@ export default function DoctorQueue({ onSelectPatient }: DoctorQueueProps) {
                 </div>
               );
             })()}
-          </div>
-        </div>
+        </section>
       )}
     </div>
   );

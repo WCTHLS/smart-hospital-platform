@@ -34,13 +34,13 @@ export default function PatientPicker({
           value={search}
           onChange={(e) => onSearch(e.target.value)}
           placeholder="Search name, MRN, cancer type..."
-          className="w-full bg-transparent text-[13px] outline-none"
+          className="w-full bg-transparent text-sm outline-none"
           style={{ color: "var(--ink)" }}
         />
       </div>
 
       {loading ? (
-        <div className="py-6 text-center text-[13px]" style={{ color: "var(--muted)" }}>Loading patients...</div>
+        <div className="py-6 text-center text-sm" style={{ color: "var(--muted)" }}>Loading patients...</div>
       ) : filtered.length === 0 ? (
         <Empty>No oncology patients match this search.</Empty>
       ) : (
@@ -56,15 +56,15 @@ export default function PatientPicker({
               }}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="font-bold text-[13.5px]" style={{ color: "var(--ink)" }}>{p.name}</span>
-                <span className="text-[11px]" style={{ color: "var(--muted)" }}>{p.age ? `${p.age}y` : ""} {p.gender?.[0]}</span>
+                <span className="font-bold text-sm" style={{ color: "var(--ink)" }}>{p.name}</span>
+                <span className="text-xs" style={{ color: "var(--muted)" }}>{p.age ? `${p.age}y` : ""} {p.gender?.[0]}</span>
               </div>
               <div className="mt-1 flex flex-wrap gap-1">
                 {(p.cancer_types || []).map((c: string) => (
                   <Tag key={c} tone="violet">{c}</Tag>
                 ))}
               </div>
-              <div className="mt-1 text-[11px]" style={{ color: "var(--dim)" }}>{p.mrn}</div>
+              <div className="mt-1 text-xs" style={{ color: "var(--dim)" }}>{p.mrn}</div>
             </button>
           ))}
         </div>

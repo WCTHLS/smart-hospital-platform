@@ -22,7 +22,7 @@ export default function Command() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="grad-text-page text-2xl font-extrabold">Command Center</h1>
-          <p className="text-[13px]" style={{ color: "var(--dim)" }}>
+          <p className="text-sm" style={{ color: "var(--dim)" }}>
             Real-time operations · Data source: {m?.ai_source || "…"}
           </p>
         </div>
@@ -57,13 +57,13 @@ export default function Command() {
             <AlertTriangle size={15} /> Live alerts <span className="ai-badge">✦ Live</span>
           </h4>
           {m?.alerts?.length ? m.alerts.map((a: any, i: number) => (
-            <div key={i} className="kv"><Tag tone={alertTone[a.level] || "blue"}>{a.level}</Tag><span className="flex-1 px-2 text-[12.5px]" style={{ color: "var(--muted)" }}>{a.message}</span></div>
+            <div key={i} className="kv"><Tag tone={alertTone[a.level] || "blue"}>{a.level}</Tag><span className="flex-1 px-2 text-sm" style={{ color: "var(--muted)" }}>{a.message}</span></div>
           )) : <Empty>No anomalies detected</Empty>}
           <div className="mt-3">
-            <h5 className="mb-1 flex items-center gap-1.5 text-[12px] font-bold" style={{ color: "#123a7a" }}><PackageX size={13} /> Low stock</h5>
+            <h5 className="mb-1 flex items-center gap-1.5 text-xs font-bold" style={{ color: "#123a7a" }}><PackageX size={13} /> Low stock</h5>
             {m && Object.keys(m.low_stock).length ? Object.entries(m.low_stock).map(([d, q]: any) => (
               <div key={d} className="kv !py-0.5"><span>{d}</span><Tag tone="amber">{q} left</Tag></div>
-            )) : <div className="text-[12.5px]" style={{ color: "var(--dim)" }}>All items stocked</div>}
+            )) : <div className="text-sm" style={{ color: "var(--dim)" }}>All items stocked</div>}
           </div>
         </Card>
 
@@ -72,7 +72,7 @@ export default function Command() {
           <h4 className="mb-3 flex items-center gap-2 font-bold" style={{ color: "#123a7a" }}><Radio size={15} /> Domain event stream</h4>
           <div className="max-h-[320px] space-y-1 overflow-auto">
             {events.length ? events.map((e: any, i: number) => (
-              <div key={i} className="flex items-center gap-2 text-[12.5px]">
+              <div key={i} className="flex items-center gap-2 text-sm">
                 <span className="inline-block h-2 w-2 shrink-0 rounded-full" style={{ background: "var(--cyan)", boxShadow: "0 0 8px var(--cyan)" }} />
                 <span style={{ color: "var(--ink)" }}>{fmtTopic(e.topic)}</span>
                 <span className="ml-auto" style={{ color: "var(--dim)" }}>{new Date(e.ts).toLocaleTimeString()}</span>
@@ -86,7 +86,7 @@ export default function Command() {
           <h4 className="mb-3 flex items-center gap-2 font-bold" style={{ color: "#123a7a" }}><ScrollText size={15} /> Audit trail (immutable)</h4>
           <div className="max-h-[320px] space-y-1 overflow-auto">
             {au?.audit?.length ? au.audit.map((a: any, i: number) => (
-              <div key={i} className="flex items-center gap-2 text-[12.5px]">
+              <div key={i} className="flex items-center gap-2 text-sm">
                 <Tag tone="blue">{a.actor_role}</Tag>
                 <span style={{ color: "var(--ink)" }}>{a.action}</span>
                 {a.consent_id && <span title="consent-linked" style={{ color: "var(--mint)" }}>🔐</span>}

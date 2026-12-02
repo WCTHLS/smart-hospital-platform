@@ -8,7 +8,7 @@ export function SectionTitle({ children, sub, plain = false }: { children: React
   return (
     <div className="mb-3">
       <h2 className={`${plain ? "grad-text-page" : "grad-text"} text-xl font-extrabold`}>{children}</h2>
-      {sub && <p className="text-[13px]" style={{ color: "var(--dim)" }}>{sub}</p>}
+      {sub && <p className="text-sm" style={{ color: "var(--dim)" }}>{sub}</p>}
     </div>
   );
 }
@@ -61,7 +61,7 @@ export function DeviceBar({ url, right }: { url?: string; right?: ReactNode }) {
       <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: "#febc2e" }} />
       <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: "#28c840" }} />
       {url && (
-        <span className="ml-1.5 flex-1 truncate rounded-md px-2.5 py-1 text-[11px]"
+        <span className="ml-1.5 flex-1 truncate rounded-md px-2.5 py-1 text-xs"
           style={{ background: "rgba(20,33,61,.06)", border: "1px solid var(--line)", color: "var(--dim)" }}>
           {url}
         </span>
@@ -83,7 +83,7 @@ export function Metric({ value, label }: { value: ReactNode; label: string }) {
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-[12px]" style={{ color: "var(--muted)" }}>{label}</span>
+      <span className="mb-1 block text-xs" style={{ color: "var(--muted)" }}>{label}</span>
       {children}
     </label>
   );
@@ -92,7 +92,7 @@ export function Field({ label, children }: { label: string; children: ReactNode 
 export function Empty({ children }: { children: ReactNode }) {
   return (
     <div
-      className="rounded-xl border border-dashed p-6 text-center text-[13px]"
+      className="rounded-xl border border-dashed p-6 text-center text-sm"
       style={{ borderColor: "var(--line2)", color: "var(--dim)" }}
     >
       {children}

@@ -1,3 +1,4 @@
+import WorkspaceAssistant, { AssistantButton } from "../../components/WorkspaceAssistant";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -18,7 +19,7 @@ const card =
 function PillBadge({ children, tone }: { children: React.ReactNode; tone: string }) {
   return (
     <span
-      className="whitespace-nowrap rounded-full px-2 py-0.5 text-[10.5px] font-bold"
+      className="whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-bold"
       style={{ background: `${tone}1a`, color: tone }}
     >
       {children}
@@ -32,6 +33,7 @@ export default function ReceptionWorkspace() {
   const qc = useQueryClient();
 
   // Active top tab view: "liveQueue" | "register" | "labCounter"
+  const [assistantOpen, setAssistantOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"liveQueue" | "register" | "labCounter">("liveQueue");
   
   // Copilot sidebar visibility and tab
@@ -348,10 +350,11 @@ export default function ReceptionWorkspace() {
             <UserPlus size={14} /> + Walk-In Check-In
           </button>
 
+          <AssistantButton title="Reception Copilot" onClick={() => setAssistantOpen(true)} />
           <button
             type="button"
             onClick={() => setShowCopilot((prev) => !prev)}
-            className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
+            className={`!hidden 2xl:!inline-flex flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
               showCopilot
                 ? "border-sky-500/30 bg-sky-50 text-[#0078d4]"
                 : "border-black/[0.08] bg-white text-slate-600 hover:bg-slate-50"
@@ -372,8 +375,8 @@ export default function ReceptionWorkspace() {
               Token <b>{successInfo.token}</b> generated for <b>{successInfo.name}</b>.
             </div>
             <div className="mt-2.5 flex items-center gap-2">
-              <span className="rounded-full bg-emerald-600 px-2.5 py-0.5 font-bold uppercase text-[10px] text-white-force">Token {successInfo.token}</span>
-              <span className="text-[11px] text-emerald-700">Direct patient to Triage Desk for initial vital assessment.</span>
+              <span className="rounded-full bg-emerald-600 px-2.5 py-0.5 font-bold uppercase text-xs text-white-force">Token {successInfo.token}</span>
+              <span className="text-xs text-emerald-700">Direct patient to Triage Desk for initial vital assessment.</span>
             </div>
           </div>
           <button
@@ -386,7 +389,7 @@ export default function ReceptionWorkspace() {
       )}
 
       {/* ------------------------------------------------------------- MAIN CONTENT + COPILOT GRID */}
-      <div className={`grid gap-4 ${showCopilot ? "xl:grid-cols-[1fr_360px] 2xl:grid-cols-[1fr_390px]" : "grid-cols-1"}`}>
+      <div className={`grid min-w-0 grid-cols-1 gap-4 ${showCopilot ? "2xl:grid-cols-[minmax(0,1fr)_360px]" : ""}`}>
         
         {/* LEFT COLUMN: ACTIVE VIEW CONTENT */}
         <div className="space-y-4 min-w-0">
@@ -398,13 +401,13 @@ export default function ReceptionWorkspace() {
                   <UserPlus size={16} className="text-[#0078d4]" />
                   <div>
                     <h3 className="text-sm font-bold text-[#0c3b63]">New Patient Registration</h3>
-                    <p className="text-[11px] text-slate-500">Creates a permanent patient profile and MRN in the hospital directory.</p>
+                    <p className="text-xs text-slate-500">Creates a permanent patient profile and MRN in the hospital directory.</p>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={handleStartNewRegistration}
-                  className="text-[11px] font-bold text-[#0078d4] hover:underline"
+                  className="text-xs font-bold text-[#0078d4] hover:underline"
                 >
                   Clear Form
                 </button>
@@ -425,7 +428,7 @@ export default function ReceptionWorkspace() {
                       <form onSubmit={handleRegisterPatientSubmit} className="space-y-2 text-xs">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                           <div>
-                            <label className="mb-0.5 block text-[9.5px] font-bold uppercase tracking-wide text-slate-400">
+                            <label className="mb-0.5 block text-xs/none font-bold uppercase tracking-wide text-slate-400">
                               First name *
                             </label>
                             <input
@@ -439,7 +442,7 @@ export default function ReceptionWorkspace() {
                           </div>
 
                           <div>
-                            <label className="mb-0.5 block text-[9.5px] font-bold uppercase tracking-wide text-slate-400">
+                            <label className="mb-0.5 block text-xs/none font-bold uppercase tracking-wide text-slate-400">
                               Last name *
                             </label>
                             <input
@@ -453,7 +456,7 @@ export default function ReceptionWorkspace() {
                           </div>
 
                           <div>
-                            <label className="mb-0.5 block text-[9.5px] font-bold uppercase tracking-wide text-slate-400">
+                            <label className="mb-0.5 block text-xs/none font-bold uppercase tracking-wide text-slate-400">
                               Date of birth *
                             </label>
                             <input
@@ -466,7 +469,7 @@ export default function ReceptionWorkspace() {
                           </div>
 
                           <div>
-                            <label className="mb-0.5 block text-[9.5px] font-bold uppercase tracking-wide text-slate-400">
+                            <label className="mb-0.5 block text-xs/none font-bold uppercase tracking-wide text-slate-400">
                               Mobile number *
                             </label>
                             <input
@@ -481,7 +484,7 @@ export default function ReceptionWorkspace() {
                           </div>
 
                           <div>
-                            <label className="mb-0.5 block text-[9.5px] font-bold uppercase tracking-wide text-slate-400">
+                            <label className="mb-0.5 block text-xs/none font-bold uppercase tracking-wide text-slate-400">
                               Email (Optional)
                             </label>
                             <input
@@ -494,7 +497,7 @@ export default function ReceptionWorkspace() {
                           </div>
 
                           <div>
-                            <label className="mb-0.5 block text-[9.5px] font-bold uppercase tracking-wide text-slate-400">
+                            <label className="mb-0.5 block text-xs/none font-bold uppercase tracking-wide text-slate-400">
                               Gender *
                             </label>
                             <select
@@ -511,7 +514,7 @@ export default function ReceptionWorkspace() {
                           </div>
 
                           <div>
-                            <label className="mb-0.5 block text-[9.5px] font-bold uppercase tracking-wide text-slate-400">
+                            <label className="mb-0.5 block text-xs/none font-bold uppercase tracking-wide text-slate-400">
                               Blood group (Optional)
                             </label>
                             <select
@@ -527,7 +530,7 @@ export default function ReceptionWorkspace() {
                           </div>
 
                           <div>
-                            <label className="mb-0.5 block text-[9.5px] font-bold uppercase tracking-wide text-slate-400">
+                            <label className="mb-0.5 block text-xs/none font-bold uppercase tracking-wide text-slate-400">
                               Address (Optional)
                             </label>
                             <input
@@ -540,7 +543,7 @@ export default function ReceptionWorkspace() {
                           </div>
 
                           <div>
-                            <label className="mb-0.5 block text-[9.5px] font-bold uppercase tracking-wide text-slate-400">
+                            <label className="mb-0.5 block text-xs/none font-bold uppercase tracking-wide text-slate-400">
                               Password *
                             </label>
                             <div className="relative">
@@ -563,7 +566,7 @@ export default function ReceptionWorkspace() {
                           </div>
 
                           <div>
-                            <label className="mb-0.5 block text-[9.5px] font-bold uppercase tracking-wide text-slate-400">
+                            <label className="mb-0.5 block text-xs/none font-bold uppercase tracking-wide text-slate-400">
                               Confirm Password *
                             </label>
                             <div className="relative">
@@ -614,7 +617,7 @@ export default function ReceptionWorkspace() {
                     <h3 className="text-sm font-bold text-[#0c3b63] flex items-center gap-2">
                       <Search size={16} className="text-[#0078d4]" /> Mobile Patient Lookup &amp; Fast Check-In
                     </h3>
-                    <p className="text-[11.5px] text-slate-500 mt-0.5">
+                    <p className="text-xs text-slate-500 mt-0.5">
                       Search existing patient records by 10-digit mobile number to check them in directly.
                     </p>
                   </div>
@@ -645,7 +648,7 @@ export default function ReceptionWorkspace() {
                 {/* Profile Results */}
                 {searchMobile.length === 10 && searchResults && (
                   <div className="space-y-2 border-t border-black/[0.06] pt-3">
-                    <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                    <div className="text-xs font-bold text-slate-400 uppercase tracking-wider">
                       Matching Patients ({searchResults.profiles?.length || 0})
                     </div>
                     {searchResults.profiles?.length === 0 ? (
@@ -679,9 +682,9 @@ export default function ReceptionWorkspace() {
                                 <div className="font-bold text-slate-800">
                                   {p.first_name} {p.last_name || ""}
                                 </div>
-                                <span className="font-mono text-[10px] text-slate-500 shrink-0">MRN: {p.mrn || "Pending"}</span>
+                                <span className="font-mono text-xs text-slate-500 shrink-0">MRN: {p.mrn || "Pending"}</span>
                               </div>
-                              <div className="text-[10.5px] text-slate-500 flex items-center justify-between gap-2">
+                              <div className="text-xs text-slate-500 flex items-center justify-between gap-2">
                                 <span>Gender: {p.gender}</span>
                                 <span>DOB: {p.dob ? String(p.dob).substring(0, 10) : "—"}</span>
                               </div>
@@ -693,7 +696,7 @@ export default function ReceptionWorkspace() {
                                     setWalkInPatient(p);
                                     setShowWalkInModal(true);
                                   }}
-                                  className="w-full rounded-lg bg-[#0078d4] px-3 py-1.5 text-[11px] font-bold text-white-force shadow-xs hover:bg-[#106ebe] transition flex items-center justify-center gap-1"
+                                  className="w-full rounded-lg bg-[#0078d4] px-3 py-1.5 text-xs font-bold text-white-force shadow-xs hover:bg-[#106ebe] transition flex items-center justify-center gap-1"
                                 >
                                   Book Walk-In / Check-In <ArrowRight size={12} />
                                 </button>
@@ -714,7 +717,7 @@ export default function ReceptionWorkspace() {
                     <h3 className="text-sm font-bold text-[#0c3b63] flex items-center gap-2">
                       📅 Today's Reception Queue &amp; Appointments ({hospitalAppointments.length})
                     </h3>
-                    <p className="text-[11.5px] text-slate-500 mt-0.5">
+                    <p className="text-xs text-slate-500 mt-0.5">
                       Live schedule of all appointments booked through the portal, app, or reception desk.
                     </p>
                   </div>
@@ -761,16 +764,16 @@ export default function ReceptionWorkspace() {
                           <div>
                             <div className="font-bold text-slate-800">
                               👤 {appt.patient_name}{" "}
-                              <span className="font-normal text-slate-400 text-[11px] font-mono">
+                              <span className="font-normal text-slate-400 text-xs font-mono">
                                 ({appt.patient_mobile})
                               </span>
                             </div>
-                            <div className="text-[10.5px] text-slate-500 mt-0.5">
+                            <div className="text-xs text-slate-500 mt-0.5">
                               Dr. {appt.doctor_name} · {appt.department} · Scheduled {startTime}
                             </div>
                             <div className="mt-1.5 flex gap-1.5 items-center">
                               <span
-                                className={`rounded-full px-2 py-0.5 text-[9.5px] font-bold ${
+                                className={`rounded-full px-2 py-0.5 text-xs/none font-bold ${
                                   appt.status === "BOOKED"
                                     ? "bg-sky-100 text-sky-700"
                                     : appt.status === "CHECKED_IN"
@@ -780,7 +783,7 @@ export default function ReceptionWorkspace() {
                               >
                                 {appt.status}
                               </span>
-                              <span className="text-[10px] text-slate-400 font-medium">
+                              <span className="text-xs text-slate-400 font-medium">
                                 via {appt.channel || "Portal"}
                               </span>
                             </div>
@@ -791,7 +794,7 @@ export default function ReceptionWorkspace() {
                               <button
                                 disabled={cancellingId === appt.appointment_id}
                                 onClick={() => handleCancelAppointment(appt.appointment_id)}
-                                className="text-[10.5px] text-rose-600 hover:text-rose-700 font-bold border border-rose-200 px-2 py-1 rounded-lg transition"
+                                className="text-xs text-rose-600 hover:text-rose-700 font-bold border border-rose-200 px-2 py-1 rounded-lg transition"
                                 type="button"
                               >
                                 Cancel
@@ -799,13 +802,13 @@ export default function ReceptionWorkspace() {
                               <button
                                 disabled={isChecking}
                                 onClick={() => handleCheckIn(appt.appointment_id, appt.patient_id)}
-                                className="rounded-lg bg-[#0078d4] px-3 py-1 text-[11px] font-bold text-white-force shadow-xs hover:bg-[#106ebe] transition flex items-center gap-1"
+                                className="rounded-lg bg-[#0078d4] px-3 py-1 text-xs font-bold text-white-force shadow-xs hover:bg-[#106ebe] transition flex items-center gap-1"
                               >
                                 {isChecking ? "Checking In..." : <>Check In <ArrowRight size={12} /></>}
                               </button>
                             </div>
                           ) : (
-                            <span className="text-[11px] text-emerald-600 font-bold flex items-center gap-1">
+                            <span className="text-xs text-emerald-600 font-bold flex items-center gap-1">
                               ✓ Arrived
                             </span>
                           )}
@@ -826,15 +829,15 @@ export default function ReceptionWorkspace() {
         </div>
 
         {/* RIGHT COLUMN: LIVE RECEPTION COPILOT */}
-        {showCopilot && (
-          <aside className={`${card} p-3.5 space-y-4 self-start`}>
+        <WorkspaceAssistant title="Reception Copilot" open={assistantOpen} onClose={() => setAssistantOpen(false)} docked={showCopilot}>
+          <section className={`${card} p-3.5 space-y-4 self-start`}>
             {/* Copilot Header */}
             <div className="flex items-center justify-between border-b border-black/[0.06] pb-2.5">
               <div className="flex items-center gap-2">
                 <Sparkles size={16} className="text-[#0078d4]" />
-                <h3 className="text-[13px] font-bold text-[#0c3b63]">Reception Copilot</h3>
+                <h3 className="text-sm font-bold text-[#0c3b63]">Reception Copilot</h3>
               </div>
-              <div className="flex rounded-lg bg-slate-100 p-0.5 text-[10.5px] font-bold">
+              <div className="flex rounded-lg bg-slate-100 p-0.5 text-xs font-bold">
                 {(["Insights", "Tasks", "Ask Copilot"] as const).map((tab) => (
                   <button
                     key={tab}
@@ -853,7 +856,7 @@ export default function ReceptionWorkspace() {
             {copilotTab === "Insights" && (
               <div className="space-y-3 text-xs">
                 <div>
-                  <div className="mb-2 text-[10px] font-bold uppercase tracking-wide text-slate-400">
+                  <div className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-400">
                     Live Front Desk Summary
                   </div>
                   <div className="space-y-2">
@@ -862,8 +865,8 @@ export default function ReceptionWorkspace() {
                         <Clock size={14} />
                       </span>
                       <div className="min-w-0 flex-1">
-                        <div className="font-bold text-slate-800 text-[11.5px]">Pending Appointment Check-Ins</div>
-                        <div className="mt-0.5 text-[10.5px] text-slate-600">
+                        <div className="font-bold text-slate-800 text-xs">Pending Appointment Check-Ins</div>
+                        <div className="mt-0.5 text-xs text-slate-600">
                           {pendingCheckinAppts.length} booked patient{pendingCheckinAppts.length === 1 ? "" : "s"} awaiting check-in today.
                         </div>
                       </div>
@@ -873,8 +876,8 @@ export default function ReceptionWorkspace() {
                         <Users size={14} />
                       </span>
                       <div className="min-w-0 flex-1">
-                        <div className="font-bold text-slate-800 text-[11.5px]">Checked-In &amp; Active Visits</div>
-                        <div className="mt-0.5 text-[10.5px] text-slate-600">
+                        <div className="font-bold text-slate-800 text-xs">Checked-In &amp; Active Visits</div>
+                        <div className="mt-0.5 text-xs text-slate-600">
                           {checkedInCount} checked-in visit{checkedInCount === 1 ? "" : "s"} recorded today. Avg wait: {metrics?.avg_wait_min != null ? `${metrics.avg_wait_min} min` : "—"}.
                         </div>
                       </div>
@@ -883,13 +886,13 @@ export default function ReceptionWorkspace() {
                 </div>
 
                 <div className="border-t border-black/[0.06] pt-3 space-y-1.5">
-                  <div className="mb-1 text-[10px] font-bold uppercase tracking-wide text-slate-400">
+                  <div className="mb-1 text-xs font-bold uppercase tracking-wide text-slate-400">
                     Quick Front Desk Actions
                   </div>
                   <button
                     type="button"
                     onClick={() => setShowWalkInModal(true)}
-                    className="w-full flex items-center justify-between rounded-lg border border-black/[0.06] bg-white/70 px-2.5 py-2 text-[11px] font-semibold text-slate-700 hover:bg-sky-50"
+                    className="w-full flex items-center justify-between rounded-lg border border-black/[0.06] bg-white/70 px-2.5 py-2 text-xs font-semibold text-slate-700 hover:bg-sky-50"
                   >
                     <span className="flex items-center gap-1.5"><UserPlus size={13} className="text-[#0078d4]" /> New Walk-In Check-In</span>
                     <ArrowRight size={12} className="text-[#0078d4]" />
@@ -897,7 +900,7 @@ export default function ReceptionWorkspace() {
                   <button
                     type="button"
                     onClick={handleStartNewRegistration}
-                    className="w-full flex items-center justify-between rounded-lg border border-black/[0.06] bg-white/70 px-2.5 py-2 text-[11px] font-semibold text-slate-700 hover:bg-sky-50"
+                    className="w-full flex items-center justify-between rounded-lg border border-black/[0.06] bg-white/70 px-2.5 py-2 text-xs font-semibold text-slate-700 hover:bg-sky-50"
                   >
                     <span className="flex items-center gap-1.5"><ClipboardList size={13} className="text-[#0078d4]" /> Register New Patient</span>
                     <ArrowRight size={12} className="text-[#0078d4]" />
@@ -905,7 +908,7 @@ export default function ReceptionWorkspace() {
                   <button
                     type="button"
                     onClick={() => setActiveTab("labCounter")}
-                    className="w-full flex items-center justify-between rounded-lg border border-black/[0.06] bg-white/70 px-2.5 py-2 text-[11px] font-semibold text-slate-700 hover:bg-sky-50"
+                    className="w-full flex items-center justify-between rounded-lg border border-black/[0.06] bg-white/70 px-2.5 py-2 text-xs font-semibold text-slate-700 hover:bg-sky-50"
                   >
                     <span className="flex items-center gap-1.5"><Activity size={13} className="text-[#0078d4]" /> Open Lab Payment Counter</span>
                     <ArrowRight size={12} className="text-[#0078d4]" />
@@ -916,27 +919,27 @@ export default function ReceptionWorkspace() {
 
             {copilotTab === "Tasks" && (
               <div className="space-y-2 text-xs">
-                <div className="mb-2 text-[10px] font-bold uppercase tracking-wide text-slate-400">
+                <div className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-400">
                   Patients Awaiting Check-In Today
                 </div>
                 {pendingCheckinAppts.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-slate-200 p-4 text-center text-[11px] text-slate-400">
+                  <div className="rounded-xl border border-dashed border-slate-200 p-4 text-center text-xs text-slate-400">
                     No booked appointments awaiting check-in right now.
                   </div>
                 ) : (
                   pendingCheckinAppts.slice(0, 8).map((appt: any) => (
                     <div key={appt.appointment_id} className="rounded-xl border border-black/[0.06] bg-white/80 p-2.5 shadow-xs space-y-1.5">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-bold text-slate-800 text-[11.5px] truncate">{appt.patient_name}</span>
-                        <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[9.5px] font-bold text-amber-700">{appt.status}</span>
+                        <span className="font-bold text-slate-800 text-xs truncate">{appt.patient_name}</span>
+                        <span className="rounded bg-amber-50 px-1.5 py-0.5 text-xs/none font-bold text-amber-700">{appt.status}</span>
                       </div>
-                      <div className="text-[10.5px] text-slate-500 flex items-center justify-between">
+                      <div className="text-xs text-slate-500 flex items-center justify-between">
                         <span>{appt.doctor_name || appt.department || "OPD"}</span>
                         <button
                           type="button"
                           disabled={busyCheckinId === appt.appointment_id}
                           onClick={() => handleCheckIn(appt.appointment_id, appt.patient_id)}
-                          className="rounded bg-[#0078d4] px-2 py-0.5 text-[10px] font-bold text-white-force hover:bg-[#106ebe]"
+                          className="rounded bg-[#0078d4] px-2 py-0.5 text-xs font-bold text-white-force hover:bg-[#106ebe]"
                         >
                           {busyCheckinId === appt.appointment_id ? "..." : "Check In"}
                         </button>
@@ -951,14 +954,14 @@ export default function ReceptionWorkspace() {
               <div className="space-y-3 text-xs">
                 <div className="max-h-[260px] space-y-2 overflow-y-auto pr-1">
                   {copilotHistory.length === 0 ? (
-                    <div className="text-center py-6 text-slate-400 text-[11px]">
+                    <div className="text-center py-6 text-slate-400 text-xs">
                       Ask Copilot about today's queue, pending check-ins, or front desk workflows.
                     </div>
                   ) : (
                     copilotHistory.map((msg, i) => (
                       <div
                         key={i}
-                        className={`rounded-xl p-2.5 text-[11.5px] leading-relaxed ${
+                        className={`rounded-xl p-2.5 text-xs leading-relaxed ${
                           msg.role === "user"
                             ? "bg-sky-50 text-slate-800 border border-sky-100 font-medium ml-4"
                             : "bg-white text-slate-700 border border-black/[0.06] shadow-xs mr-4"
@@ -970,7 +973,7 @@ export default function ReceptionWorkspace() {
                     ))
                   )}
                   {copilotBusy && (
-                    <div className="text-[11px] text-slate-400 italic">Thinking…</div>
+                    <div className="text-xs text-slate-400 italic">Thinking…</div>
                   )}
                 </div>
 
@@ -980,7 +983,7 @@ export default function ReceptionWorkspace() {
                       key={qp}
                       type="button"
                       onClick={() => handleCopilotSubmit(qp)}
-                      className="w-full text-left rounded-lg border border-black/[0.06] bg-white/60 px-2 py-1 text-[10.5px] text-slate-600 hover:bg-white hover:text-slate-900 transition truncate"
+                      className="w-full text-left rounded-lg border border-black/[0.06] bg-white/60 px-2 py-1 text-xs text-slate-600 hover:bg-white hover:text-slate-900 transition truncate"
                     >
                       💡 {qp}
                     </button>
@@ -1011,8 +1014,8 @@ export default function ReceptionWorkspace() {
                 </form>
               </div>
             )}
-          </aside>
-        )}
+          </section>
+        </WorkspaceAssistant>
       </div>
 
       {/* Walk-in Registration Modal Wizard */}

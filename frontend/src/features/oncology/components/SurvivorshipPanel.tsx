@@ -46,7 +46,7 @@ export default function SurvivorshipPanel({
   );
 
   if (isLoading) {
-    return <div className="py-4 text-center text-[13px]" style={{ color: "var(--muted)" }}>Loading...</div>;
+    return <div className="py-4 text-center text-sm" style={{ color: "var(--muted)" }}>Loading...</div>;
   }
   if (!plans?.length) {
     return (
@@ -71,12 +71,12 @@ export default function SurvivorshipPanel({
           </div>
 
           {p.treatment_summary && (
-            <p className="text-[12.5px] leading-relaxed" style={{ color: "var(--dim)" }}>{p.treatment_summary}</p>
+            <p className="text-sm leading-relaxed" style={{ color: "var(--dim)" }}>{p.treatment_summary}</p>
           )}
 
           {p.surveillance_schedule?.length > 0 && (
             <div className="mt-3">
-              <div className="mb-1 text-[11.5px] font-bold uppercase tracking-wide" style={{ color: "var(--muted)" }}>Surveillance schedule</div>
+              <div className="mb-1 text-xs font-bold uppercase tracking-wide" style={{ color: "var(--muted)" }}>Surveillance schedule</div>
               <div className="flex flex-wrap gap-1.5">
                 {p.surveillance_schedule.map((s: any, i: number) => (
                   <Tag key={i} tone="blue">{s.test} · every {s.interval_months}mo</Tag>
@@ -87,7 +87,7 @@ export default function SurvivorshipPanel({
 
           {p.late_effects_risks?.length > 0 && (
             <div className="mt-3">
-              <div className="mb-1 text-[11.5px] font-bold uppercase tracking-wide" style={{ color: "var(--muted)" }}>Late-effects risks</div>
+              <div className="mb-1 text-xs font-bold uppercase tracking-wide" style={{ color: "var(--muted)" }}>Late-effects risks</div>
               <div className="flex flex-wrap gap-1.5">
                 {p.late_effects_risks.map((r: string) => (
                   <Tag key={r} tone="amber">{r}</Tag>
@@ -96,12 +96,12 @@ export default function SurvivorshipPanel({
             </div>
           )}
 
-          <div className="mt-3 flex flex-wrap gap-3 text-[11.5px]" style={{ color: "var(--muted)" }}>
+          <div className="mt-3 flex flex-wrap gap-3 text-xs" style={{ color: "var(--muted)" }}>
             {p.next_followup_date && <span>Next follow-up: <b style={{ color: "var(--ink)" }}>{p.next_followup_date}</b></span>}
           </div>
 
           {p.lifestyle_recommendations && (
-            <p className="mt-3 text-[12px]" style={{ color: "var(--muted)" }}>{p.lifestyle_recommendations}</p>
+            <p className="mt-3 text-xs" style={{ color: "var(--muted)" }}>{p.lifestyle_recommendations}</p>
           )}
         </Card>
       ))}

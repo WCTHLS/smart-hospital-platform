@@ -1,3 +1,4 @@
+import WorkspaceAssistant, { AssistantButton } from "../../components/WorkspaceAssistant";
 import { useState, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { 
@@ -11,6 +12,7 @@ import { Card, Empty } from "../../components/ui";
 
 export default function RadiologyWorkspace() {
   const qc = useQueryClient();
+  const [assistantOpen, setAssistantOpen] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState<any | null>(null);
   const [modalityFilter, setModalityFilter] = useState<"ALL" | "CT" | "MRI" | "X-RAY" | "US">("ALL");
 
@@ -260,15 +262,18 @@ export default function RadiologyWorkspace() {
   };
 
   return (
-    <div className="space-y-4 animate-in fade-in duration-200" style={{ fontFamily: '"Segoe UI Variable Text","Segoe UI",Inter,sans-serif' }}>
+    <div className="space-y-4 animate-in fade-in duration-200" >
       
       {/* Top Header Card */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 text-left">
         <div>
-          <h2 className="text-[16px] font-extrabold text-[#0c3b63]">Radiology Command Center</h2>
-          <p className="text-[11.5px] text-slate-500 font-semibold">Live overview of radiology imaging, series processing, and diagnostic reporting.</p>
+          <h2 className="text-base font-extrabold text-[#0c3b63]">Radiology Command Center</h2>
+          <p className="text-xs text-slate-500 font-semibold">Live overview of radiology imaging, series processing, and diagnostic reporting.</p>
         </div>
-        <span className="live">PACS LIVE CONNECTED</span>
+        <div className="flex flex-wrap items-center gap-2">
+          <AssistantButton title="Radiology Copilot" onClick={() => setAssistantOpen(true)} />
+          <span className="live">PACS LIVE CONNECTED</span>
+        </div>
       </div>
 
       {/* Top Queue Counters */}
@@ -283,14 +288,14 @@ export default function RadiologyWorkspace() {
         ].map((k) => (
           <div key={k.label} className="rounded-2xl border border-black/[0.07] bg-white relative overflow-hidden p-3.5 shadow-[0_2px_8px_rgba(0,0,0,0.01)]">
             <span className="absolute inset-y-0 left-0 w-1" style={{ backgroundColor: k.color }} />
-            <div className="text-[20px] font-extrabold leading-none text-slate-800">{k.count}</div>
-            <div className="mt-1 text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">{k.label}</div>
+            <div className="text-xl font-extrabold leading-none text-slate-800">{k.count}</div>
+            <div className="mt-1 text-xs font-extrabold text-slate-500 uppercase tracking-wider">{k.label}</div>
           </div>
         ))}
       </div>
 
       {/* Main split grid: Left Workspace and Right Copilot */}
-      <div className="grid min-w-0 gap-4 lg:grid-cols-[1fr_310px]">
+      <div className="grid min-w-0 grid-cols-1 gap-4 2xl:grid-cols-[minmax(0,1fr)_320px]">
         
         {/* Left Side: Worklist, Viewer, Bottom forms */}
         <div className="space-y-4 min-w-0">
@@ -298,7 +303,7 @@ export default function RadiologyWorkspace() {
           {/* Imaging Worklist Row with mod filter */}
           <Card className="p-4 text-left shadow-[0_2px_8px_rgba(0,0,0,0.01)]">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-3 border-b border-black/[0.04] pb-2">
-              <h3 className="text-[13.5px] font-extrabold text-[#0c3b63]">Imaging Worklist</h3>
+              <h3 className="text-sm font-extrabold text-[#0c3b63]">Imaging Worklist</h3>
               <div className="flex gap-1.5 overflow-x-auto max-w-full">
                 {[
                   { id: "ALL", label: "All" },
@@ -310,7 +315,7 @@ export default function RadiologyWorkspace() {
                   <button
                     key={m.id}
                     onClick={() => { setModalityFilter(m.id as any); setSelectedOrder(null); }}
-                    className={`px-2.5 py-1 text-[10px] font-extrabold rounded-md border ${
+                    className={`px-2.5 py-1 text-xs font-extrabold rounded-md border ${
                       modalityFilter === m.id
                         ? "bg-[#0078d4] text-white-force border-[#0078d4] shadow-[0_1px_2px_rgba(0,120,212,0.15)]"
                         : "bg-white text-slate-500 hover:text-slate-850 hover:bg-slate-50 border-black/[0.08]"
@@ -323,22 +328,22 @@ export default function RadiologyWorkspace() {
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[500px] text-left text-xs">
-                <thead>
-                  <tr className="border-b border-black/[0.08] pb-2 text-[10.5px] font-extrabold uppercase tracking-wider text-slate-400">
-                    <th className="pb-2 pr-3">Patient</th>
-                    <th className="pb-2 pr-3">MRN</th>
-                    <th className="pb-2 pr-3">Modality</th>
-                    <th className="pb-2 pr-3">Study Description</th>
-                    <th className="pb-2 pr-3">Ordered By</th>
-                    <th className="pb-2 pr-3">Status</th>
-                    <th className="pb-2">Action</th>
+              <table role="table" className="worklist-table w-full min-[1100px]:min-w-[500px] text-left text-xs">
+                <thead role="rowgroup">
+                  <tr role="row" className="border-b border-black/[0.08] pb-2 text-xs font-extrabold uppercase tracking-wider text-slate-400">
+                    <th role="columnheader" scope="col" className="pb-2 pr-3">Patient</th>
+                    <th role="columnheader" scope="col" className="pb-2 pr-3">MRN</th>
+                    <th role="columnheader" scope="col" className="pb-2 pr-3">Modality</th>
+                    <th role="columnheader" scope="col" className="pb-2 pr-3">Study Description</th>
+                    <th role="columnheader" scope="col" className="pb-2 pr-3">Ordered By</th>
+                    <th role="columnheader" scope="col" className="pb-2 pr-3">Status</th>
+                    <th role="columnheader" scope="col" className="pb-2">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-black/[0.04] font-semibold text-slate-700">
+                <tbody role="rowgroup" className="divide-y divide-black/[0.04] font-semibold text-slate-700">
                   {filteredOrders.length === 0 ? (
-                    <tr>
-                      <td colSpan={7} className="py-8 text-center text-slate-400 italic">No radiology orders found.</td>
+                    <tr role="row">
+                      <td role="cell" colSpan={7} className="py-8 text-center text-slate-400 italic">No radiology orders found.</td>
                     </tr>
                   ) : (
                     filteredOrders.map((o: any) => {
@@ -349,46 +354,46 @@ export default function RadiologyWorkspace() {
                       const isSelected = selectedOrder?.lab_order_id === o.lab_order_id;
                       
                       return (
-                        <tr 
+                        <tr role="row"
                           key={o.lab_order_id} 
                           className={`hover:bg-slate-50/70 transition cursor-pointer ${isSelected ? "bg-[#0078d4]/5 text-[#0078d4]" : ""}`}
                           onClick={() => setSelectedOrder(o)}
                         >
-                          <td className="py-2.5 pr-3 font-extrabold text-slate-800">{o.patient_name}</td>
-                          <td className="py-2.5 pr-3 font-mono text-[10.5px] text-slate-400">CLN-{o.lab_order_id.slice(-8).toUpperCase()}</td>
-                          <td className="py-2.5 pr-3">
-                            <span className="px-1.5 py-0.2 rounded text-[9.5px] font-extrabold border bg-slate-55 border-black/[0.08] text-slate-650">{modality}</span>
+                          <td role="cell" data-label="Patient" className="py-2.5 pr-3 font-extrabold text-slate-800">{o.patient_name}</td>
+                          <td role="cell" data-label="Order" className="py-2.5 pr-3 font-mono text-xs text-slate-400">CLN-{o.lab_order_id.slice(-8).toUpperCase()}</td>
+                          <td role="cell" data-label="Modality" className="py-2.5 pr-3">
+                            <span className="px-1.5 py-0.2 rounded text-xs/none font-extrabold border bg-slate-55 border-black/[0.08] text-slate-650">{modality}</span>
                           </td>
-                          <td className="py-2.5 pr-3">{o.test_name}</td>
-                          <td className="py-2.5 pr-3 text-slate-500">{o.ordered_by || "Dr. Ananya Mehta"}</td>
-                          <td className="py-2.5 pr-3">
+                          <td role="cell" data-label="Study" className="py-2.5 pr-3">{o.test_name}</td>
+                          <td role="cell" data-label="Ordered by" className="py-2.5 pr-3 text-slate-500">{o.ordered_by || "Dr. Ananya Mehta"}</td>
+                          <td role="cell" data-label="Status" className="py-2.5 pr-3">
                             {(!o.status || o.status === "CREATED" || o.status === "PENDING" || o.status === "ORDERED") && (
-                              <span className="text-slate-600 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded text-[10px] font-bold">
+                              <span className="text-slate-600 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded text-xs font-bold">
                                 ORDERED
                               </span>
                             )}
                             {(o.status === "CONFIRMED" || o.status === "BOOKED" || o.status === "SCHEDULED") && (
-                              <span className="text-amber-600 bg-amber-50 border border-amber-200/50 px-1.5 py-0.5 rounded text-[10px] font-bold">
+                              <span className="text-amber-600 bg-amber-50 border border-amber-200/50 px-1.5 py-0.5 rounded text-xs font-bold">
                                 SLOT BOOKED
                               </span>
                             )}
                             {o.status === "CHECKED_IN" && (
-                              <span className="text-[#0078d4] bg-blue-50 border border-blue-200/50 px-1.5 py-0.5 rounded text-[10px] font-bold">
+                              <span className="text-[#0078d4] bg-blue-50 border border-blue-200/50 px-1.5 py-0.5 rounded text-xs font-bold">
                                 CHECKED IN
                               </span>
                             )}
                             {o.status === "SAMPLE_COLLECTED" && (
-                              <span className="text-indigo-700 bg-indigo-50 border border-indigo-200/50 px-1.5 py-0.5 rounded text-[10px] font-bold">
+                              <span className="text-indigo-700 bg-indigo-50 border border-indigo-200/50 px-1.5 py-0.5 rounded text-xs font-bold">
                                 SCAN ACQUIRED
                               </span>
                             )}
                             {(o.status === "RESULTED" || o.status === "COMPLETED" || o.status === "DISCHARGED") && (
-                              <span className="text-emerald-700 bg-emerald-50 border border-emerald-200/50 px-1.5 py-0.5 rounded text-[10px] font-bold">
+                              <span className="text-emerald-700 bg-emerald-50 border border-emerald-200/50 px-1.5 py-0.5 rounded text-xs font-bold">
                                 REPORT READY
                               </span>
                             )}
                           </td>
-                          <td className="py-2.5">
+                          <td role="cell" className="py-2.5">
                             <button 
                               onClick={(e) => { e.stopPropagation(); setSelectedOrder(o); }}
                               className="text-[#0078d4] hover:underline font-bold text-xs inline-flex items-center gap-1"
@@ -408,8 +413,8 @@ export default function RadiologyWorkspace() {
           {/* PACS Imaging Viewer Widget with left thumbnails */}
           {liveSelectedOrder && (
             <Card className="p-4 text-left bg-slate-950 border-slate-900 text-slate-100 flex flex-col min-h-[440px] rounded-2xl shadow-xl">
-              <div className="flex items-center justify-between border-b border-slate-900 pb-2 mb-3">
-                <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#0078d4]">Imaging Viewer</span>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-900 pb-2">
+                <span className="text-xs font-extrabold uppercase tracking-widest text-[#0078d4]">Imaging Viewer</span>
                 <span className="text-xs font-bold text-slate-400 font-mono">
                   {liveSelectedOrder.patient_name} · {liveSelectedOrder.mrn || liveSelectedOrder.qr_code || liveSelectedOrder.lab_order_id.slice(-8).toUpperCase()}
                 </span>
@@ -428,11 +433,11 @@ export default function RadiologyWorkspace() {
                   </button>
                 </div>
               ) : (
-                <div className="flex-1 grid grid-cols-1 md:grid-cols-[80px_1fr_60px] gap-3 items-stretch min-h-[340px]">
+                <div className="grid min-h-[340px] min-w-0 flex-1 grid-cols-1 items-stretch gap-3 xl:grid-cols-[80px_minmax(0,1fr)_60px]">
                   
                   {/* Left Column: Series Thumbnails (Axial, Coronal, Sagittal) */}
-                  <div className="flex flex-row md:flex-col gap-2 overflow-x-auto md:overflow-y-auto md:pr-1 text-center select-none md:border-r border-slate-900 pb-2 md:pb-0">
-                    <span className="text-[9px] font-bold text-slate-500 uppercase tracking-wide mb-1 hidden md:block">Series</span>
+                  <div className="flex gap-2 overflow-x-auto border-slate-900 pb-2 text-center select-none xl:flex-col xl:overflow-y-auto xl:border-r xl:pb-0 xl:pr-1">
+                    <span className="text-xs/none font-bold text-slate-500 uppercase tracking-wide mb-1 hidden md:block">Series</span>
                     {[
                       { id: "axial", label: "Axial", slices: "1-120" },
                       { id: "coronal", label: "Coronal", slices: "1-80" },
@@ -451,8 +456,8 @@ export default function RadiologyWorkspace() {
                         <div className="h-9 w-full bg-slate-950 rounded flex items-center justify-center overflow-hidden">
                           <Scan size={14} className={activeSeries === ser.id ? "text-[#0078d4]" : "text-slate-600"} />
                         </div>
-                        <div className="text-[9px] font-extrabold mt-1 block truncate leading-tight">{ser.label}</div>
-                        <div className="text-[8px] text-slate-500 font-semibold">{ser.slices}</div>
+                        <div className="text-xs/none font-extrabold mt-1 block truncate leading-tight">{ser.label}</div>
+                        <div className="text-xs/none text-slate-500 font-semibold">{ser.slices}</div>
                       </button>
                     ))}
                   </div>
@@ -480,7 +485,7 @@ export default function RadiologyWorkspace() {
                         />
  
                         {/* HUD labels */}
-                        <div className="absolute top-3 left-3 text-[9px] text-emerald-400 font-mono leading-relaxed bg-black/50 p-2 rounded border border-emerald-500/15">
+                        <div className="absolute top-3 left-3 text-xs/none text-emerald-400 font-mono leading-relaxed bg-black/50 p-2 rounded border border-emerald-500/15">
                           Name: {liveSelectedOrder.patient_name}<br />
                           MRN: {liveSelectedOrder.mrn || liveSelectedOrder.qr_code || liveSelectedOrder.lab_order_id.slice(-8).toUpperCase()}<br />
                           Modality: {liveSelectedOrder.test_name}
@@ -489,7 +494,7 @@ export default function RadiologyWorkspace() {
                         {/* Remove / Replace Scan button */}
                         <button
                           onClick={handleRemoveScan}
-                          className="absolute top-3 right-3 bg-red-600 hover:bg-red-700 text-white-force font-extrabold text-[10px] py-1 px-2.5 rounded-lg shadow-lg flex items-center gap-1 transition"
+                          className="absolute top-3 right-3 bg-red-600 hover:bg-red-700 text-white-force font-extrabold text-xs py-1 px-2.5 rounded-lg shadow-lg flex items-center gap-1 transition"
                           title="Remove uploaded scan to replace with another file"
                         >
                           ✕ Remove Scan
@@ -501,8 +506,8 @@ export default function RadiologyWorkspace() {
                           <Upload size={18} className="animate-pulse" />
                         </div>
                         <div className="space-y-1">
-                          <div className="text-[11.5px] font-extrabold text-slate-200">No scan file uploaded</div>
-                          <p className="text-[10px] text-slate-500 leading-normal">
+                          <div className="text-xs font-bold text-[#e2e8f0]">No scan file uploaded</div>
+                          <p className="text-xs text-slate-500 leading-normal">
                             As a technician, please upload the patient's X-ray or MRI scan image to publish.
                           </p>
                         </div>
@@ -516,7 +521,7 @@ export default function RadiologyWorkspace() {
                           />
                           <label 
                             htmlFor="radiology-file-upload"
-                            className="bg-[#0078d4] hover:bg-[#0078d4]/90 text-white-force font-extrabold text-[10.5px] py-1.5 px-3 rounded-lg shadow-lg cursor-pointer inline-flex items-center gap-1.5 transition"
+                            className="bg-[#0078d4] hover:bg-[#0078d4]/90 text-white-force font-extrabold text-xs py-1.5 px-3 rounded-lg shadow-lg cursor-pointer inline-flex items-center gap-1.5 transition"
                           >
                             {uploading ? "Uploading..." : "Upload Patient Scan"}
                           </label>
@@ -524,22 +529,22 @@ export default function RadiologyWorkspace() {
                       </div>
                     )}
 
-                    <div className="absolute bottom-3 left-3 text-[9px] text-slate-400 font-mono bg-black/50 p-1.5 rounded border border-slate-900">
+                    <div className="absolute bottom-3 left-3 text-xs/none text-slate-400 font-mono bg-black/50 p-1.5 rounded border border-slate-900">
                       WW: 1500 WL: -600
                     </div>
 
                     {/* Horizontal Control bar at bottom of center viewport */}
                     <div className="absolute bottom-3 left-1/2 transform -translate-x-1/2 flex items-center gap-1.5 bg-slate-900/90 border border-slate-800 px-3 py-1 rounded-xl shadow-lg">
-                      <button className="text-[10px] font-extrabold text-slate-300 hover:text-white-force px-2 py-0.5 rounded hover:bg-slate-800">CINE</button>
-                      <button className="text-[10px] font-extrabold text-slate-300 hover:text-white-force px-2 py-0.5 rounded hover:bg-slate-800">Layout</button>
-                      <button className="text-[10px] font-extrabold text-slate-300 hover:text-white-force px-2 py-0.5 rounded hover:bg-slate-800">Compare</button>
-                      <button className="text-[10px] font-extrabold text-slate-300 hover:text-white-force px-2 py-0.5 rounded hover:bg-slate-800">Presets</button>
+                      <button className="text-xs font-extrabold text-slate-300 hover:text-white-force px-2 py-0.5 rounded hover:bg-slate-800">CINE</button>
+                      <button className="text-xs font-extrabold text-slate-300 hover:text-white-force px-2 py-0.5 rounded hover:bg-slate-800">Layout</button>
+                      <button className="text-xs font-extrabold text-slate-300 hover:text-white-force px-2 py-0.5 rounded hover:bg-slate-800">Compare</button>
+                      <button className="text-xs font-extrabold text-slate-300 hover:text-white-force px-2 py-0.5 rounded hover:bg-slate-800">Presets</button>
                     </div>
                   </div>
 
                   {/* Right Column: Visual adjustments toolbar */}
                   <div className="flex flex-col gap-2 items-center justify-center border-l border-slate-900 pl-2 text-slate-400">
-                    <span className="text-[8px] font-bold text-slate-500 uppercase tracking-widest mb-1">Tools</span>
+                    <span className="text-xs/none font-bold text-slate-500 uppercase tracking-widest mb-1">Tools</span>
                     <button 
                       onClick={() => { setScale(s => s >= 2 ? 1 : s + 0.25); setToolActive("zoom"); }}
                       className={`p-2 rounded-lg hover:bg-slate-900 transition ${toolActive === "zoom" ? "text-sky-400 bg-slate-900" : ""}`}
@@ -590,23 +595,23 @@ export default function RadiologyWorkspace() {
               {/* Patient Info */}
               <Card className="p-4 flex flex-col justify-between">
                 <div>
-                  <h4 className="text-[12.5px] font-extrabold text-[#0c3b63] mb-3 pb-1 border-b border-black/[0.04]">Patient Information</h4>
+                  <h4 className="text-sm font-extrabold text-[#0c3b63] mb-3 pb-1 border-b border-black/[0.04]">Patient Information</h4>
                   <div className="space-y-1.5 text-xs text-slate-700 font-semibold">
                     <div>Patient Name: <b className="text-slate-800">{liveSelectedOrder.patient_name}</b></div>
                     <div>Age/Gender: <b>{p360?.patient?.age ?? "21"} Y / {p360?.patient?.gender ?? "Male"}</b></div>
-                    <div>MRN: <b className="font-mono text-[11px] text-slate-500">{liveSelectedOrder.mrn || liveSelectedOrder.qr_code || liveSelectedOrder.lab_order_id.slice(-8).toUpperCase()}</b></div>
+                    <div>MRN: <b className="font-mono text-xs text-slate-500">{liveSelectedOrder.mrn || liveSelectedOrder.qr_code || liveSelectedOrder.lab_order_id.slice(-8).toUpperCase()}</b></div>
                     <div>Referring Diagnosis: <b>{(!liveSelectedOrder.notes || liveSelectedOrder.notes.includes("FINDINGS")) ? "Shortness of breath, chest pain" : liveSelectedOrder.notes}</b></div>
                     <div>Height/Weight: <b>{p360?.latest_vitals?.height_cm ?? "178"} cm / {p360?.latest_vitals?.weight_kg ?? "82"} kg</b></div>
-                    <div>Allergies: <b className="text-rose-600">{p360?.allergies?.map((a: any) => a.substance).join(", ") || "None / No warnings"}</b></div>
+                    <div>Allergies: <b className="text-rose-600">{p360?.allergies?.map((a: any) => a.substance).join(", ") || "Allergy status not recorded"}</b></div>
                   </div>
                 </div>
-                <button className="text-[#0078d4] text-[11px] font-bold text-left hover:underline pt-2">Edit Details</button>
+                <button className="text-[#0078d4] text-xs font-bold text-left hover:underline pt-2">Edit Details</button>
               </Card>
 
               {/* Report Editor Form */}
               <Card className="p-4 md:col-span-2 text-left flex flex-col justify-between">
                 <div>
-                  <h4 className="text-[12.5px] font-extrabold text-[#0c3b63] mb-2 pb-1 border-b border-black/[0.04]">Report Details</h4>
+                  <h4 className="text-sm font-extrabold text-[#0c3b63] mb-2 pb-1 border-b border-black/[0.04]">Report Details</h4>
                   
                   {/* Rich Text edit helper strip */}
                   <div className="flex gap-1.5 bg-slate-50 border border-black/[0.05] p-1.5 rounded-lg mb-2 text-slate-400 font-extrabold">
@@ -614,7 +619,7 @@ export default function RadiologyWorkspace() {
                     <button className="px-1.5 py-0.2 hover:bg-slate-200 rounded text-slate-600 italic">I</button>
                     <button className="px-1.5 py-0.2 hover:bg-slate-200 rounded text-slate-600 underline">U</button>
                     <span className="h-4 w-px bg-black/10 mx-1" />
-                    <button className="px-1.5 py-0.2 hover:bg-slate-200 rounded text-[9.5px]">Insert Template</button>
+                    <button className="px-1.5 py-0.2 hover:bg-slate-200 rounded text-xs/none">Insert Template</button>
                   </div>
 
                   <form onSubmit={handleSubmitReport} className="space-y-2 text-xs">
@@ -646,10 +651,10 @@ export default function RadiologyWorkspace() {
                           checked={identityVerified}
                           onChange={(e) => setIdentityVerified(e.target.checked)}
                         />
-                        <span className="text-[10px] text-slate-500 font-bold">Confirm patient identity</span>
+                        <span className="text-xs text-slate-500 font-bold">Confirm patient identity</span>
                       </label>
                       <div className="flex gap-2">
-                        <button type="submit" disabled={busy || !identityVerified} className="bg-[#0078d4] hover:bg-[#0078d4]/90 text-white-force font-extrabold text-[11px] py-1.5 px-4 rounded-lg shadow transition">
+                        <button type="submit" disabled={busy || !identityVerified} className="bg-[#0078d4] hover:bg-[#0078d4]/90 text-white-force font-extrabold text-xs py-1.5 px-4 rounded-lg shadow transition">
                           {busy ? "Signing..." : "Sign Report"}
                         </button>
                       </div>
@@ -669,8 +674,8 @@ export default function RadiologyWorkspace() {
         </div>
 
         {/* Right Side: AI Copilot side pane (Image 1) */}
-        <div className="space-y-4 min-w-0">
-          <Card className="p-3.5 text-left border border-black/[0.08] shadow-[0_2px_14px_rgba(0,0,0,0.02)] flex flex-col justify-between min-h-[580px]">
+        <WorkspaceAssistant title="Radiology Copilot" open={assistantOpen} onClose={() => setAssistantOpen(false)}>
+          <Card className="p-3.5 text-left border border-black/[0.08] shadow-[0_2px_14px_rgba(0,0,0,0.02)] flex flex-col justify-between 2xl:min-h-[580px]">
             <div>
               {/* Copilot Header */}
               <div className="flex items-center gap-2 pb-2.5 border-b border-black/[0.04] mb-3">
@@ -678,10 +683,10 @@ export default function RadiologyWorkspace() {
                   <Scan size={14} />
                 </span>
                 <div>
-                  <h4 className="text-[13px] font-extrabold text-slate-800 leading-none flex items-center gap-1.5">
-                    AI Copilot <span className="rounded bg-sky-100 px-1 py-0.2 text-[8px] font-extrabold text-[#0078d4] uppercase">Beta</span>
+                  <h4 className="text-sm font-extrabold text-slate-800 leading-none flex items-center gap-1.5">
+                    AI Copilot <span className="rounded bg-sky-100 px-1 py-0.2 text-xs/none font-extrabold text-[#0078d4] uppercase">Beta</span>
                   </h4>
-                  <span className="text-[9px] text-slate-400 font-semibold block mt-0.5">Imaging Analysis Assistant</span>
+                  <span className="text-xs/none text-slate-400 font-semibold block mt-0.5">Imaging Analysis Assistant</span>
                 </div>
               </div>
 
@@ -696,7 +701,7 @@ export default function RadiologyWorkspace() {
                   <button
                     key={ct.id}
                     onClick={() => setCopilotTab(ct.id as any)}
-                    className={`py-1 text-[9.5px] font-extrabold rounded transition ${
+                    className={`py-1 text-xs/none font-extrabold rounded transition ${
                       copilotTab === ct.id
                         ? "bg-white text-slate-800 shadow-[0_1px_2px_rgba(0,0,0,0.05)] border border-black/[0.03]"
                         : "text-slate-500 hover:text-slate-850"
@@ -711,28 +716,28 @@ export default function RadiologyWorkspace() {
               {copilotTab === "findings" && (
                 <div className="space-y-3 text-xs">
                   <div className="p-2 border border-black/[0.04] rounded-lg text-slate-650 bg-slate-50">
-                    <span className="text-[9px] font-extrabold text-slate-400 block uppercase">Current Study</span>
-                    <b className="text-slate-800 text-[11.5px] block mt-0.5">
+                    <span className="text-xs/none font-extrabold text-slate-400 block uppercase">Current Study</span>
+                    <b className="text-slate-800 text-xs block mt-0.5">
                       {liveSelectedOrder?.test_name || "No study selected"}
                     </b>
                   </div>
 
                   {liveSelectedOrder ? (
                     <div className="space-y-2">
-                      <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block">
+                      <span className="text-xs font-extrabold text-slate-400 uppercase tracking-wider block">
                         AI &amp; Technical Summary
                       </span>
-                      <div className="p-2.5 rounded-xl border border-black/[0.06] bg-slate-50/70 text-[11px] text-slate-700 whitespace-pre-wrap leading-relaxed">
+                      <div className="p-2.5 rounded-xl border border-black/[0.06] bg-slate-50/70 text-xs text-slate-700 whitespace-pre-wrap leading-relaxed">
                         {liveSelectedOrder.ai_analysis_summary ||
                           liveSelectedOrder.notes ||
                           "Upload a scan image or DICOM/NIfTI series to run automated AI imaging analysis."}
                       </div>
-                      <div className="text-[10px] text-slate-500">
+                      <div className="text-xs text-slate-500">
                         Status: <b className="text-slate-800">{liveSelectedOrder.status}</b>
                       </div>
                     </div>
                   ) : (
-                    <div className="p-3 rounded-xl border border-dashed border-slate-200 text-center text-[11px] text-slate-400">
+                    <div className="p-3 rounded-xl border border-dashed border-slate-200 text-center text-xs text-slate-400">
                       Select an order from the worklist to inspect AI imaging findings.
                     </div>
                   )}
@@ -766,7 +771,7 @@ export default function RadiologyWorkspace() {
               {/* Ask Tab Content */}
               {copilotTab === "ask" && (
                 <div className="space-y-2">
-                  <div className="h-[220px] overflow-y-auto border border-black/[0.05] rounded-xl bg-slate-50 p-2.5 space-y-2 text-[10.5px] font-semibold text-slate-700 scrollbar-thin">
+                  <div className="h-[220px] overflow-y-auto border border-black/[0.05] rounded-xl bg-slate-50 p-2.5 space-y-2 text-xs font-semibold text-slate-700 scrollbar-thin">
                     {chatHistory.length === 0 ? (
                       <div className="text-center text-slate-400 py-8">Ask Copilot about the selected study or imaging findings.</div>
                     ) : (
@@ -780,7 +785,7 @@ export default function RadiologyWorkspace() {
                         </div>
                       ))
                     )}
-                    {chatBusy && <div className="text-[10px] text-slate-400 italic">Analyzing study…</div>}
+                    {chatBusy && <div className="text-xs text-slate-400 italic">Analyzing study…</div>}
                   </div>
                   <form onSubmit={handleSendChat} className="flex gap-1.5 pt-1">
                     <input 
@@ -800,7 +805,7 @@ export default function RadiologyWorkspace() {
             </div>
 
             {/* Quick Ask Suggestion block */}
-            <div className="pt-3 border-t border-black/[0.04] text-[10px] space-y-1.5">
+            <div className="pt-3 border-t border-black/[0.04] text-xs space-y-1.5">
               <span className="font-extrabold text-slate-400 uppercase tracking-wider block">Quick Ask</span>
               <button
                 type="button"
@@ -818,7 +823,7 @@ export default function RadiologyWorkspace() {
               </button>
             </div>
           </Card>
-        </div>
+        </WorkspaceAssistant>
 
       </div>
     </div>

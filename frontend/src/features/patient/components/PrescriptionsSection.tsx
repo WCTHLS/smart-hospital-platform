@@ -292,10 +292,10 @@ export default function PrescriptionsSection({
       {/* Header & Search Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200/80 pb-3">
         <div>
-          <h3 className="text-[16px] font-extrabold text-slate-800 flex items-center gap-2">
+          <h3 className="text-base font-extrabold text-slate-800 flex items-center gap-2">
             <PillIcon size={18} className="text-[#0078d4]" /> Prescriptions &amp; Medication Slips
           </h3>
-          <p className="text-[12px] text-slate-500 mt-0.5">
+          <p className="text-xs text-slate-500 mt-0.5">
             Complete history of prescriptions issued by attending doctors, active pharmacy pickup tokens, and orders
           </p>
         </div>
@@ -309,14 +309,14 @@ export default function PrescriptionsSection({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search medicine, doctor, date..."
-              className="w-full rounded-xl border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-[12px] font-medium text-slate-800 placeholder:text-slate-400 focus:border-[#0078d4] focus:outline-none focus:ring-2 focus:ring-[#0078d4]/10 transition"
+              className="w-full rounded-xl border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:border-[#0078d4] focus:outline-none focus:ring-2 focus:ring-[#0078d4]/10 transition"
             />
           </div>
 
           <button
             type="button"
             onClick={() => window.print()}
-            className="flex items-center gap-1 text-[11.5px] font-bold text-[#0078d4] bg-blue-50 border border-blue-200/60 px-3 py-1.5 rounded-xl hover:bg-blue-100 transition shrink-0"
+            className="flex items-center gap-1 text-xs font-bold text-[#0078d4] bg-blue-50 border border-blue-200/60 px-3 py-1.5 rounded-xl hover:bg-blue-100 transition shrink-0"
           >
             <Download size={13} /> Print
           </button>
@@ -327,8 +327,8 @@ export default function PrescriptionsSection({
       {filteredPrescriptions.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-200 bg-white py-12 text-center">
           <PillIcon size={32} className="mx-auto text-slate-300 mb-2" />
-          <h4 className="text-[13px] font-bold text-slate-700">No Prescriptions Found</h4>
-          <p className="text-[11.5px] text-slate-400 mt-0.5">
+          <h4 className="text-sm font-bold text-slate-700">No Prescriptions Found</h4>
+          <p className="text-xs text-slate-400 mt-0.5">
             {searchQuery
               ? "No prescription records matching your search query."
               : "No doctor prescriptions recorded in your medical chart."}
@@ -388,21 +388,21 @@ export default function PrescriptionsSection({
                       <div className="grid h-8 w-8 place-items-center rounded-lg bg-blue-50 text-[#0078d4] border border-blue-200/60 shrink-0">
                         <PillIcon size={16} />
                       </div>
-                      <span className="inline-flex items-center gap-1.5 text-[12.5px] font-extrabold text-slate-900 bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-lg">
+                      <span className="inline-flex items-center gap-1.5 text-sm font-extrabold text-slate-900 bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-lg">
                         <Calendar size={13} className="text-[#0078d4]" />
                         {dateStr}
                       </span>
                     </div>
 
                     {isLatest && (
-                      <span className="rounded-full bg-blue-100 text-[#0078d4] border border-blue-200 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide">
+                      <span className="rounded-full bg-blue-100 text-[#0078d4] border border-blue-200 px-2.5 py-0.5 text-xs font-extrabold uppercase tracking-wide">
                         ● Latest Prescription
                       </span>
                     )}
 
                     {/* Attending Doctor */}
                     {doc?.name && (
-                      <span className="inline-flex items-center gap-1 text-[12px] font-bold text-slate-800 bg-blue-50/60 border border-blue-100 px-2.5 py-0.5 rounded-lg">
+                      <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-800 bg-blue-50/60 border border-blue-100 px-2.5 py-0.5 rounded-lg">
                         <Stethoscope size={13} className="text-[#0078d4]" />
                         {doc.name}
                         {doc.specialty && (
@@ -413,13 +413,13 @@ export default function PrescriptionsSection({
 
                     {/* Health Concern in Top Bar */}
                     {healthConcern && (
-                      <span className="text-[12px] text-slate-700 bg-amber-50/80 border border-amber-200/70 px-2.5 py-0.5 rounded-lg font-medium">
+                      <span className="text-xs text-slate-700 bg-amber-50/80 border border-amber-200/70 px-2.5 py-0.5 rounded-lg font-medium">
                         <b className="text-amber-900 font-bold">Concern:</b> {healthConcern}
                       </span>
                     )}
 
                     {/* Rx ID */}
-                    <span className="text-[11px] text-slate-400 font-mono hidden sm:inline">
+                    <span className="text-xs text-slate-400 font-mono hidden sm:inline">
                       Rx: <span className="font-bold text-slate-600">{rx.rx_id.slice(0, 10)}</span>
                     </span>
                   </div>
@@ -428,7 +428,7 @@ export default function PrescriptionsSection({
                   <div className="flex items-center gap-2 flex-wrap self-start lg:self-auto">
                     {/* Collapsed Drug Summary Preview */}
                     {!isExpanded && drugSummary && (
-                      <span className="text-[11px] text-slate-500 truncate max-w-xs hidden md:inline">
+                      <span className="text-xs text-slate-500 truncate max-w-xs hidden md:inline">
                         <b className="text-slate-700">Meds:</b> {drugSummary}
                         {items.length > 3 && ` +${items.length - 3} more`}
                       </span>
@@ -436,23 +436,23 @@ export default function PrescriptionsSection({
 
                     {/* Status Badge */}
                     {isDismissed ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200 px-2.5 py-0.5 text-[10.5px] font-bold">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200 px-2.5 py-0.5 text-xs font-bold">
                         {rx.status === "EXTERNAL_PURCHASE" ? "Bought Outside" : "Dismissed"}
                       </span>
                     ) : isDispensed ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 text-[10.5px] font-extrabold">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 text-xs font-extrabold">
                         <CheckCircle2 size={12} /> Dispensed
                       </span>
                     ) : pickupToken?.status === "READY" ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-green-100 text-green-800 border border-green-200 px-2.5 py-0.5 text-[10.5px] font-extrabold">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-green-100 text-green-800 border border-green-200 px-2.5 py-0.5 text-xs font-extrabold">
                         🎉 Ready for Pickup
                       </span>
                     ) : isPrepaid ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-blue-100 text-[#0078d4] border border-blue-200 px-2.5 py-0.5 text-[10.5px] font-extrabold">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-blue-100 text-[#0078d4] border border-blue-200 px-2.5 py-0.5 text-xs font-extrabold">
                         ● Prepaid &amp; Queued
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 text-[10.5px] font-bold">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 text-xs font-bold">
                         <ShieldCheck size={12} /> {rx.status || "Approved"}
                       </span>
                     )}
@@ -465,7 +465,7 @@ export default function PrescriptionsSection({
                           e.stopPropagation();
                           togglePastExpand(rx.rx_id);
                         }}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-bold text-slate-600 hover:bg-slate-100 transition ml-1"
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-bold text-slate-600 hover:bg-slate-100 transition ml-1"
                       >
                         {isExpanded ? (
                           <>
@@ -486,20 +486,20 @@ export default function PrescriptionsSection({
                   <div className="p-4 pt-0 border-t border-slate-100/80 space-y-3.5 animate-in fade-in duration-150">
                     {/* Dispensed Order Complete Banner */}
                     {isDispensed && (
-                      <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5 flex items-center justify-between gap-3 text-[12px] mt-3">
+                      <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5 flex items-center justify-between gap-3 text-xs mt-3">
                         <div className="flex items-center gap-2.5 text-emerald-900 font-semibold">
                           <CheckCircle2 size={18} className="text-emerald-600 shrink-0" />
                           <div>
-                            <div className="font-extrabold text-emerald-800 text-[13px]">
+                            <div className="font-extrabold text-emerald-800 text-sm">
                               Medicines Dispensed &amp; Collected
                             </div>
-                            <div className="text-[11px] text-emerald-700">
+                            <div className="text-xs text-emerald-700">
                               Handed over at {pickupToken?.room || "Pharmacy Counter 3"} (
                               {pickupToken?.floor || "Ground Floor"}).
                             </div>
                           </div>
                         </div>
-                        <span className="px-3 py-1 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300 shrink-0">
+                        <span className="px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300 shrink-0">
                           Order Complete
                         </span>
                       </div>
@@ -509,30 +509,30 @@ export default function PrescriptionsSection({
                     {showActiveToken && pickupToken && (
                       <div className="space-y-3 rounded-2xl border border-blue-200 bg-blue-50/30 p-4 mt-3">
                         <div className="rounded-xl border border-blue-300/70 bg-gradient-to-r from-[#0078d4] to-[#005a9e] px-4 py-3 text-center text-white-force shadow-sm">
-                          <div className="text-[10px] font-black uppercase tracking-[0.2em] text-blue-100 flex items-center justify-center gap-1.5">
+                          <div className="text-xs font-black uppercase tracking-[0.2em] text-blue-100 flex items-center justify-center gap-1.5">
                             <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
                             Live Pharmacy Pickup Token
                           </div>
                           <div className="mt-0.5 text-3xl sm:text-4xl font-black font-mono tracking-widest text-white-force drop-shadow-sm">
                             {pickupToken.number}
                           </div>
-                          <div className="mt-1 inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[11px] font-bold bg-white/15 text-white-force backdrop-blur-xs border border-white/20">
+                          <div className="mt-1 inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-xs font-bold bg-white/15 text-white-force backdrop-blur-xs border border-white/20">
                             {pickupToken.status === "READY"
                               ? "🎉 Medicines Packed & Ready for Pickup"
                               : "⏳ Payment Confirmed · Packaging in Progress"}
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 rounded-xl border border-slate-200 bg-white p-3 text-[12px]">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 rounded-xl border border-slate-200 bg-white p-3 text-xs">
                           <div className="flex items-center gap-2.5">
                             <div className="grid h-8 w-8 place-items-center rounded-lg bg-blue-50 text-[#0078d4] shrink-0 border border-blue-100">
                               <Building2 size={16} />
                             </div>
                             <div>
-                              <span className="block text-[9.5px] uppercase font-bold tracking-wider text-slate-400">
+                              <span className="block text-xs/none uppercase font-bold tracking-wider text-slate-400">
                                 Pickup Counter
                               </span>
-                              <span className="font-extrabold text-slate-800 text-[13px]">
+                              <span className="font-extrabold text-slate-800 text-sm">
                                 {pickupToken.room || "Pharmacy Counter 3"}
                               </span>
                             </div>
@@ -542,10 +542,10 @@ export default function PrescriptionsSection({
                               <MapPin size={16} />
                             </div>
                             <div>
-                              <span className="block text-[9.5px] uppercase font-bold tracking-wider text-slate-400">
+                              <span className="block text-xs/none uppercase font-bold tracking-wider text-slate-400">
                                 Floor Location
                               </span>
-                              <span className="font-extrabold text-slate-800 text-[13px]">
+                              <span className="font-extrabold text-slate-800 text-sm">
                                 {pickupToken.floor || "Ground Floor"}
                               </span>
                             </div>
@@ -557,10 +557,10 @@ export default function PrescriptionsSection({
                     {/* Prescribed Medicines Table */}
                     <div className="space-y-2 pt-2">
                       <div className="flex items-center justify-between">
-                        <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                        <div className="text-xs font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
                           <PillIcon size={13} className="text-[#0078d4]" /> Prescribed Medicines ({items.length})
                         </div>
-                        <span className="text-[11px] text-slate-400">Standard clinical dosage instructions</span>
+                        <span className="text-xs text-slate-400">Standard clinical dosage instructions</span>
                       </div>
 
                       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
@@ -596,7 +596,7 @@ export default function PrescriptionsSection({
                                       ? `${item.duration_days} days`
                                       : "5 days"}
                                   </td>
-                                  <td className="px-3 py-2.5 text-slate-500 italic text-[11px]">
+                                  <td className="px-3 py-2.5 text-slate-500 italic text-xs">
                                     {item.instructions || item.purpose || "After meals"}
                                   </td>
                                   <td className="px-3 py-2.5 text-right font-bold text-[#0078d4]">
@@ -632,9 +632,9 @@ export default function PrescriptionsSection({
                       </div>
                     ) : !isPrepaid ? (
                       <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-slate-100">
-                        <div className="text-[12px] text-slate-500">
+                        <div className="text-xs text-slate-500">
                           Total Payable Amount:{" "}
-                          <b className="text-slate-800 text-[14px]">₹{total.toFixed(2)}</b> (Incl. 18% GST)
+                          <b className="text-slate-800 text-sm">₹{total.toFixed(2)}</b> (Incl. 18% GST)
                         </div>
                         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
                           <button
@@ -701,10 +701,10 @@ export default function PrescriptionsSection({
                     <CreditCard size={16} />
                   </div>
                   <div>
-                    <h3 className="font-extrabold text-[14px] text-slate-900">
+                    <h3 className="font-extrabold text-sm text-slate-900">
                       Prescription Payment Gateway
                     </h3>
-                    <div className="text-[10.5px] text-slate-400 font-mono">
+                    <div className="text-xs text-slate-400 font-mono">
                       Rx: {activePayRx.rx_id}
                     </div>
                   </div>
@@ -723,14 +723,14 @@ export default function PrescriptionsSection({
                   <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-emerald-100 text-emerald-600">
                     <CheckCircle2 size={32} />
                   </div>
-                  <h4 className="font-black text-[16px] text-slate-900">Payment Successful!</h4>
-                  <p className="text-slate-500 text-[11.5px]">
+                  <h4 className="font-black text-base text-slate-900">Payment Successful!</h4>
+                  <p className="text-slate-500 text-xs">
                     Your pharmacy pickup token is now active.
                   </p>
                 </div>
               ) : (
                 <div className="space-y-4">
-                  <div className="rounded-xl bg-slate-50 p-3.5 space-y-2 border border-slate-100 text-[12px]">
+                  <div className="rounded-xl bg-slate-50 p-3.5 space-y-2 border border-slate-100 text-xs">
                     <div className="flex justify-between text-slate-600">
                       <span>Doctor Consultation:</span>
                       <span className="font-bold text-slate-800">
@@ -743,7 +743,7 @@ export default function PrescriptionsSection({
                         {activePayRx.items?.length || 0} Items
                       </span>
                     </div>
-                    <div className="border-t border-slate-200 pt-2 flex justify-between text-[13px] font-extrabold text-slate-900">
+                    <div className="border-t border-slate-200 pt-2 flex justify-between text-sm font-extrabold text-slate-900">
                       <span>Total Payable:</span>
                       <span className="text-[#0078d4]">
                         ₹
@@ -800,10 +800,10 @@ export default function PrescriptionsSection({
             <Card className="w-full max-w-md space-y-4 bg-white p-5 rounded-2xl shadow-2xl border border-slate-200 text-xs">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div>
-                  <h3 className="font-extrabold text-[14px] text-slate-900">
+                  <h3 className="font-extrabold text-sm text-slate-900">
                     Discard Hospital Pharmacy Order
                   </h3>
-                  <p className="text-[11px] text-slate-500 mt-0.5">
+                  <p className="text-xs text-slate-500 mt-0.5">
                     Prescribed by {dismissRx.doctor?.name || "Doctor"} · Rx {dismissRx.rx_id.slice(0, 8)}
                   </p>
                 </div>

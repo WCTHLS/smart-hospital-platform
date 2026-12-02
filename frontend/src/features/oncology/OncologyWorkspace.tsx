@@ -75,7 +75,7 @@ export default function OncologyWorkspace() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="grad-text-page text-2xl font-extrabold">Oncology &amp; Cancer Care</h1>
-          <p className="text-[13px]" style={{ color: "var(--muted)" }}>
+          <p className="text-sm" style={{ color: "var(--muted)" }}>
             Diagnosis staging, chemotherapy tracking, tumor board discussions and survivorship care.
           </p>
         </div>
@@ -113,7 +113,7 @@ export default function OncologyWorkspace() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h2 className="text-lg font-extrabold" style={{ color: "var(--ink)" }}>{selectedPatient.name}</h2>
-                    <p className="text-[12px]" style={{ color: "var(--muted)" }}>
+                    <p className="text-xs" style={{ color: "var(--muted)" }}>
                       {selectedPatient.mrn} · {selectedPatient.age}y · {selectedPatient.gender}
                     </p>
                   </div>
@@ -125,7 +125,7 @@ export default function OncologyWorkspace() {
                   <button
                     key={t.id}
                     onClick={() => setTab(t.id)}
-                    className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-[13px] font-semibold transition"
+                    className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold transition"
                     style={{
                       color: tab === t.id ? "#123a7a" : "var(--muted)",
                       background: tab === t.id ? "linear-gradient(90deg, rgba(37,100,207,.18), rgba(26,79,180,.18))" : "var(--panel)",

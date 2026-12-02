@@ -134,13 +134,13 @@ export default function TestPaymentModal({
           <div className="space-y-4 px-5 py-5">
             <div className="flex items-center justify-between">
               <div>
-                <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--dim)]">{title}</div>
+                <div className="text-xs font-bold uppercase tracking-wider text-[var(--dim)]">{title}</div>
                 <div className="text-xs text-[var(--muted)]">{description}</div>
               </div>
               <div className="text-lg font-extrabold text-[var(--ink)]">{amount}</div>
             </div>
 
-            <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-[11px] font-semibold text-amber-800">
+            <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800">
               TEST MODE — no real money is charged. Any card details work.
             </div>
 
@@ -154,7 +154,7 @@ export default function TestPaymentModal({
                   className="space-y-3"
                 >
                   <label className="block">
-                    <span className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[var(--dim)]">
+                    <span className="mb-1 block text-xs font-bold uppercase tracking-wider text-[var(--dim)]">
                       Card number
                     </span>
                     <div className="flex items-center gap-2 rounded-xl border border-[var(--line)] px-3 py-2 focus-within:border-[var(--cyan)]">
@@ -170,7 +170,7 @@ export default function TestPaymentModal({
                   </label>
                   <div className="flex gap-3">
                     <label className="block flex-1">
-                      <span className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[var(--dim)]">
+                      <span className="mb-1 block text-xs font-bold uppercase tracking-wider text-[var(--dim)]">
                         Expiry
                       </span>
                       <input
@@ -182,7 +182,7 @@ export default function TestPaymentModal({
                       />
                     </label>
                     <label className="block flex-1">
-                      <span className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[var(--dim)]">
+                      <span className="mb-1 block text-xs font-bold uppercase tracking-wider text-[var(--dim)]">
                         CVV
                       </span>
                       <input
@@ -195,7 +195,7 @@ export default function TestPaymentModal({
                     </label>
                   </div>
                   <label className="block">
-                    <span className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[var(--dim)]">
+                    <span className="mb-1 block text-xs font-bold uppercase tracking-wider text-[var(--dim)]">
                       Cardholder name
                     </span>
                     <input

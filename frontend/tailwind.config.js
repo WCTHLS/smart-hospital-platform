@@ -18,8 +18,12 @@ export default {
         danger: "#fb6f6f",
       },
       fontFamily: {
-        sans: ["Segoe UI", "system-ui", "-apple-system", "Roboto", "Arial", "sans-serif"],
+        sans: ["var(--font-ui)"],
         mono: ["Cascadia Code", "Consolas", "Menlo", "monospace"],
+      },
+      fontWeight: {
+        extrabold: "700",
+        black: "700",
       },
     },
   },

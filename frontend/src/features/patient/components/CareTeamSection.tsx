@@ -197,14 +197,14 @@ export default function CareTeamSection({
               <span className="grid h-8 w-8 place-items-center rounded-xl bg-[#0078d4] text-white-force shadow-2xs">
                 <Users size={16} />
               </span>
-              <h2 className="text-[18px] font-black text-slate-900 tracking-tight">
+              <h2 className="text-lg font-black text-slate-900 tracking-tight">
                 My Healthcare &amp; Clinical Care Team
               </h2>
-              <span className="rounded-full bg-blue-100 text-[#0078d4] border border-blue-200 px-2.5 py-0.5 text-[10.5px] font-extrabold">
+              <span className="rounded-full bg-blue-100 text-[#0078d4] border border-blue-200 px-2.5 py-0.5 text-xs font-extrabold">
                 {careTeam.length} Professionals Involved
               </span>
             </div>
-            <p className="text-[12.5px] text-slate-600 max-w-2xl leading-relaxed">
+            <p className="text-sm text-slate-600 max-w-2xl leading-relaxed">
               All healthcare practitioners, triage nurses, front desk coordinators, and diagnostic specialists who have interacted with you during your hospital appointments.
             </p>
           </div>
@@ -212,16 +212,16 @@ export default function CareTeamSection({
           {/* Metric Badges */}
           <div className="flex items-center gap-2.5 flex-wrap">
             <div className="bg-white/90 border border-slate-200 rounded-xl px-3.5 py-2 shadow-2xs text-center min-w-[85px]">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Doctors</span>
-              <span className="text-[16px] font-black text-blue-700">{doctorCount || 1}</span>
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-400 block">Doctors</span>
+              <span className="text-base font-black text-blue-700">{doctorCount || 1}</span>
             </div>
             <div className="bg-white/90 border border-slate-200 rounded-xl px-3.5 py-2 shadow-2xs text-center min-w-[85px]">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Triage Nurses</span>
-              <span className="text-[16px] font-black text-emerald-700">{nurseCount || 1}</span>
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-400 block">Triage Nurses</span>
+              <span className="text-base font-black text-emerald-700">{nurseCount || 1}</span>
             </div>
             <div className="bg-white/90 border border-slate-200 rounded-xl px-3.5 py-2 shadow-2xs text-center min-w-[85px]">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Support Staff</span>
-              <span className="text-[16px] font-black text-purple-700">{supportCount || 3}</span>
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-400 block">Support Staff</span>
+              <span className="text-base font-black text-purple-700">{supportCount || 3}</span>
             </div>
           </div>
         </div>
@@ -234,7 +234,7 @@ export default function CareTeamSection({
           <button
             type="button"
             onClick={() => setViewMode("APPOINTMENTS")}
-            className={`px-3.5 py-1.5 rounded-lg text-[12px] font-bold transition ${viewMode === "APPOINTMENTS"
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition ${viewMode === "APPOINTMENTS"
                 ? "bg-white text-[#0078d4] shadow-xs"
                 : "text-slate-600 hover:text-slate-900"
               }`}
@@ -244,7 +244,7 @@ export default function CareTeamSection({
           <button
             type="button"
             onClick={() => setViewMode("DIRECTORY")}
-            className={`px-3.5 py-1.5 rounded-lg text-[12px] font-bold transition ${viewMode === "DIRECTORY"
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition ${viewMode === "DIRECTORY"
                 ? "bg-white text-[#0078d4] shadow-xs"
                 : "text-slate-600 hover:text-slate-900"
               }`}
@@ -262,14 +262,14 @@ export default function CareTeamSection({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search staff, role, action, or room..."
-              className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-[12px] text-slate-800 placeholder:text-slate-400 outline-none focus:bg-white focus:border-[#0078d4] transition"
+              className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 placeholder:text-slate-400 outline-none focus:bg-white focus:border-[#0078d4] transition"
             />
           </div>
 
           <select
             value={selectedRole}
             onChange={(e) => setSelectedRole(e.target.value)}
-            className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-[12px] font-semibold text-slate-700 outline-none focus:border-[#0078d4] shrink-0"
+            className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 outline-none focus:border-[#0078d4] shrink-0"
           >
             <option value="ALL">All Roles</option>
             <option value="DOCTOR">👨‍⚕️ Doctors</option>
@@ -287,8 +287,8 @@ export default function CareTeamSection({
           {filteredAppointments.length === 0 ? (
             <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center space-y-2">
               <Users size={32} className="mx-auto text-slate-300" />
-              <h4 className="font-extrabold text-[14px] text-slate-700">No appointment care staff found</h4>
-              <p className="text-[12px] text-slate-400">Try changing your search query or role filter.</p>
+              <h4 className="font-extrabold text-sm text-slate-700">No appointment care staff found</h4>
+              <p className="text-xs text-slate-400">Try changing your search query or role filter.</p>
             </div>
           ) : (
             filteredAppointments.map((group, groupIdx) => {
@@ -306,14 +306,14 @@ export default function CareTeamSection({
                   <div className="p-4 bg-slate-50/70 border-b border-slate-200/80 flex flex-col md:flex-row md:items-center justify-between gap-3">
                     <div className="space-y-1">
                       <div className="flex items-center gap-2.5 flex-wrap">
-                        <span className="inline-flex items-center gap-1.5 font-black text-[14.5px] text-slate-900">
+                        <span className="inline-flex items-center gap-1.5 font-black text-sm text-slate-900">
                           <Calendar size={15} className="text-[#0078d4]" />
                           {group.date}
                         </span>
-                        <span className="rounded-lg bg-blue-50 text-[#0078d4] border border-blue-200/70 px-2.5 py-0.5 text-[11px] font-bold">
+                        <span className="rounded-lg bg-blue-50 text-[#0078d4] border border-blue-200/70 px-2.5 py-0.5 text-xs font-bold">
                           {group.department}
                         </span>
-                        <span className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-bold border ${isStatusCompleted
+                        <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold border ${isStatusCompleted
                             ? "bg-emerald-100 text-emerald-800 border-emerald-200"
                             : isStatusTriaged
                               ? "bg-purple-100 text-purple-800 border-purple-200"
@@ -326,7 +326,7 @@ export default function CareTeamSection({
                       </div>
 
                       {group.reason && (
-                        <div className="text-[12px] text-slate-600 flex items-center gap-1.5 flex-wrap">
+                        <div className="text-xs text-slate-600 flex items-center gap-1.5 flex-wrap">
                           <span className="font-bold text-slate-800">Health Concern:</span>
                           <span>{group.reason}</span>
                           <span className="text-slate-300">·</span>
@@ -337,7 +337,7 @@ export default function CareTeamSection({
                     </div>
 
                     <div className="flex items-center gap-2 self-start md:self-auto">
-                      <span className="rounded-full bg-white border border-slate-200 px-3 py-1 text-[11px] font-extrabold text-slate-700 shadow-2xs flex items-center gap-1.5">
+                      <span className="rounded-full bg-white border border-slate-200 px-3 py-1 text-xs font-extrabold text-slate-700 shadow-2xs flex items-center gap-1.5">
                         <Users size={13} className="text-[#0078d4]" />
                         {group.staff_members.length} Staff Interaction{group.staff_members.length === 1 ? "" : "s"}
                       </span>
@@ -359,14 +359,14 @@ export default function CareTeamSection({
                           <div className="space-y-2">
                             <div className="flex items-start justify-between gap-2">
                               <div className="flex items-center gap-2.5 min-w-0">
-                                <div className={`grid h-10 w-10 place-items-center rounded-xl font-bold text-[13px] shadow-xs shrink-0 ring-2 ${cfg.avatarBg} ${cfg.avatarRing}`}>
+                                <div className={`grid h-10 w-10 place-items-center rounded-xl font-bold text-sm shadow-xs shrink-0 ring-2 ${cfg.avatarBg} ${cfg.avatarRing}`}>
                                   {initials(staff.name)}
                                 </div>
                                 <div className="min-w-0">
-                                  <h4 className="font-extrabold text-[13.5px] text-slate-900 truncate">
+                                  <h4 className="font-extrabold text-sm text-slate-900 truncate">
                                     {staff.name}
                                   </h4>
-                                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-extrabold border ${cfg.badgeBg} mt-0.5`}>
+                                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-extrabold border ${cfg.badgeBg} mt-0.5`}>
                                     <Icon size={11} /> {staff.role_title || cfg.label}
                                   </span>
                                 </div>
@@ -375,17 +375,17 @@ export default function CareTeamSection({
 
                             {/* Stage & Action Performed */}
                             <div className="rounded-lg bg-white border border-slate-200/80 p-2.5 space-y-1">
-                              <span className="text-[9.5px] font-black uppercase tracking-wider text-slate-400 block">
+                              <span className="text-xs/none font-black uppercase tracking-wider text-slate-400 block">
                                 {staff.interaction_stage || "Clinical Action"}
                               </span>
-                              <p className="text-[11.5px] font-medium text-slate-700 leading-snug">
+                              <p className="text-xs font-medium text-slate-700 leading-snug">
                                 {staff.action_performed || "Assisted patient during consultation."}
                               </p>
                             </div>
                           </div>
 
                           {/* Location & Meta Footer */}
-                          <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500 font-medium">
+                          <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500 font-medium">
                             <span className="flex items-center gap-1 truncate max-w-[170px]" title={`${staff.room || "Room 101"}, ${staff.floor || "Ground Floor"}`}>
                               <MapPin size={12} className="text-slate-400 shrink-0" />
                               {staff.room || "Room 101"} ({staff.floor || "Ground Floor"})
@@ -412,8 +412,8 @@ export default function CareTeamSection({
           {filteredDirectoryStaff.length === 0 ? (
             <div className="col-span-full rounded-2xl border border-slate-200 bg-white p-8 text-center space-y-2">
               <Users size={32} className="mx-auto text-slate-300" />
-              <h4 className="font-extrabold text-[14px] text-slate-700">No staff members found</h4>
-              <p className="text-[12px] text-slate-400">Try adjusting your filters or search terms.</p>
+              <h4 className="font-extrabold text-sm text-slate-700">No staff members found</h4>
+              <p className="text-xs text-slate-400">Try adjusting your filters or search terms.</p>
             </div>
           ) : (
             filteredDirectoryStaff.map((staff, sIdx) => {
@@ -429,17 +429,17 @@ export default function CareTeamSection({
                   <div className="space-y-3">
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className={`grid h-12 w-12 place-items-center rounded-2xl font-black text-[14.5px] shadow-xs shrink-0 ring-3 ${cfg.avatarBg} ${cfg.avatarRing}`}>
+                        <div className={`grid h-12 w-12 place-items-center rounded-2xl font-black text-sm shadow-xs shrink-0 ring-3 ${cfg.avatarBg} ${cfg.avatarRing}`}>
                           {initials(staff.name)}
                         </div>
                         <div className="min-w-0">
-                          <h4 className="font-extrabold text-[14px] text-slate-900 truncate">
+                          <h4 className="font-extrabold text-sm text-slate-900 truncate">
                             {staff.name}
                           </h4>
-                          <div className="text-[11.5px] font-semibold text-slate-600 truncate">
+                          <div className="text-xs font-semibold text-slate-600 truncate">
                             {staff.specialty || staff.department || "Clinical Staff"}
                           </div>
-                          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-extrabold border ${cfg.badgeBg} mt-1`}>
+                          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-extrabold border ${cfg.badgeBg} mt-1`}>
                             <Icon size={11} /> {staff.badge || cfg.label}
                           </span>
                         </div>
@@ -447,18 +447,18 @@ export default function CareTeamSection({
                     </div>
 
                     {/* Department & Location */}
-                    <div className="rounded-xl bg-slate-50/80 border border-slate-100 p-2.5 space-y-1.5 text-[11.5px]">
+                    <div className="rounded-xl bg-slate-50/80 border border-slate-100 p-2.5 space-y-1.5 text-xs">
                       <div className="flex items-center justify-between text-slate-600">
-                        <span className="text-slate-400 font-bold uppercase text-[9.5px]">Department</span>
+                        <span className="text-slate-400 font-bold uppercase text-xs/none">Department</span>
                         <span className="font-bold text-slate-800">{staff.department || "General OPD"}</span>
                       </div>
                       <div className="flex items-center justify-between text-slate-600">
-                        <span className="text-slate-400 font-bold uppercase text-[9.5px]">Room / Floor</span>
+                        <span className="text-slate-400 font-bold uppercase text-xs/none">Room / Floor</span>
                         <span className="font-bold text-slate-800">{staff.room || "Room 101"} · {staff.floor || "1st Floor"}</span>
                       </div>
                       {staff.last_date && (
                         <div className="flex items-center justify-between text-slate-600">
-                          <span className="text-slate-400 font-bold uppercase text-[9.5px]">Last Visit</span>
+                          <span className="text-slate-400 font-bold uppercase text-xs/none">Last Visit</span>
                           <span className="font-semibold text-slate-700">{staff.last_date}</span>
                         </div>
                       )}
@@ -467,7 +467,7 @@ export default function CareTeamSection({
 
                   {/* Footer Actions */}
                   <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold text-slate-500">
+                    <span className="text-xs font-bold text-slate-500">
                       {staff.interaction_count || 1} Interaction{(staff.interaction_count || 1) === 1 ? "" : "s"}
                     </span>
 
@@ -475,7 +475,7 @@ export default function CareTeamSection({
                       <button
                         type="button"
                         onClick={() => onBookWithDoctor(staff.name)}
-                        className="inline-flex items-center gap-1 text-[11.5px] font-bold text-[#0078d4] hover:underline"
+                        className="inline-flex items-center gap-1 text-xs font-bold text-[#0078d4] hover:underline"
                       >
                         Book Appointment <ChevronRight size={13} />
                       </button>

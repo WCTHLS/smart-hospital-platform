@@ -88,7 +88,7 @@ export default function AddSurvivorshipPlanModal({ patientId, diagnosisId, onClo
           </Field>
 
           <div>
-            <div className="mb-1.5 text-[12px] font-semibold" style={{ color: "var(--muted)" }}>Surveillance schedule</div>
+            <div className="mb-1.5 text-xs font-semibold" style={{ color: "var(--muted)" }}>Surveillance schedule</div>
             <div className="space-y-1.5">
               {surveillance.map((s, i) => (
                 <div key={i} className="grid grid-cols-[1fr_120px_auto] gap-2">
@@ -100,7 +100,7 @@ export default function AddSurvivorshipPlanModal({ patientId, diagnosisId, onClo
                 </div>
               ))}
             </div>
-            <button onClick={addSurveillanceRow} className="mt-1.5 inline-flex items-center gap-1 text-[12px] font-semibold" style={{ color: "var(--cyan)" }}>
+            <button onClick={addSurveillanceRow} className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold" style={{ color: "var(--cyan)" }}>
               <Plus size={13} /> Add surveillance test
             </button>
           </div>
@@ -112,7 +112,7 @@ export default function AddSurvivorshipPlanModal({ patientId, diagnosisId, onClo
                 onChange={(e) => setRiskInput(e.target.value)}
                 onKeyDown={handleRiskKeyDown}
                 placeholder="Type a risk and press Enter, e.g. Cardiotoxicity"
-                className="w-full bg-transparent text-[13px] outline-none"
+                className="w-full bg-transparent text-sm outline-none"
               />
             </div>
             {risks.length > 0 && (
@@ -140,7 +140,7 @@ export default function AddSurvivorshipPlanModal({ patientId, diagnosisId, onClo
           </Field>
 
           {error && (
-            <div className="rounded-lg px-3 py-2 text-[12px]" style={{ background: "rgba(239,68,68,.1)", color: "#b91c1c", border: "1px solid rgba(239,68,68,.3)" }}>
+            <div className="rounded-lg px-3 py-2 text-xs" style={{ background: "rgba(239,68,68,.1)", color: "#b91c1c", border: "1px solid rgba(239,68,68,.3)" }}>
               {error}
             </div>
           )}
