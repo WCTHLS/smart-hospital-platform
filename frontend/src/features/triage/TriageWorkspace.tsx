@@ -1,3 +1,4 @@
+import WorkspaceAssistant, { AssistantButton } from "../../components/WorkspaceAssistant";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -19,6 +20,7 @@ export default function TriageWorkspace() {
   const setJourney = useJourney((s) => s.set);
 
   // Profile / Staff selection
+  const [assistantOpen, setAssistantOpen] = useState(false);
   const [selectedStaffId, setSelectedStaffId] = useState(() => localStorage.getItem("selected_triage_staff_id") || "STAFF-NURSE-01");
 
   // Selected encounter & patient state
@@ -289,6 +291,7 @@ export default function TriageWorkspace() {
       setSelectedEsi(selectedEncounter.triage?.acuity_level ? String(selectedEncounter.triage.acuity_level) : "3");
       setAssignedSpecialty(selectedEncounter.triage?.specialty || selectedEncounter.department || "General Medicine");
       setAllergies(selectedEncounter.patient?.allergies || []);
+      setNotes(selectedEncounter.triage?.nurse_notes || selectedEncounter.triage?.symptom_summary || "");
       if (selectedEncounter.vitals) {
         const bpSys = selectedEncounter.vitals.bp_systolic ?? "";
         const rrVal = selectedEncounter.vitals.respiratory_rate ?? selectedEncounter.vitals.resp_rate ?? selectedEncounter.vitals.rr ?? "";
@@ -327,6 +330,8 @@ export default function TriageWorkspace() {
     setChiefComplaint(reason);
     setSelectedEsi(encounter.triage?.acuity_level ? String(encounter.triage.acuity_level) : "3");
     setAssignedSpecialty(encounter.triage?.specialty || encounter.department || "General Medicine");
+    setAllergies(encounter.patient?.allergies || []);
+    setNotes(encounter.triage?.nurse_notes || encounter.triage?.symptom_summary || "");
 
     if (encounter.vitals) {
       setVitals({
@@ -406,6 +411,8 @@ export default function TriageWorkspace() {
         symptom_text: chiefComplaint,
         duration: duration || "1 day",
         vitals: payloadVitals,
+        nurse_notes: notes.trim() || undefined,
+        allergies: allergies.length > 0 ? allergies : undefined,
       });
 
       // If user manually chose an ESI or doctor that differs, apply override
@@ -427,6 +434,8 @@ export default function TriageWorkspace() {
       qc.invalidateQueries({ queryKey: ["triage-queue"] });
       qc.invalidateQueries({ queryKey: ["triage-recent-queue"] });
       qc.invalidateQueries({ queryKey: ["doctor-queue"] });
+      qc.invalidateQueries({ queryKey: ["encounter-details", selectedEncounter.encounter_id] });
+      qc.invalidateQueries({ queryKey: ["p360"] });
 
       setTimeout(() => setActionNotice(null), 5000);
     } catch (err: any) {
@@ -573,7 +582,8 @@ export default function TriageWorkspace() {
           </div>
 
           {/* Quick Header Indicators & Actions */}
-          <div className="flex flex-wrap items-center gap-2.5 sm:gap-4">
+          <div className="flex min-w-0 flex-wrap items-center gap-2.5 sm:gap-4">
+            <AssistantButton title="Triage Copilot" onClick={() => setAssistantOpen(true)} />
             <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200/70 text-xs">
               <span className="text-slate-400 font-semibold">ER Status:</span>
               <span className="flex items-center gap-1.5 font-bold text-emerald-600">
@@ -601,20 +611,21 @@ export default function TriageWorkspace() {
 
             {/* Staff Profile Pill */}
             <div className="flex items-center gap-2.5 pl-2 border-l border-slate-200">
-              <span className="grid h-8 w-8 place-items-center rounded-xl bg-blue-600 text-[11px] font-black text-white-force shadow-2xs">
+              <span className="grid h-8 w-8 place-items-center rounded-xl bg-blue-600 text-xs font-black text-white-force shadow-2xs">
                 {staffInitials}
               </span>
               <div className="text-left">
-                <div className="text-xs font-black text-slate-900 leading-tight flex items-center gap-1.5">
+                <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-sm font-semibold text-slate-900">
                   <span>{activeStaff.name}</span>
                   {staff && staff.length > 1 && (
                     <select
+                      aria-label="Triage nurse"
                       value={selectedStaffId}
                       onChange={(e) => {
                         setSelectedStaffId(e.target.value);
                         localStorage.setItem("selected_triage_staff_id", e.target.value);
                       }}
-                      className="text-[10px] font-bold text-slate-500 bg-transparent border-0 outline-none cursor-pointer hover:text-slate-800"
+                      className="min-w-0 max-w-full text-xs font-semibold text-slate-600 bg-transparent border-0 cursor-pointer hover:text-slate-800"
                     >
                       {staff.map((s: any) => (
                         <option key={s.staff_id} value={s.staff_id}>
@@ -624,7 +635,7 @@ export default function TriageWorkspace() {
                     </select>
                   )}
                 </div>
-                <div className="text-[10.5px] text-slate-500 font-medium leading-tight">
+                <div className="text-xs text-slate-500 font-medium leading-tight">
                   {activeStaff.specialty || "Triage Nurse"}
                 </div>
               </div>
@@ -645,10 +656,10 @@ export default function TriageWorkspace() {
               <span className="grid h-8 w-8 place-items-center rounded-xl bg-blue-50 text-blue-600">
                 <Users size={16} />
               </span>
-              <span className="text-[11px] font-bold text-blue-600 hover:underline">View Queue</span>
+              <span className="text-xs font-bold text-blue-600 hover:underline">View Queue</span>
             </div>
             <div className="mt-2 text-2xl font-black text-slate-900">{stats.pendingCount}</div>
-            <div className="text-[11px] font-medium text-slate-500">In Queue</div>
+            <div className="text-xs font-medium text-slate-500">In Queue</div>
           </div>
 
           {/* Card 2: In Triage */}
@@ -662,10 +673,10 @@ export default function TriageWorkspace() {
               <span className="grid h-8 w-8 place-items-center rounded-xl bg-purple-50 text-purple-600">
                 <Stethoscope size={16} />
               </span>
-              <span className="text-[11px] font-bold text-purple-600 hover:underline">View List</span>
+              <span className="text-xs font-bold text-purple-600 hover:underline">View List</span>
             </div>
             <div className="mt-2 text-2xl font-black text-slate-900">{stats.triagedCount}</div>
-            <div className="text-[11px] font-medium text-slate-500">In Triage</div>
+            <div className="text-xs font-medium text-slate-500">In Triage</div>
           </div>
 
           {/* Card 3: High Priority Level 1 & 2 */}
@@ -674,10 +685,10 @@ export default function TriageWorkspace() {
               <span className="grid h-8 w-8 place-items-center rounded-xl bg-red-50 text-red-600">
                 <AlertTriangle size={16} />
               </span>
-              <span className="text-[11px] font-bold text-red-600">Level 1 & 2</span>
+              <span className="text-xs font-bold text-red-600">Level 1 & 2</span>
             </div>
             <div className="mt-2 text-2xl font-black text-red-600">{stats.highPriority}</div>
-            <div className="text-[11px] font-medium text-slate-500">High Priority</div>
+            <div className="text-xs font-medium text-slate-500">High Priority</div>
           </div>
 
           {/* Card 4: Medium Priority Level 3 */}
@@ -686,10 +697,10 @@ export default function TriageWorkspace() {
               <span className="grid h-8 w-8 place-items-center rounded-xl bg-amber-50 text-amber-600">
                 <AlertCircle size={16} />
               </span>
-              <span className="text-[11px] font-bold text-amber-600">Level 3</span>
+              <span className="text-xs font-bold text-amber-600">Level 3</span>
             </div>
             <div className="mt-2 text-2xl font-black text-amber-600">{stats.mediumPriority}</div>
-            <div className="text-[11px] font-medium text-slate-500">Medium Priority</div>
+            <div className="text-xs font-medium text-slate-500">Medium Priority</div>
           </div>
 
           {/* Card 5: Low Priority Level 4 & 5 */}
@@ -698,10 +709,10 @@ export default function TriageWorkspace() {
               <span className="grid h-8 w-8 place-items-center rounded-xl bg-emerald-50 text-emerald-600">
                 <CheckCircle2 size={16} />
               </span>
-              <span className="text-[11px] font-bold text-emerald-600">Level 4 & 5</span>
+              <span className="text-xs font-bold text-emerald-600">Level 4 & 5</span>
             </div>
             <div className="mt-2 text-2xl font-black text-emerald-600">{stats.lowPriority}</div>
-            <div className="text-[11px] font-medium text-slate-500">Low Priority</div>
+            <div className="text-xs font-medium text-slate-500">Low Priority</div>
           </div>
 
           {/* Card 6: Critical / Resus */}
@@ -710,10 +721,10 @@ export default function TriageWorkspace() {
               <span className="grid h-8 w-8 place-items-center rounded-xl bg-cyan-50 text-cyan-600">
                 <HeartPulse size={16} />
               </span>
-              <span className="text-[11px] font-bold text-cyan-600">Active</span>
+              <span className="text-xs font-bold text-cyan-600">Active</span>
             </div>
             <div className="mt-2 text-2xl font-black text-cyan-600">{stats.criticalResus}</div>
-            <div className="text-[11px] font-medium text-slate-500">Critical / Resus</div>
+            <div className="text-xs font-medium text-slate-500">Critical / Resus</div>
           </div>
         </div>
 
@@ -725,7 +736,7 @@ export default function TriageWorkspace() {
               <h2 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
                 Triage Queue
               </h2>
-              <span className="text-[11px] text-slate-400 font-medium">
+              <span className="text-xs text-slate-400 font-medium">
                 Showing {filteredQueue.length} patient{filteredQueue.length === 1 ? "" : "s"} ({stats.pendingCount} pending at top)
               </span>
             </div>
@@ -733,6 +744,7 @@ export default function TriageWorkspace() {
             <div className="flex flex-wrap items-center gap-2">
               {/* Status Filter Dropdown */}
               <select
+                aria-label="Queue status"
                 value={statusFilter}
                 onChange={(e: any) => setStatusFilter(e.target.value)}
                 className="text-xs font-bold bg-white text-slate-800 border border-slate-300 rounded-xl px-3 py-1.5 shadow-2xs outline-none cursor-pointer hover:border-slate-400"
@@ -744,6 +756,7 @@ export default function TriageWorkspace() {
               </select>
 
               <select
+                aria-label="Queue area"
                 value={areaFilter}
                 onChange={(e) => setAreaFilter(e.target.value)}
                 className="text-xs font-bold bg-white text-slate-800 border border-slate-300 rounded-xl px-3 py-1.5 shadow-2xs outline-none cursor-pointer hover:border-slate-400"
@@ -756,6 +769,7 @@ export default function TriageWorkspace() {
               </select>
 
               <select
+                aria-label="Sort triage queue"
                 value={sortBy}
                 onChange={(e: any) => setSortBy(e.target.value)}
                 className="text-xs font-bold bg-white text-slate-800 border border-slate-300 rounded-xl px-3 py-1.5 shadow-2xs outline-none cursor-pointer hover:border-slate-400"
@@ -789,25 +803,25 @@ export default function TriageWorkspace() {
           </div>
 
           {/* Table of Queue Patients */}
-          <div className="overflow-x-auto max-h-[420px] overflow-y-auto rounded-xl border border-slate-100">
-            <table className="w-full min-w-[900px] text-left border-collapse text-xs">
-              <thead className="sticky top-0 bg-slate-50/95 backdrop-blur-xs z-10 border-b border-slate-200/80">
-                <tr className="text-slate-500 font-bold uppercase tracking-wider text-[10px] whitespace-nowrap">
-                  <th className="py-2.5 px-3 w-10">#</th>
-                  <th className="py-2.5 px-3">Patient</th>
-                  <th className="py-2.5 px-3">Age / Sex</th>
-                  <th className="py-2.5 px-3">Chief Complaint</th>
-                  <th className="py-2.5 px-3">Triage Level</th>
-                  <th className="py-2.5 px-3">Arrival</th>
-                  <th className="py-2.5 px-3">Wait</th>
-                  <th className="py-2.5 px-3">Status</th>
-                  <th className="py-2.5 px-3 text-right">Actions</th>
+          <div className="overflow-x-auto rounded-xl border border-slate-100 min-[1100px]:max-h-[420px] min-[1100px]:overflow-y-auto">
+            <table role="table" className="worklist-table w-full min-[1100px]:min-w-[900px] text-left border-collapse text-xs">
+              <thead role="rowgroup" className="sticky top-0 bg-slate-50/95 backdrop-blur-xs z-10 border-b border-slate-200/80">
+                <tr role="row" className="text-slate-500 font-bold uppercase tracking-wider text-xs whitespace-nowrap">
+                  <th role="columnheader" scope="col" className="py-2.5 px-3 w-10">#</th>
+                  <th role="columnheader" scope="col" className="py-2.5 px-3">Patient</th>
+                  <th role="columnheader" scope="col" className="py-2.5 px-3">Age / Sex</th>
+                  <th role="columnheader" scope="col" className="py-2.5 px-3">Chief Complaint</th>
+                  <th role="columnheader" scope="col" className="py-2.5 px-3">Triage Level</th>
+                  <th role="columnheader" scope="col" className="py-2.5 px-3">Arrival</th>
+                  <th role="columnheader" scope="col" className="py-2.5 px-3">Wait</th>
+                  <th role="columnheader" scope="col" className="py-2.5 px-3">Status</th>
+                  <th role="columnheader" scope="col" className="py-2.5 px-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody role="rowgroup" className="divide-y divide-slate-100">
                 {filteredQueue.length === 0 ? (
-                  <tr>
-                    <td colSpan={9} className="text-center py-8 text-slate-400 font-medium">
+                  <tr role="row">
+                    <td role="cell" colSpan={9} className="text-center py-8 text-slate-400 font-medium">
                       No patients matched the search filter.
                     </td>
                   </tr>
@@ -822,7 +836,7 @@ export default function TriageWorkspace() {
                     const waitLabel = waitMins == null ? "—" : waitMins >= 60 ? `${Math.floor(waitMins / 60)}h ${waitMins % 60}m` : `${waitMins} min`;
 
                     return (
-                      <tr
+                      <tr role="row"
                         key={enc.encounter_id}
                         onClick={() => handleStartTriageEntry(enc)}
                         className={`cursor-pointer transition group ${
@@ -833,32 +847,32 @@ export default function TriageWorkspace() {
                             : "hover:bg-slate-50/80 bg-slate-50/20"
                         }`}
                       >
-                        <td className="py-2.5 px-3 text-slate-400 font-bold whitespace-nowrap">{index + 1}</td>
-                        <td className="py-2.5 px-3 whitespace-nowrap">
+                        <td role="cell" data-label="Queue number" className="py-2.5 px-3 text-slate-400 font-bold whitespace-nowrap">{index + 1}</td>
+                        <td role="cell" data-label="Patient" className="py-2.5 px-3 whitespace-nowrap">
                           <div className="flex items-center gap-2.5">
-                            <div className="h-7 w-7 rounded-full bg-slate-100 text-slate-700 font-extrabold grid place-items-center text-[10.5px] shrink-0">
+                            <div className="h-7 w-7 rounded-full bg-slate-100 text-slate-700 font-extrabold grid place-items-center text-xs shrink-0">
                               {(enc.patient?.name || "PT").slice(0, 2).toUpperCase()}
                             </div>
                             <div>
                               <div className="font-extrabold text-slate-900 leading-tight">
                                 {enc.patient?.name || "Patient"}
                               </div>
-                              <div className="text-[10.5px] text-slate-400 font-mono">
+                              <div className="text-xs text-slate-400 font-mono">
                                 {enc.patient?.mrn || "No MRN"}
                               </div>
                             </div>
                           </div>
                         </td>
-                        <td className="py-2.5 px-3 text-slate-600 whitespace-nowrap font-medium">
+                        <td role="cell" data-label="Age / sex" className="py-2.5 px-3 text-slate-600 whitespace-nowrap font-medium">
                           {enc.patient?.age != null ? `${enc.patient.age} Y` : "—"} / {enc.patient?.gender ? enc.patient.gender.slice(0, 1) : "—"}
                         </td>
-                        <td className="py-2.5 px-3 text-slate-800 max-w-[240px] truncate font-medium" title={enc.triage?.chief_complaint || enc.reason || ""}>
+                        <td role="cell" data-label="Chief complaint" className="py-2.5 px-3 text-slate-800 max-w-[240px] truncate font-medium" title={enc.triage?.chief_complaint || enc.reason || ""}>
                           {enc.triage?.chief_complaint || enc.reason || "Presenting complaint"}
                         </td>
-                        <td className="py-2.5 px-3 whitespace-nowrap">
+                        <td role="cell" data-label="Triage level" className="py-2.5 px-3 whitespace-nowrap">
                           {levelObj ? (
                             <span
-                              className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-0.5 text-[10.5px] font-bold border whitespace-nowrap"
+                              className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-0.5 text-xs font-bold border whitespace-nowrap"
                               style={{
                                 backgroundColor: levelObj.bg,
                                 color: levelObj.color,
@@ -869,25 +883,25 @@ export default function TriageWorkspace() {
                               Level {levelObj.level} · {levelObj.desc}
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-0.5 text-[10.5px] font-bold border bg-slate-100 text-slate-600 border-slate-200 whitespace-nowrap">
+                            <span className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-0.5 text-xs font-bold border bg-slate-100 text-slate-600 border-slate-200 whitespace-nowrap">
                               <span className="h-1.5 w-1.5 rounded-full bg-amber-500 shrink-0" />
                               Awaiting Triage
                             </span>
                           )}
                         </td>
-                        <td className="py-2.5 px-3 text-slate-600 font-mono text-[11px] whitespace-nowrap">{arrivalTimeStr}</td>
-                        <td className="py-2.5 px-3 whitespace-nowrap">
+                        <td role="cell" data-label="Arrival" className="py-2.5 px-3 text-slate-600 font-mono text-xs whitespace-nowrap">{arrivalTimeStr}</td>
+                        <td role="cell" data-label="Wait" className="py-2.5 px-3 whitespace-nowrap">
                           <span className={`font-extrabold ${waitMins == null ? "text-slate-400" : waitMins > 30 ? "text-red-600" : waitMins > 10 ? "text-amber-600" : "text-emerald-600"}`}>
                             {waitLabel}
                           </span>
                         </td>
-                        <td className="py-2.5 px-3 whitespace-nowrap">
-                          <span className={`inline-flex items-center gap-1.5 text-[11px] font-bold whitespace-nowrap ${enc.isPending ? "text-amber-700" : "text-emerald-700"}`}>
+                        <td role="cell" data-label="Status" className="py-2.5 px-3 whitespace-nowrap">
+                          <span className={`inline-flex items-center gap-1.5 text-xs font-bold whitespace-nowrap ${enc.isPending ? "text-amber-700" : "text-emerald-700"}`}>
                             <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${enc.isPending ? "bg-amber-500 animate-pulse" : "bg-emerald-500"}`} />
                             {enc.isPending ? "Pending Triage" : "Triaged"}
                           </span>
                         </td>
-                        <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                        <td role="cell" className="py-2.5 px-3 text-right whitespace-nowrap">
                           <div className="inline-flex items-center justify-end gap-1.5">
                             <button
                               type="button"
@@ -895,7 +909,7 @@ export default function TriageWorkspace() {
                                 e.stopPropagation();
                                 handleStartTriageEntry(enc);
                               }}
-                              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-extrabold transition shadow-2xs ${
+                              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-extrabold transition shadow-2xs ${
                                 enc.isPending
                                   ? "bg-[#0078d4] hover:bg-[#106ebe] text-white-force"
                                   : "border border-slate-200 bg-white hover:bg-slate-50 text-slate-700"
@@ -982,8 +996,8 @@ export default function TriageWorkspace() {
         </div>
 
         {/* 2-Column Main Clinical Workspace Grid: Patient Assessment + Analytics (8 cols) | AI Copilot & Actions (4 cols) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-          <div className="lg:col-span-8 space-y-4">
+        <div className="grid min-w-0 grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+          <div className="xl:col-span-8 space-y-4">
             {/* Patient Details & Triage Assessment appear here */}
 
             {/* Patient Details Banner Card */}
@@ -1010,7 +1024,7 @@ export default function TriageWorkspace() {
                       <h4 className="text-base font-black text-slate-900 truncate">
                         {selectedEncounter?.patient?.name || "No Patient Selected"}
                       </h4>
-                      <span className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold border ${selectedEncounter?.isPending ? "bg-amber-50 text-amber-700 border-amber-200" : selectedEncounter ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-slate-100 text-slate-600 border-slate-200"}`}>
+                      <span className={`rounded-full px-2 py-0.5 text-xs font-extrabold border ${selectedEncounter?.isPending ? "bg-amber-50 text-amber-700 border-amber-200" : selectedEncounter ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-slate-100 text-slate-600 border-slate-200"}`}>
                         {selectedEncounter ? (selectedEncounter.isPending ? "Pending Triage" : "Triaged") : "Waiting"}
                       </span>
                     </div>
@@ -1023,11 +1037,11 @@ export default function TriageWorkspace() {
                       Phone: <span className="font-mono">{selectedEncounter?.patient?.mobile || "—"}</span>
                     </div>
 
-                    <div className="text-[11.5px] text-slate-400 mt-0.5">
+                    <div className="text-xs text-slate-400 mt-0.5">
                       Arrived: {selectedEncounter?.arrival ? new Date(selectedEncounter.arrival).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"}
                     </div>
 
-                    <div className="text-[11.5px] text-slate-500 font-medium mt-0.5">
+                    <div className="text-xs text-slate-500 font-medium mt-0.5">
                       Station: <span className="text-slate-800 font-bold">{activeStaff?.room || "Triage Room 1"}{activeStaff?.floor ? ` (${activeStaff.floor})` : ""}</span>
                     </div>
                   </div>
@@ -1045,7 +1059,7 @@ export default function TriageWorkspace() {
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-extrabold text-slate-900">Triage Assessment</h3>
                 {selectedEncounter?.token?.number && (
-                  <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-lg border border-emerald-200">
+                  <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-lg border border-emerald-200">
                     Token: {selectedEncounter.token.number}
                   </span>
                 )}
@@ -1073,7 +1087,7 @@ export default function TriageWorkspace() {
                         }}
                       >
                         <span className="text-xs">{esi.level}</span>
-                        <span className="text-[9px] truncate w-full">{esi.desc}</span>
+                        <span className="text-xs/none truncate w-full">{esi.desc}</span>
                       </button>
                     );
                   })}
@@ -1087,6 +1101,7 @@ export default function TriageWorkspace() {
                   <input
                     ref={complaintInputRef}
                     type="text"
+                    aria-label="Chief complaint"
                     value={chiefComplaint}
                     onChange={(e) => setChiefComplaint(e.target.value)}
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 pr-8 focus:bg-white focus:border-blue-500 outline-none"
@@ -1109,19 +1124,20 @@ export default function TriageWorkspace() {
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-bold text-slate-700">Vital Signs</label>
                   {vitalsSuggested && (
-                    <span className="text-[10px] text-amber-600 font-bold bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200">
+                    <span className="text-xs text-amber-600 font-bold bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200">
                       Suggested from {suggestSource}
                     </span>
                   )}
                 </div>
 
-                <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-7 gap-1.5">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-5">
                   {/* BP */}
                   <div className="p-2 rounded-xl bg-slate-50 border border-slate-200 text-center">
-                    <div className="text-[9.5px] font-bold text-slate-400 uppercase">BP</div>
+                    <div className="text-xs/none font-bold text-slate-400 uppercase">BP</div>
                     <div className="flex items-center justify-center my-0.5">
                       <input
                         type="text"
+                        aria-label="Blood pressure in millimeters of mercury"
                         value={`${vitals.bp_systolic}/${vitals.bp_diastolic}`}
                         onChange={(e) => {
                           const [s, d] = e.target.value.split("/");
@@ -1131,80 +1147,86 @@ export default function TriageWorkspace() {
                         className="w-full text-center text-xs font-extrabold text-slate-900 bg-transparent outline-none"
                       />
                     </div>
-                    <div className="text-[8.5px] text-slate-400">mmHg</div>
+                    <div className="text-xs/none text-slate-400">mmHg</div>
                   </div>
 
                   {/* HR */}
                   <div className="p-2 rounded-xl bg-slate-50 border border-slate-200 text-center">
-                    <div className="text-[9.5px] font-bold text-slate-400 uppercase">HR</div>
+                    <div className="text-xs/none font-bold text-slate-400 uppercase">HR</div>
                     <input
                       type="number"
+                      aria-label="Heart rate"
                       value={vitals.heart_rate}
                       onChange={(e) => handleVitalChange("heart_rate", e.target.value)}
                       className="w-full text-center text-xs font-extrabold text-red-600 bg-transparent outline-none my-0.5"
                     />
-                    <div className="text-[8.5px] text-slate-400">bpm</div>
+                    <div className="text-xs/none text-slate-400">bpm</div>
                   </div>
 
                   {/* RR */}
                   <div className="p-2 rounded-xl bg-slate-50 border border-slate-200 text-center">
-                    <div className="text-[9.5px] font-bold text-slate-400 uppercase">RR</div>
+                    <div className="text-xs/none font-bold text-slate-400 uppercase">RR</div>
                     <input
                       type="number"
+                      aria-label="Respiratory rate"
                       value={vitals.rr}
                       onChange={(e) => handleVitalChange("rr", e.target.value)}
                       className="w-full text-center text-xs font-extrabold text-slate-900 bg-transparent outline-none my-0.5"
                     />
-                    <div className="text-[8.5px] text-slate-400">/min</div>
+                    <div className="text-xs/none text-slate-400">/min</div>
                   </div>
 
                   {/* SpO2 */}
                   <div className="p-2 rounded-xl bg-slate-50 border border-slate-200 text-center">
-                    <div className="text-[9.5px] font-bold text-slate-400 uppercase">SpO₂</div>
+                    <div className="text-xs/none font-bold text-slate-400 uppercase">SpO₂</div>
                     <input
                       type="number"
+                      aria-label="Oxygen saturation"
                       value={vitals.spo2}
                       onChange={(e) => handleVitalChange("spo2", e.target.value)}
                       className="w-full text-center text-xs font-extrabold text-slate-900 bg-transparent outline-none my-0.5"
                     />
-                    <div className="text-[8.5px] text-slate-400">%</div>
+                    <div className="text-xs/none text-slate-400">%</div>
                   </div>
 
                   {/* Temp */}
                   <div className="p-2 rounded-xl bg-slate-50 border border-slate-200 text-center">
-                    <div className="text-[9.5px] font-bold text-slate-400 uppercase">Temp</div>
+                    <div className="text-xs/none font-bold text-slate-400 uppercase">Temp</div>
                     <input
                       type="number"
                       step="0.1"
+                      aria-label="Temperature"
                       value={vitals.temperature}
                       onChange={(e) => handleVitalChange("temperature", e.target.value)}
                       className="w-full text-center text-xs font-extrabold text-slate-900 bg-transparent outline-none my-0.5"
                     />
-                    <div className="text-[8.5px] text-slate-400">°F</div>
+                    <div className="text-xs/none text-slate-400">°F</div>
                   </div>
 
                   {/* Weight */}
                   <div className="p-2 rounded-xl bg-slate-50 border border-slate-200 text-center">
-                    <div className="text-[9.5px] font-bold text-slate-400 uppercase">Weight</div>
+                    <div className="text-xs/none font-bold text-slate-400 uppercase">Weight</div>
                     <input
                       type="number"
+                      aria-label="Weight in kilograms"
                       value={vitals.weight_kg}
                       onChange={(e) => handleVitalChange("weight_kg", e.target.value)}
                       className="w-full text-center text-xs font-extrabold text-slate-900 bg-transparent outline-none my-0.5"
                     />
-                    <div className="text-[8.5px] text-slate-400">kg</div>
+                    <div className="text-xs/none text-slate-400">kg</div>
                   </div>
 
                   {/* Height */}
                   <div className="p-2 rounded-xl bg-slate-50 border border-slate-200 text-center">
-                    <div className="text-[9.5px] font-bold text-slate-400 uppercase">Height</div>
+                    <div className="text-xs/none font-bold text-slate-400 uppercase">Height</div>
                     <input
                       type="number"
+                      aria-label="Height in centimeters"
                       value={vitals.height_cm}
                       onChange={(e) => handleVitalChange("height_cm", e.target.value)}
                       className="w-full text-center text-xs font-extrabold text-slate-900 bg-transparent outline-none my-0.5"
                     />
-                    <div className="text-[8.5px] text-slate-400">cm</div>
+                    <div className="text-xs/none text-slate-400">cm</div>
                   </div>
                 </div>
               </div>
@@ -1216,7 +1238,7 @@ export default function TriageWorkspace() {
                   <span className="text-xs font-extrabold text-red-600">{painScore} / 10</span>
                 </div>
 
-                <div className="grid grid-cols-11 gap-1">
+                <div className="grid grid-cols-6 gap-1 sm:grid-cols-11">
                   {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((score) => {
                     const isSelected = painScore === score;
                     const isHigh = score >= 7;
@@ -1258,7 +1280,7 @@ export default function TriageWorkspace() {
                         <button
                           type="button"
                           onClick={() => setQsofaRR(true)}
-                          className={`px-2.5 py-0.5 text-[11px] font-bold ${
+                          className={`px-2.5 py-0.5 text-xs font-bold ${
                             qsofaRR ? "bg-red-600 text-white-force" : "bg-slate-50 text-slate-600"
                           }`}
                         >
@@ -1267,7 +1289,7 @@ export default function TriageWorkspace() {
                         <button
                           type="button"
                           onClick={() => setQsofaRR(false)}
-                          className={`px-2.5 py-0.5 text-[11px] font-bold ${
+                          className={`px-2.5 py-0.5 text-xs font-bold ${
                             !qsofaRR ? "bg-slate-600 text-white" : "bg-slate-50 text-slate-600"
                           }`}
                         >
@@ -1283,7 +1305,7 @@ export default function TriageWorkspace() {
                         <button
                           type="button"
                           onClick={() => setQsofaSBP(true)}
-                          className={`px-2.5 py-0.5 text-[11px] font-bold ${
+                          className={`px-2.5 py-0.5 text-xs font-bold ${
                             qsofaSBP ? "bg-red-600 text-white-force" : "bg-slate-50 text-slate-600"
                           }`}
                         >
@@ -1292,7 +1314,7 @@ export default function TriageWorkspace() {
                         <button
                           type="button"
                           onClick={() => setQsofaSBP(false)}
-                          className={`px-2.5 py-0.5 text-[11px] font-bold ${
+                          className={`px-2.5 py-0.5 text-xs font-bold ${
                             !qsofaSBP ? "bg-slate-600 text-white" : "bg-slate-50 text-slate-600"
                           }`}
                         >
@@ -1308,7 +1330,7 @@ export default function TriageWorkspace() {
                         <button
                           type="button"
                           onClick={() => setQsofaAMS(true)}
-                          className={`px-2.5 py-0.5 text-[11px] font-bold ${
+                          className={`px-2.5 py-0.5 text-xs font-bold ${
                             qsofaAMS ? "bg-red-600 text-white-force" : "bg-slate-50 text-slate-600"
                           }`}
                         >
@@ -1317,7 +1339,7 @@ export default function TriageWorkspace() {
                         <button
                           type="button"
                           onClick={() => setQsofaAMS(false)}
-                          className={`px-2.5 py-0.5 text-[11px] font-bold ${
+                          className={`px-2.5 py-0.5 text-xs font-bold ${
                             !qsofaAMS ? "bg-slate-600 text-white" : "bg-slate-50 text-slate-600"
                           }`}
                         >
@@ -1329,13 +1351,13 @@ export default function TriageWorkspace() {
 
                   {/* Sepsis Risk Badge on the Right */}
                   <div className="col-span-4 p-2.5 rounded-xl bg-amber-50 border border-amber-200/80 text-center">
-                    <div className="text-[10px] font-bold text-amber-700 uppercase">Sepsis Risk</div>
+                    <div className="text-xs font-bold text-amber-700 uppercase">Sepsis Risk</div>
                     <div className="text-xs font-black text-amber-800 mt-0.5 flex items-center justify-center gap-1">
                       <AlertTriangle size={12} className="text-amber-600" />
                       {qsofaScore >= 2 ? "High Risk" : qsofaScore === 1 ? "Moderate" : "Low Risk"}
                     </div>
-                    <div className="text-[10px] text-slate-500 mt-0.5 font-medium">Score: {qsofaScore}</div>
-                    <button type="button" className="text-[9.5px] text-blue-600 font-bold hover:underline mt-1 block w-full">
+                    <div className="text-xs text-slate-500 mt-0.5 font-medium">Score: {qsofaScore}</div>
+                    <button type="button" className="text-xs/none text-blue-600 font-bold hover:underline mt-1 block w-full">
                       View Details
                     </button>
                   </div>
@@ -1343,12 +1365,12 @@ export default function TriageWorkspace() {
               </div>
 
               {/* Allergies & Notes */}
-              <div className="grid grid-cols-2 gap-3 pt-1 border-t border-slate-100">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-slate-100">
                 <div className="space-y-1">
                   <label className="text-xs font-bold text-slate-700">Allergies</label>
                   <div className="flex flex-wrap gap-1.5">
                     {allergies.map((alg) => (
-                      <span key={alg} className="inline-flex items-center gap-1 rounded-md bg-slate-100 border border-slate-200 px-2 py-1 text-[11px] font-bold text-slate-700">
+                      <span key={alg} className="inline-flex items-center gap-1 rounded-md bg-slate-100 border border-slate-200 px-2 py-1 text-xs font-bold text-slate-700">
                         {alg}
                         <button type="button" onClick={() => handleRemoveAllergy(alg)} className="text-slate-400 hover:text-slate-600">
                           <X size={12} />
@@ -1362,16 +1384,16 @@ export default function TriageWorkspace() {
                           value={newAllergy}
                           onChange={(e) => setNewAllergy(e.target.value)}
                           onKeyDown={(e) => e.key === "Enter" && handleAddAllergy()}
-                          className="w-24 text-[11px] bg-white border border-slate-300 rounded px-1.5 py-0.5 outline-none"
+                          className="w-24 text-xs bg-white border border-slate-300 rounded px-1.5 py-0.5 outline-none"
                           placeholder="e.g. Sulfa"
                         />
-                        <button type="button" onClick={handleAddAllergy} className="text-[10px] bg-blue-600 text-white-force px-1.5 py-0.5 rounded font-bold">Add</button>
+                        <button type="button" onClick={handleAddAllergy} className="text-xs bg-blue-600 text-white-force px-1.5 py-0.5 rounded font-bold">Add</button>
                       </div>
                     ) : (
                       <button
                         type="button"
                         onClick={() => setShowAddAllergy(true)}
-                        className="text-[11px] text-blue-600 font-bold px-1.5 py-0.5 rounded border border-dashed border-blue-300 hover:bg-blue-50"
+                        className="text-xs text-blue-600 font-bold px-1.5 py-0.5 rounded border border-dashed border-blue-300 hover:bg-blue-50"
                       >
                         + Add
                       </button>
@@ -1427,32 +1449,32 @@ export default function TriageWorkspace() {
             <div className="bg-white rounded-2xl border border-black/[0.06] shadow-xs p-4 space-y-4">
               <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                 <h3 className="text-sm font-extrabold text-slate-900">Triage Analytics (Today)</h3>
-                <span className="text-[11px] font-bold text-slate-400">Live Hospital Metrics</span>
+                <span className="text-xs font-bold text-slate-400">Live Hospital Metrics</span>
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                 <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/60">
-                  <div className="text-[11px] text-slate-500 font-medium">Total Arrivals</div>
+                  <div className="text-xs text-slate-500 font-medium">Total Arrivals</div>
                   <div className="text-lg font-black text-slate-900 mt-0.5">{stats.totalArrivals}</div>
-                  <div className="text-[10px] text-slate-500 font-semibold">Checked in today</div>
+                  <div className="text-xs text-slate-500 font-semibold">Checked in today</div>
                 </div>
 
                 <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/60">
-                  <div className="text-[11px] text-slate-500 font-medium">Seen / Triaged</div>
+                  <div className="text-xs text-slate-500 font-medium">Seen / Triaged</div>
                   <div className="text-lg font-black text-slate-900 mt-0.5">{stats.triagedCount}</div>
-                  <div className="text-[10px] text-emerald-600 font-semibold">Triage completed</div>
+                  <div className="text-xs text-emerald-600 font-semibold">Triage completed</div>
                 </div>
 
                 <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/60">
-                  <div className="text-[11px] text-slate-500 font-medium">Awaiting Triage</div>
+                  <div className="text-xs text-slate-500 font-medium">Awaiting Triage</div>
                   <div className="text-lg font-black text-slate-900 mt-0.5">{stats.pendingCount}</div>
-                  <div className="text-[10px] text-amber-600 font-semibold">Pending queue</div>
+                  <div className="text-xs text-amber-600 font-semibold">Pending queue</div>
                 </div>
 
                 <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/60">
-                  <div className="text-[11px] text-slate-500 font-medium">Critical / Resus</div>
+                  <div className="text-xs text-slate-500 font-medium">Critical / Resus</div>
                   <div className="text-lg font-black text-slate-900 mt-0.5">{stats.criticalResus}</div>
-                  <div className="text-[10px] text-slate-500 font-semibold">ESI Level 1 active</div>
+                  <div className="text-xs text-slate-500 font-semibold">ESI Level 1 active</div>
                 </div>
               </div>
 
@@ -1462,7 +1484,7 @@ export default function TriageWorkspace() {
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-slate-800">Arrivals by Hour</span>
                     {hoveredHour !== null && (
-                      <span className="text-[10.5px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded">
+                      <span className="text-xs font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded">
                         {hourlyData.buckets[hoveredHour]?.label}: {hourlyData.buckets[hoveredHour]?.count} arrivals
                       </span>
                     )}
@@ -1475,7 +1497,7 @@ export default function TriageWorkspace() {
                     );
                     return (
                       <div className="flex justify-center">
-                        <span className="bg-blue-50 text-blue-700 border border-blue-200 text-[10.5px] font-extrabold px-3 py-0.5 rounded-lg shadow-2xs flex items-center gap-1.5">
+                        <span className="bg-blue-50 text-blue-700 border border-blue-200 text-xs font-extrabold px-3 py-0.5 rounded-lg shadow-2xs flex items-center gap-1.5">
                           <span className="h-1.5 w-1.5 rounded-full bg-blue-600" />
                           {peakBucket && peakBucket.count > 0
                             ? `Peak: ${peakBucket.label} · ${peakBucket.count} arrival${peakBucket.count === 1 ? "" : "s"}`
@@ -1545,11 +1567,11 @@ export default function TriageWorkspace() {
                       </svg>
                       <div className="absolute text-center pointer-events-none">
                         <div className="text-sm font-black text-slate-900 leading-none">{totalDonut}</div>
-                        <div className="text-[8.5px] text-slate-400 font-bold">Total</div>
+                        <div className="text-xs/none text-slate-400 font-bold">Total</div>
                       </div>
                     </div>
 
-                    <div className="space-y-1 text-[10.5px] font-medium text-slate-600 flex-1">
+                    <div className="space-y-1 text-xs font-medium text-slate-600 flex-1">
                       <div className="flex items-center justify-between">
                         <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-red-500 shrink-0" /><span>Level 1 (Resus)</span></span>
                         <b className="text-slate-900">{stats.level1Count} ({p1}%)</b>
@@ -1581,15 +1603,16 @@ export default function TriageWorkspace() {
           {/* =========================================================
               RIGHT COLUMN (4 Cols): AI Copilot, Recommended Actions, Quick Actions
              ========================================================= */}
-          <div className="lg:col-span-4 space-y-4">
+          <div className="xl:col-span-4 space-y-4">
             
             {/* AI Copilot Card */}
-            <div className="bg-white rounded-2xl border border-black/[0.06] shadow-xs p-4 space-y-3">
+            <WorkspaceAssistant title="Triage Copilot" open={assistantOpen} onClose={() => setAssistantOpen(false)}>
+              <div className="bg-white rounded-2xl border border-black/[0.06] shadow-xs p-4 space-y-3">
               <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                 <div className="flex items-center gap-1.5 font-black text-sm text-slate-900">
                   <Sparkles size={16} className="text-blue-600" />
                   <span>AI Copilot</span>
-                  <span className="bg-blue-50 text-blue-600 text-[9.5px] font-bold px-1.5 py-0.2 rounded">Beta</span>
+                  <span className="bg-blue-50 text-blue-600 text-xs/none font-bold px-1.5 py-0.2 rounded">Beta</span>
                 </div>
                 <MoreVertical size={14} className="text-slate-400" />
               </div>
@@ -1632,7 +1655,7 @@ export default function TriageWorkspace() {
                     <div className="font-extrabold text-sky-800 flex items-center gap-1">
                       <Activity size={12} className="text-sky-600" /> Queue Overview
                     </div>
-                    <p className="text-[11.5px] text-slate-600">
+                    <p className="text-xs text-slate-600">
                       {stats.pendingCount} pending triage · {stats.triagedCount} completed today.
                     </p>
                   </div>
@@ -1640,7 +1663,7 @@ export default function TriageWorkspace() {
                   {selectedEncounter && (
                     <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70 space-y-1">
                       <div className="font-extrabold text-slate-800">Selected Patient Vitals Check</div>
-                      <p className="text-[11.5px] text-slate-600">
+                      <p className="text-xs text-slate-600">
                         {vitals.spo2 && Number(vitals.spo2) < 94 ? "⚠️ SpO2 < 94% detected — prioritize respiratory check. " : ""}
                         {vitals.bp_systolic && Number(vitals.bp_systolic) >= 140 ? "⚠️ Elevated systolic BP recorded. " : ""}
                         {(!vitals.bp_systolic && !vitals.heart_rate && !vitals.spo2)
@@ -1655,7 +1678,7 @@ export default function TriageWorkspace() {
                       <div className="font-extrabold text-red-700 flex items-center gap-1">
                         <AlertTriangle size={12} className="text-red-600" /> Positive qSOFA Screen ({qsofaScore}/3)
                       </div>
-                      <p className="text-[11.5px] text-slate-600">
+                      <p className="text-xs text-slate-600">
                         Alert attending physician for sepsis protocol evaluation.
                       </p>
                     </div>
@@ -1666,7 +1689,7 @@ export default function TriageWorkspace() {
               {copilotTab === "tasks" && (
                 <div className="space-y-2 text-xs">
                   {pendingQueue.length === 0 ? (
-                    <div className="p-4 text-center text-[11px] text-slate-400 border border-dashed border-slate-200 rounded-xl">
+                    <div className="p-4 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">
                       No pending patients awaiting triage.
                     </div>
                   ) : (
@@ -1678,7 +1701,7 @@ export default function TriageWorkspace() {
                         className="w-full text-left p-2 rounded-xl bg-slate-50 hover:bg-sky-50 border border-slate-200/70 flex items-center justify-between transition"
                       >
                         <span className="font-semibold text-slate-800 truncate">{enc.patient?.name || "Patient"}</span>
-                        <span className="text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded shrink-0">Needs Triage</span>
+                        <span className="text-xs font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded shrink-0">Needs Triage</span>
                       </button>
                     ))
                   )}
@@ -1699,7 +1722,7 @@ export default function TriageWorkspace() {
                       </div>
                     ))}
                     {copilotThinking && (
-                      <div className="text-[11px] text-slate-400 italic">Copilot is analyzing patient record…</div>
+                      <div className="text-xs text-slate-400 italic">Copilot is analyzing patient record…</div>
                     )}
                   </div>
                   <div className="flex items-center gap-1.5 pt-1">
@@ -1722,13 +1745,14 @@ export default function TriageWorkspace() {
                 </div>
               )}
             </div>
+            </WorkspaceAssistant>
 
             {/* Dynamic Recommended Triage Actions */}
             <div className="bg-white rounded-2xl border border-black/[0.06] shadow-xs p-4 space-y-3">
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-extrabold text-slate-900">Recommended Triage Actions</h3>
                 {selectedEncounter && (
-                  <span className="text-[10px] font-bold text-slate-400">Complaint-guided</span>
+                  <span className="text-xs font-bold text-slate-400">Complaint-guided</span>
                 )}
               </div>
 
@@ -1788,7 +1812,7 @@ export default function TriageWorkspace() {
                           setActionNotice(`Added to triage notes: ${act.label}`);
                           setTimeout(() => setActionNotice(null), 3000);
                         }}
-                        className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-bold text-slate-700 text-[11px] shadow-2xs shrink-0"
+                        className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-bold text-slate-700 text-xs shadow-2xs shrink-0"
                       >
                         {act.buttonLabel}
                       </button>
@@ -1860,28 +1884,28 @@ export default function TriageWorkspace() {
             <div className="bg-white rounded-2xl border border-black/[0.06] shadow-xs p-4 space-y-3">
               <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                 <h3 className="text-xs font-extrabold text-slate-900">Department Queue Snapshot</h3>
-                <button type="button" onClick={() => nav("/command")} className="text-[11px] font-bold text-blue-600 hover:underline">
+                <button type="button" onClick={() => nav("/command")} className="text-xs font-bold text-blue-600 hover:underline">
                   Command Center
                 </button>
               </div>
 
               <div className="grid grid-cols-3 gap-2 text-center">
                 <div className="p-2 rounded-xl bg-slate-50 border border-slate-200/80">
-                  <div className="text-[9.5px] font-bold text-slate-400 uppercase">Awaiting</div>
+                  <div className="text-xs/none font-bold text-slate-400 uppercase">Awaiting</div>
                   <div className="text-base font-black text-amber-600 my-0.5">{stats.pendingCount}</div>
-                  <div className="text-[9px] text-slate-500 font-bold">In Triage</div>
+                  <div className="text-xs/none text-slate-500 font-bold">In Triage</div>
                 </div>
 
                 <div className="p-2 rounded-xl bg-slate-50 border border-slate-200/80">
-                  <div className="text-[9.5px] font-bold text-slate-400 uppercase">Triaged</div>
+                  <div className="text-xs/none font-bold text-slate-400 uppercase">Triaged</div>
                   <div className="text-base font-black text-emerald-600 my-0.5">{stats.triagedCount}</div>
-                  <div className="text-[9px] text-slate-500 font-bold">Today</div>
+                  <div className="text-xs/none text-slate-500 font-bold">Today</div>
                 </div>
 
                 <div className="p-2 rounded-xl bg-slate-50 border border-slate-200/80">
-                  <div className="text-[9.5px] font-bold text-slate-400 uppercase">Doctors</div>
+                  <div className="text-xs/none font-bold text-slate-400 uppercase">Doctors</div>
                   <div className="text-base font-black text-slate-900 my-0.5">{doctors?.filter((d: any) => d.available).length || 0}</div>
-                  <div className="text-[9px] text-emerald-600 font-bold">Available</div>
+                  <div className="text-xs/none text-emerald-600 font-bold">Available</div>
                 </div>
               </div>
             </div>
@@ -1890,7 +1914,7 @@ export default function TriageWorkspace() {
         </div>
 
         {/* Footer */}
-        <div className="text-center pt-6 text-[11px] text-slate-400 font-medium border-t border-slate-200/60">
+        <div className="text-center pt-6 text-xs text-slate-400 font-medium border-t border-slate-200/60">
           Confidential — For authorized users only
         </div>
       </div>
@@ -1920,6 +1944,7 @@ export default function TriageWorkspace() {
               <div className="space-y-1">
                 <label className="font-bold text-slate-700">Corrected ESI Acuity Level</label>
                 <select
+                  aria-label="Triage level"
                   value={selectedEsi}
                   onChange={(e) => setSelectedEsi(e.target.value)}
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold text-slate-800 outline-none"
@@ -1936,6 +1961,7 @@ export default function TriageWorkspace() {
               <div className="space-y-1">
                 <label className="font-bold text-slate-700">Target Specialty Department</label>
                 <select
+                  aria-label="Assigned specialty"
                   value={assignedSpecialty}
                   onChange={(e) => {
                     const nextSpec = e.target.value;
@@ -1955,6 +1981,7 @@ export default function TriageWorkspace() {
               <div className="space-y-1">
                 <label className="font-bold text-slate-700">Assigned Attending Doctor</label>
                 <select
+                  aria-label="Assigned doctor"
                   value={assignedDoctorId}
                   onChange={(e) => setAssignedDoctorId(e.target.value)}
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold text-slate-800 outline-none"
@@ -1973,6 +2000,7 @@ export default function TriageWorkspace() {
                 <label className="font-bold text-slate-700">Reason for Routing / Acuity Override (Required)</label>
                 <textarea
                   rows={3}
+                  aria-label="Reason for routing change"
                   value={overrideReason}
                   onChange={(e) => setOverrideReason(e.target.value)}
                   placeholder="e.g. Patient presents with acute diaphoresis and high troponin requiring immediate Cardiology triage..."

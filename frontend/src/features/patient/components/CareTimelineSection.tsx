@@ -145,16 +145,24 @@ export default function CareTimelineSection({
       const matchingVital = vitalsHistory.find(
         (v: any) => (encId && v.encounter_id === encId) || (apptId && v.appointment?.appointment_id === apptId)
       );
-      if (matchingVital && (matchingVital.captured_ts || matchingVital.date)) {
-        const vDate = matchingVital.captured_ts
+      const docNoteForTriage = doctorNotes.find(
+        (dn: any) => (encId && dn.encounter_id === encId) || (apptId && dn.appointment_id === apptId)
+      );
+      const triageNoteText =
+        encObj?.triage_note ||
+        docNoteForTriage?.triage?.nurse_notes ||
+        docNoteForTriage?.triage?.symptom_summary ||
+        "";
+      if ((matchingVital && (matchingVital.captured_ts || matchingVital.date)) || triageNoteText) {
+        const vDate = matchingVital?.captured_ts
           ? new Date(matchingVital.captured_ts)
           : new Date(baseArrival.getTime() + 8 * 60000);
 
         apptEvents.push({
-          id: `triage-${matchingVital.vital_id || encId}`,
+          id: `triage-${matchingVital?.vital_id || encId || apptId}`,
           timestamp: vDate,
           dateStr: vDate.toLocaleDateString([], { day: "2-digit", month: "short", year: "numeric" }),
-          timeStr: matchingVital.captured_time || vDate.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }).toLowerCase(),
+          timeStr: matchingVital?.captured_time || vDate.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }).toLowerCase(),
           stageRank: 3,
           title: "Triage Intake & Vitals Recorded",
           status: "Recorded",
@@ -162,16 +170,23 @@ export default function CareTimelineSection({
           icon: HeartPulse,
           colorClass: "bg-rose-500/10 text-rose-600 border border-rose-500/20",
           content: (
-            <div className="space-y-0.5">
+            <div className="space-y-1">
               <span>
-                Baseline intake vitals recorded by <b>{matchingVital.nurse_name || "Triage Nurse"}</b>:
+                Baseline intake vitals recorded by <b>{matchingVital?.nurse_name || "Triage Nurse"}</b>:
               </span>
-              <div className="flex gap-2 text-[11px] font-bold text-slate-700 pt-0.5 flex-wrap">
-                {matchingVital.bp && <span>BP: <b>{matchingVital.bp}</b> mmHg</span>}
-                {matchingVital.heart_rate && <span>• HR: <b>{matchingVital.heart_rate}</b> bpm</span>}
-                {matchingVital.spo2 && <span>• SpO2: <b>{matchingVital.spo2}%</b></span>}
-                {matchingVital.temperature && <span>• Temp: <b>{matchingVital.temperature}°F</b></span>}
-              </div>
+              {matchingVital && (
+                <div className="flex gap-2 text-xs font-bold text-slate-700 pt-0.5 flex-wrap">
+                  {matchingVital.bp && <span>BP: <b>{matchingVital.bp}</b> mmHg</span>}
+                  {matchingVital.heart_rate && <span>• HR: <b>{matchingVital.heart_rate}</b> bpm</span>}
+                  {matchingVital.spo2 && <span>• SpO2: <b>{matchingVital.spo2}%</b></span>}
+                  {matchingVital.temperature && <span>• Temp: <b>{matchingVital.temperature}°F</b></span>}
+                </div>
+              )}
+              {triageNoteText && (
+                <div className="text-xs text-slate-700 bg-rose-50/70 border border-rose-200/70 rounded-lg px-2.5 py-1.5 mt-1">
+                  <b>Nurse Triage Note:</b> {triageNoteText}
+                </div>
+              )}
             </div>
           ),
         });
@@ -202,7 +217,7 @@ export default function CareTimelineSection({
                 Consultation conducted by <b>{docNote.doctor_name || base.doctor_name}</b> ({docNote.department || base.department}).
               </div>
               {docNote.assessment && (
-                <div className="text-slate-600 text-[11.5px] font-medium bg-blue-50/60 p-2 rounded-lg border border-blue-100/80">
+                <div className="text-slate-600 text-xs font-medium bg-blue-50/60 p-2 rounded-lg border border-blue-100/80">
                   <b>Diagnosis:</b> {docNote.assessment}
                 </div>
               )}
@@ -272,7 +287,7 @@ export default function CareTimelineSection({
           content: (
             <div className="space-y-0.5">
               <div>Test: <b>{l.name || l.test}</b> ({l.panel || l.modality || "Diagnostics"})</div>
-              {l.finding && <div className="text-[11px] text-slate-500 font-semibold">• Findings: <b>{l.finding}</b></div>}
+              {l.finding && <div className="text-xs text-slate-500 font-semibold">• Findings: <b>{l.finding}</b></div>}
             </div>
           ),
         });
@@ -349,10 +364,10 @@ export default function CareTimelineSection({
       <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
           <div>
-            <h2 className="text-[19px] font-black text-slate-900 flex items-center gap-2">
+            <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
               <History className="text-[#0078d4]" size={22} /> Care Timeline &amp; Journey Events
             </h2>
-            <p className="text-[12.5px] text-slate-500 mt-0.5">
+            <p className="text-sm text-slate-500 mt-0.5">
               Live chronological timeline of hospital encounters, triage vitals, e-signed prescriptions, and laboratory reports grouped by appointment (latest events first).
             </p>
           </div>
@@ -361,11 +376,11 @@ export default function CareTimelineSection({
             <button
               type="button"
               onClick={() => window.print()}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11.5px] font-bold transition shadow-2xs cursor-pointer"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-bold transition shadow-2xs cursor-pointer"
             >
               <Printer size={13} className="text-slate-500" /> Print Timeline
             </button>
-            <span className="rounded-full bg-blue-50 text-[#0078d4] border border-blue-200/80 px-3 py-1 text-[11.5px] font-extrabold">
+            <span className="rounded-full bg-blue-50 text-[#0078d4] border border-blue-200/80 px-3 py-1 text-xs font-extrabold">
               {filteredGroups.length} Appointment{filteredGroups.length === 1 ? "" : "s"}
             </span>
           </div>
@@ -379,7 +394,7 @@ export default function CareTimelineSection({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search timeline by doctor, medication, test, or department..."
-            className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-[12.5px] text-slate-800 placeholder:text-slate-400 outline-none focus:bg-white focus:border-[#0078d4] focus:ring-2 focus:ring-blue-500/15 transition shadow-2xs"
+            className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:bg-white focus:border-[#0078d4] focus:ring-2 focus:ring-blue-500/15 transition shadow-2xs"
           />
         </div>
       </div>
@@ -389,8 +404,8 @@ export default function CareTimelineSection({
         {filteredGroups.length === 0 ? (
           <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center space-y-2">
             <History size={36} className="mx-auto text-slate-300" />
-            <h4 className="font-extrabold text-[14px] text-slate-700">No care timeline events recorded</h4>
-            <p className="text-[12px] text-slate-400">
+            <h4 className="font-extrabold text-sm text-slate-700">No care timeline events recorded</h4>
+            <p className="text-xs text-slate-400">
               Check back once your appointments, triage vitals, or clinical tests are completed.
             </p>
           </div>
@@ -408,19 +423,19 @@ export default function CareTimelineSection({
                 {/* Appointment Header */}
                 <div className="p-4 sm:p-5 bg-gradient-to-r from-blue-50/70 via-slate-50 to-white border-b border-slate-200/80 flex flex-col md:flex-row md:items-center justify-between gap-3">
                   <div className="flex items-start gap-3.5 min-w-0">
-                    <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[#0078d4] text-white-force font-black text-[15px] shadow-sm">
+                    <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[#0078d4] text-white-force font-black text-base shadow-sm">
                       <Stethoscope size={20} />
                     </div>
                     <div className="min-w-0 space-y-0.5">
                       <div className="flex items-center gap-2.5 flex-wrap">
-                        <span className="font-black text-[15px] text-slate-900">
+                        <span className="font-black text-base text-slate-900">
                           {group.doctor_name}
                         </span>
-                        <span className="rounded-lg bg-blue-100/70 text-[#0078d4] border border-blue-200 px-2.5 py-0.5 text-[11px] font-bold">
+                        <span className="rounded-lg bg-blue-100/70 text-[#0078d4] border border-blue-200 px-2.5 py-0.5 text-xs font-bold">
                           {group.department}
                         </span>
                         <span
-                          className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-bold border ${
+                          className={`rounded-full px-2.5 py-0.5 text-xs font-bold border ${
                             isCompleted
                               ? "bg-emerald-100 text-emerald-800 border-emerald-200"
                               : "bg-teal-100 text-teal-800 border-teal-200"
@@ -430,7 +445,7 @@ export default function CareTimelineSection({
                         </span>
                       </div>
 
-                      <div className="text-[12px] text-slate-500 flex items-center gap-2 flex-wrap pt-0.5">
+                      <div className="text-xs text-slate-500 flex items-center gap-2 flex-wrap pt-0.5">
                         <span className="flex items-center gap-1 font-semibold text-slate-700">
                           <Calendar size={13} className="text-[#0078d4]" /> {group.date}
                         </span>
@@ -443,7 +458,7 @@ export default function CareTimelineSection({
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-[11px] font-bold text-slate-500 bg-white border border-slate-200 px-3 py-1 rounded-xl shadow-2xs">
+                    <span className="text-xs font-bold text-slate-500 bg-white border border-slate-200 px-3 py-1 rounded-xl shadow-2xs">
                       {group.events.length} Clinical Event{group.events.length === 1 ? "" : "s"}
                     </span>
                   </div>
@@ -452,14 +467,14 @@ export default function CareTimelineSection({
                 {/* Vertical Timeline Events (Latest event at the top) */}
                 <div className="p-4 sm:p-5 space-y-3">
                   {group.events.length === 0 ? (
-                    <div className="text-center py-5 text-slate-400 text-[12px] italic">
+                    <div className="text-center py-5 text-slate-400 text-xs italic">
                       No specific timeline milestones recorded for this encounter.
                     </div>
                   ) : (
                     group.events.map((ev, evIdx) => (
                       <div key={ev.id} className="flex gap-3">
                         {/* Timestamp */}
-                        <div className="flex w-24 sm:w-28 shrink-0 flex-col items-end pt-1 text-right text-[11px] font-bold text-slate-400 leading-tight">
+                        <div className="flex w-24 sm:w-28 shrink-0 flex-col items-end pt-1 text-right text-xs font-bold text-slate-400 leading-tight">
                           <div className="text-slate-600 font-extrabold">{ev.dateStr}</div>
                           <div className="text-slate-400">{ev.timeStr}</div>
                         </div>
@@ -477,9 +492,9 @@ export default function CareTimelineSection({
                         {/* Event Content Card */}
                         <div className="rounded-xl border border-slate-200/90 bg-white p-3 flex-1 shadow-2xs hover:border-slate-300 transition">
                           <div className="flex justify-between items-center gap-2">
-                            <span className="text-[13px] font-extrabold text-slate-800">{ev.title}</span>
+                            <span className="text-sm font-extrabold text-slate-800">{ev.title}</span>
                             <span
-                              className="inline-flex rounded-full px-2 py-0.5 text-[9px] font-extrabold border shrink-0"
+                              className="inline-flex rounded-full px-2 py-0.5 text-xs/none font-extrabold border shrink-0"
                               style={{
                                 color: ev.statusColor,
                                 borderColor: `${ev.statusColor}40`,
@@ -489,7 +504,7 @@ export default function CareTimelineSection({
                               {ev.status}
                             </span>
                           </div>
-                          <div className="mt-1 text-[12px] text-slate-600 font-semibold leading-normal">
+                          <div className="mt-1 text-xs text-slate-600 font-semibold leading-normal">
                             {ev.content}
                           </div>
                         </div>

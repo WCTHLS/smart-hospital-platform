@@ -22,17 +22,20 @@ export default function ConsultationSummary({
         <FileText size={16} className="text-[var(--cyan)]" /> Doctor Consultation Summary
       </h4>
       {triage && (
-        <div className="holo p-2 text-xs text-slate-300">
-          <b>Reason for Visit:</b> {triage.chief_complaint || appointment?.reason || "Not recorded"}
+        <div className="p-2.5 rounded-xl bg-sky-50 border border-sky-200 text-xs text-slate-800 space-y-1">
+          <div><b>Reason for Visit:</b> {triage.chief_complaint || appointment?.reason || "Not recorded"}</div>
+          {(triage.nurse_notes || triage.symptom_summary) && (
+            <div><b>Nurse Triage Notes:</b> {triage.nurse_notes || triage.symptom_summary}</div>
+          )}
         </div>
       )}
       
       {/* General Consultation Notes & Advice */}
       {notes && (
-        <div className="space-y-2 text-[12.5px]">
-          <div className="p-3 rounded-xl border bg-white/5" style={{ borderColor: "var(--glass-border)" }}>
+        <div className="space-y-2 text-sm">
+          <div className="p-3 rounded-xl border border-slate-200 bg-slate-50">
             <div className="font-semibold text-slate-900 mb-1">Doctor's Advice &amp; Instructions:</div>
-            <p className="text-slate-200 whitespace-pre-line">
+            <p className="text-slate-700 whitespace-pre-line">
               {notes}
             </p>
           </div>
@@ -41,10 +44,10 @@ export default function ConsultationSummary({
 
       {/* SOAP Clinical Note / Diagnosis */}
       {note?.status === "APPROVED" && note.final_text && (
-        <div className="space-y-2 text-[12.5px]">
-          <div className="p-3 rounded-xl border bg-white/5" style={{ borderColor: "var(--glass-border)" }}>
+        <div className="space-y-2 text-sm">
+          <div className="p-3 rounded-xl border border-slate-200 bg-slate-50">
             <div className="font-semibold text-slate-900 mb-1">Diagnosis &amp; Assessment:</div>
-            <p className="text-slate-200 whitespace-pre-line">
+            <p className="text-slate-700 whitespace-pre-line">
               {note.final_text}
             </p>
           </div>

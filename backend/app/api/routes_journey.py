@@ -1315,6 +1315,17 @@ def patient_360(patient_id: str, db: Session = Depends(get_db)) -> dict:
             doc_staff = db.get(models.Staff, p_doctor_id)
             p_doctor_name = doc_staff.name if doc_staff else None
 
+        p_triage = db.scalar(
+            select(models.Triage)
+            .where(models.Triage.encounter_id == p.encounter_id)
+            .order_by(models.Triage.created_ts.desc())
+        )
+        p_note = db.scalar(
+            select(models.ClinicalNote)
+            .where(models.ClinicalNote.encounter_id == p.encounter_id)
+            .order_by(models.ClinicalNote.created_ts.desc())
+        )
+
         episodes.append({
             "encounter_id": p.encounter_id,
             "date": p.arrival_ts.date().isoformat(),
@@ -1324,6 +1335,19 @@ def patient_360(patient_id: str, db: Session = Depends(get_db)) -> dict:
             "doctor_id": p_doctor_id,
             "doctor_name": p_doctor_name,
             "reason": p_appt.reason if p_appt else None,
+            "notes": p.notes if (p.notes and not p.notes.startswith("parent:")) else None,
+            "triage": {
+                "chief_complaint": p_triage.chief_complaint,
+                "symptom_summary": p_triage.symptom_summary,
+                "nurse_notes": p_triage.symptom_summary,
+                "acuity": p_triage.acuity_level,
+                "specialty": p_triage.specialty,
+            } if p_triage else None,
+            "note": {
+                "note_id": p_note.note_id,
+                "final_text": p_note.final_text,
+                "status": p_note.status,
+            } if p_note else None,
             "token": {
                 "number": p_token.token_number,
                 "room": p_token.room,
@@ -1406,9 +1430,11 @@ def patient_360(patient_id: str, db: Session = Depends(get_db)) -> dict:
     care_team_unique_map = {}
     care_team_by_appointment = []
 
-    # Pre-fetch triage, labs, and rx for linking
+    # Pre-fetch triage, labs, and rx for linking (ascending so dict keeps latest triage row per encounter)
     triages_for_encs = db.scalars(
-        select(models.Triage).where(models.Triage.encounter_id.in_(enc_ids or [""]))
+        select(models.Triage)
+        .where(models.Triage.encounter_id.in_(enc_ids or [""]))
+        .order_by(models.Triage.created_ts.asc())
     ).all()
     triage_by_enc = {t.encounter_id: t for t in triages_for_encs}
 
@@ -2375,9 +2401,11 @@ def patient_360(patient_id: str, db: Session = Depends(get_db)) -> dict:
     # Sort bills with latest visit on top
     bills_list.sort(key=lambda b: b.get("created_ts") or "", reverse=True)
 
-    # All triages for encounters
+    # All triages for encounters (ascending so dict keeps latest triage row per encounter)
     triages_for_encs = db.scalars(
-        select(models.Triage).where(models.Triage.encounter_id.in_(enc_ids or [""]))
+        select(models.Triage)
+        .where(models.Triage.encounter_id.in_(enc_ids or [""]))
+        .order_by(models.Triage.created_ts.asc())
     ).all()
     triage_by_enc = {t.encounter_id: t for t in triages_for_encs}
 
@@ -2528,8 +2556,16 @@ def patient_360(patient_id: str, db: Session = Depends(get_db)) -> dict:
             if not (len(enc_obj.notes) > 30 and "-" in enc_obj.notes and "," in enc_obj.notes and " " not in enc_obj.notes):
                 enc_advice_raw = enc_obj.notes
 
-        # 3. Real Triage data from DB (models.Triage)
-        trg_obj = db.scalar(select(models.Triage).where(models.Triage.encounter_id == enc_id)) if enc_id else None
+        # 3. Real Triage data from DB (models.Triage - latest row)
+        trg_obj = (
+            db.scalar(
+                select(models.Triage)
+                .where(models.Triage.encounter_id == enc_id)
+                .order_by(models.Triage.created_ts.desc())
+            )
+            if enc_id
+            else None
+        )
         triage_complaint = trg_obj.chief_complaint if trg_obj else None
         triage_symptoms = trg_obj.symptom_summary if trg_obj else None
 
@@ -2695,6 +2731,8 @@ def patient_360(patient_id: str, db: Session = Depends(get_db)) -> dict:
              "doctor_name": staff_by_id[e.doctor_id].name if e.doctor_id and e.doctor_id in staff_by_id else None,
              "appointment_id": e.appointment_id,
              "notes": e.notes,
+             "triage_note": triage_by_enc[e.encounter_id].symptom_summary if e.encounter_id in triage_by_enc else None,
+             "chief_complaint": triage_by_enc[e.encounter_id].chief_complaint if e.encounter_id in triage_by_enc else None,
              "reason": encounter_appointments[e.appointment_id].reason
              if e.appointment_id in encounter_appointments else None}
             for e in encounters
@@ -2901,9 +2939,10 @@ def run_triage(encounter_id: str, body: TriageRequest, db: Session = Depends(get
         raise HTTPException(409, "Follow-up consultations bypass triage and go directly to the assigned doctor")
     patient = _get_patient(db, encounter.patient_id)
 
-    # Guard against duplicate triage submissions (e.g. double-click / retry on
-    # a slow request): if this encounter has already been triaged within the last 5 seconds,
-    # return the existing token instead of creating a second orphaned WAITING token.
+    nurse_note = (body.nurse_notes or "").strip()
+
+    # Guard against accidental duplicate double-click submissions within 5 seconds
+    # while allowing intentional updates when notes or chief complaint differ.
     if encounter.status in ("TRIAGED", "EMERGENCY"):
         existing_triage = db.scalar(
             select(models.Triage)
@@ -2919,9 +2958,9 @@ def run_triage(encounter_id: str, body: TriageRequest, db: Session = Depends(get
             created_utc = existing_triage.created_ts
             if created_utc.tzinfo is None:
                 created_utc = created_utc.replace(tzinfo=timezone.utc)
-            
-            # If the request was made within 5 seconds, return duplicate response:
-            if (datetime.now(timezone.utc) - created_utc).total_seconds() < 5:
+            same_complaint = (existing_triage.chief_complaint or "").strip() == (body.symptom_text or "").strip()
+            same_notes = not nurse_note or (existing_triage.symptom_summary or "").strip() == nurse_note
+            if (datetime.now(timezone.utc) - created_utc).total_seconds() < 5 and same_complaint and same_notes:
                 doctor = db.get(models.Staff, encounter.doctor_id) if encounter.doctor_id else None
                 appt = db.get(models.Appointment, encounter.appointment_id) if encounter.appointment_id else None
                 return {
@@ -2950,9 +2989,10 @@ def run_triage(encounter_id: str, body: TriageRequest, db: Session = Depends(get
                     "scheduled_start": appt.scheduled_start.isoformat() if (appt and appt.scheduled_start) else None,
                 }
 
-    intake = agents.intake_agent(body.symptom_text, duration=body.duration)
+    effective_symptom = (body.symptom_text or "").strip() or nurse_note or "Routine clinical review"
+    intake = agents.intake_agent(effective_symptom, duration=body.duration)
     chief = intake["result"]["chief_complaint"]
-    summary = intake["result"]["symptom_summary"]
+    summary = nurse_note or intake["result"]["symptom_summary"]
 
     vitals_dict: dict = {}
     if body.vitals:
@@ -3011,6 +3051,34 @@ def run_triage(encounter_id: str, body: TriageRequest, db: Session = Depends(get
             edited_by_role="NURSE",
             edited_by_user="Triage Assessment Nurse",
         ))
+
+    prev_note = existing_triage.symptom_summary if existing_triage else None
+    if nurse_note and nurse_note != (prev_note or "").strip():
+        db.add(models.EncounterAuditLog(
+            encounter_id=encounter_id,
+            field_name="triage_notes",
+            old_value=prev_note,
+            new_value=nurse_note,
+            edited_by_role="NURSE",
+            edited_by_user="Triage Assessment Nurse",
+        ))
+
+    if body.allergies:
+        existing_subs = {
+            (a.substance or "").strip().lower()
+            for a in patient.allergies
+            if a.substance
+        }
+        for raw_alg in body.allergies:
+            alg = (raw_alg or "").strip()
+            if alg and alg.lower() not in existing_subs:
+                db.add(models.Allergy(
+                    patient_id=patient.patient_id,
+                    substance=alg,
+                    severity="MODERATE",
+                    reaction="Reported during triage",
+                ))
+                existing_subs.add(alg.lower())
 
     triage_row = models.Triage(
         encounter_id=encounter_id, chief_complaint=chief, symptom_summary=summary,
@@ -3383,7 +3451,10 @@ def get_encounter(encounter_id: str, db: Session = Depends(get_db)) -> dict:
         "patient": _patient_brief(p),
         "appointment": _appointment_brief(appointment, appointment_doctor) if appointment else None,
         "triage": None if not triage else {
-            "chief_complaint": triage.chief_complaint, "acuity": triage.acuity_level,
+            "chief_complaint": triage.chief_complaint,
+            "symptom_summary": triage.symptom_summary,
+            "nurse_notes": triage.symptom_summary,
+            "acuity": triage.acuity_level,
             "specialty": triage.specialty, "red_flag": triage.red_flag,
             "recommended_doctor": None if not recommended_doctor else {
                 "doctor_id": recommended_doctor.staff_id,

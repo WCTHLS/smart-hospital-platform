@@ -189,6 +189,8 @@ class TriageRequest(BaseModel):
     symptom_text: str
     duration: str | None = None
     vitals: VitalsIn | None = None
+    nurse_notes: str | None = None
+    allergies: list[str] | None = None
 
 
 class TriageOverrideRequest(BaseModel):
