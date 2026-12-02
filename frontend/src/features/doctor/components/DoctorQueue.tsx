@@ -14,8 +14,8 @@ export default function DoctorQueue({ onSelectPatient }: DoctorQueueProps) {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const osSession = getOsSession();
-  const isDoctorRole = !osSession?.role || osSession.role === "DOCTOR";
-  const isReadOnlyRole = !isDoctorRole;
+  const isDoctorRole = osSession?.role === "DOCTOR";
+  const isReadOnlyRole = Boolean(osSession?.role && !isDoctorRole);
 
   const [selectedDoctorId, setSelectedDoctorId] = useState<string>(() => {
     return isDoctorRole ? (localStorage.getItem("selected_doctor_id") || "") : "";

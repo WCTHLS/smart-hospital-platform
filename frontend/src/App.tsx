@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import Layout from "./components/Layout";
 import RequirePatient from "./components/RequirePatient";
+import RequireStaff from "./components/RequireStaff";
 
 // Lazy-loaded route views
 const Home = lazy(() => import("./pages/Home"));
@@ -22,10 +23,8 @@ const PharmacyWorkspace = lazy(() => import("./features/pharmacy/PharmacyWorkspa
 const OncologyWorkspace = lazy(() => import("./features/oncology/OncologyWorkspace"));
 const CareTeamWorkspace = lazy(() => import("./features/careteam/CareTeamWorkspace"));
 const InventoryWorkspace = lazy(() => import("./features/inventory/InventoryWorkspace"));
-const CommandCenterOS = lazy(() => import("./features/os/CommandCenterOS"));
 
 const LoginOS = lazy(() => import("./features/os/LoginOS"));
-const PatientPortal = lazy(() => import("./features/portal/PatientPortal"));
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
@@ -50,8 +49,8 @@ export default function App() {
           <Routes>
             <Route path="/login" element={<LoginOS />} />
             <Route path="/os/login" element={<LoginOS />} />
-            <Route path="/os" element={<CommandCenterOS />} />
-            <Route path="/portal" element={<PatientPortal />} />
+            <Route path="/os" element={<Navigate to="/command" replace />} />
+            <Route path="/portal" element={<Navigate to="/patient" replace />} />
             <Route
               path="/*"
               element={
@@ -60,22 +59,22 @@ export default function App() {
                     <Route path="/" element={<Home />} />
 
                     <Route path="/home" element={<Home />} />
-                    <Route path="/triage" element={<TriageWorkspace />} />
-                    <Route path="/copilot" element={<DoctorWorkspace />} />
-                    <Route path="/oncology" element={<OncologyWorkspace />} />
-                    <Route path="/lab" element={<LabWorkspace />} />
-                    <Route path="/radiology" element={<RadiologyWorkspace />} />
-                    <Route path="/reception" element={<ReceptionWorkspace />} />
-                    <Route path="/pharmacy" element={<PharmacyWorkspace />} />
+                    <Route path="/triage" element={<RequireStaff><TriageWorkspace /></RequireStaff>} />
+                    <Route path="/copilot" element={<RequireStaff><DoctorWorkspace /></RequireStaff>} />
+                    <Route path="/oncology" element={<RequireStaff><OncologyWorkspace /></RequireStaff>} />
+                    <Route path="/lab" element={<RequireStaff><LabWorkspace /></RequireStaff>} />
+                    <Route path="/radiology" element={<RequireStaff><RadiologyWorkspace /></RequireStaff>} />
+                    <Route path="/reception" element={<RequireStaff><ReceptionWorkspace /></RequireStaff>} />
+                    <Route path="/pharmacy" element={<RequireStaff><PharmacyWorkspace /></RequireStaff>} />
                     <Route path="/patient/login" element={<PatientLogin />} />
                     <Route path="/patient" element={<RequirePatient><PatientDashboard /></RequirePatient>} />
                     <Route path="/patient/checkin" element={<RequirePatient><PatientCheckIn /></RequirePatient>} />
                     <Route path="/patient/appointments/book" element={<RequirePatient><AppointmentBooking /></RequirePatient>} />
                     <Route path="/patient/oncology" element={<RequirePatient><PatientOncologyCare /></RequirePatient>} />
-                    <Route path="/command" element={<CommandCenter />} />
-                    <Route path="/admin" element={<AdminPortal />} />
-                    <Route path="/care-team" element={<CareTeamWorkspace />} />
-                    <Route path="/inventory" element={<InventoryWorkspace />} />
+                    <Route path="/command" element={<RequireStaff><CommandCenter /></RequireStaff>} />
+                    <Route path="/admin" element={<RequireStaff><AdminPortal /></RequireStaff>} />
+                    <Route path="/care-team" element={<RequireStaff><CareTeamWorkspace /></RequireStaff>} />
+                    <Route path="/inventory" element={<RequireStaff><InventoryWorkspace /></RequireStaff>} />
                     <Route path="*" element={<Navigate to="/" replace />} />
 
                   </Routes>

@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Users, Plus, ShieldAlert, BadgeCheck, Stethoscope, Landmark, Edit, X, Calendar, Clock,
-  Search, Trash2, FlaskConical, Pill, ClipboardList, User, Boxes,
+  Search, Trash2, FlaskConical, Pill, ClipboardList, User, Boxes, KeyRound,
 } from "lucide-react";
 import { api } from "../../lib/api";
 import { Card, Tag, SectionTitle, Empty } from "../../components/ui";
@@ -27,7 +27,13 @@ const SPECIALTY_DEPARTMENTS = [
 
 export default function AdminPortal() {
   const qc = useQueryClient();
-  const [adminTab, setAdminTab] = useState<"OPD" | "LAB">("OPD");
+  const [adminTab, setAdminTab] = useState<"OPD" | "LAB" | "PATIENTS">("OPD");
+  const [patientSearch, setPatientSearch] = useState("");
+  const [editingPatient, setEditingPatient] = useState<any | null>(null);
+  const [patientNewPassword, setPatientNewPassword] = useState("");
+  const [patientNewMobile, setPatientNewMobile] = useState("");
+  const [patientNewEmail, setPatientNewEmail] = useState("");
+  const [savingPatientCreds, setSavingPatientCreds] = useState(false);
   const [name, setName] = useState("");
   const [role, setRole] = useState<"DOCTOR" | "NURSE" | "LAB" | "PHARMACIST" | "RECEPTIONIST" | "CARE_TEAM" | "INVENTORY">("DOCTOR");
   const [specialty, setSpecialty] = useState("General Medicine");
@@ -61,6 +67,12 @@ export default function AdminPortal() {
   const { data: doctors, isLoading } = useQuery({
     queryKey: ["admin-doctors"],
     queryFn: api.adminDoctors,
+  });
+
+  const { data: adminPatientsList = [], isLoading: loadingPatients, refetch: refetchAdminPatients } = useQuery({
+    queryKey: ["admin-patients", patientSearch],
+    queryFn: () => api.adminPatients(patientSearch),
+    enabled: adminTab === "PATIENTS",
   });
 
   const { data: labSchedules, refetch: refetchLabSchedules } = useQuery({
@@ -412,7 +424,195 @@ export default function AdminPortal() {
         >
           <Clock size={14} className={adminTab === "LAB" ? "text-white" : "text-[var(--cyan)]"} /> Lab Slots &amp; Operating Timings
         </button>
+        <button
+          onClick={() => {
+            setAdminTab("PATIENTS");
+            setErrorMsg("");
+            setSuccessMsg("");
+          }}
+          className={`px-4 py-2 rounded-lg text-xs font-bold transition flex items-center gap-2 ${
+            adminTab === "PATIENTS"
+              ? "bg-[#0078d4] text-white-force shadow-sm"
+              : "text-slate-600 hover:text-slate-900"
+          }`}
+        >
+          <KeyRound size={14} className={adminTab === "PATIENTS" ? "text-white" : "text-emerald-600"} /> Patient Credentials
+        </button>
       </div>
+
+      {/* TAB 3: PATIENT CREDENTIALS MANAGEMENT */}
+      {adminTab === "PATIENTS" && (
+        <div className="grid gap-6 lg:grid-cols-[400px_1fr] animate-in fade-in duration-300">
+          <div className="space-y-4">
+            <SectionTitle plain>Set / Reset Patient Portal Password</SectionTitle>
+            <Card className="space-y-4">
+              {!editingPatient ? (
+                <div className="py-8 text-center text-xs text-slate-500">
+                  Select any patient from the directory on the right to configure or reset their Patient Portal password.
+                </div>
+              ) : (
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    if (!patientNewPassword || patientNewPassword.trim().length < 4) {
+                      setErrorMsg("Patient password must be at least 4 characters.");
+                      return;
+                    }
+                    setSavingPatientCreds(true);
+                    setErrorMsg("");
+                    setSuccessMsg("");
+                    try {
+                      await api.updatePatientCredentials(editingPatient.patient_id, {
+                        password: patientNewPassword.trim(),
+                        mobile: patientNewMobile.trim() || undefined,
+                        email: patientNewEmail.trim() || undefined,
+                      });
+                      setSuccessMsg(`Updated Patient Portal login credentials for ${editingPatient.full_name} (${editingPatient.mrn}).`);
+                      setEditingPatient(null);
+                      setPatientNewPassword("");
+                      await refetchAdminPatients();
+                    } catch (err: any) {
+                      setErrorMsg(err?.message || "Failed to update patient credentials.");
+                    } finally {
+                      setSavingPatientCreds(false);
+                    }
+                  }}
+                  className="space-y-3 text-xs"
+                >
+                  <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+                    <div>
+                      <div className="font-bold text-slate-900">{editingPatient.full_name}</div>
+                      <div className="text-[11px] font-mono text-slate-500">{editingPatient.mrn}</div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setEditingPatient(null)}
+                      className="text-slate-400 hover:text-slate-700"
+                    >
+                      <X size={16} />
+                    </button>
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-slate-600 mb-1">Registered Mobile</label>
+                    <input
+                      type="tel"
+                      value={patientNewMobile}
+                      onChange={(e) => setPatientNewMobile(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                      className="input w-full font-mono text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-600 mb-1">Email (Optional)</label>
+                    <input
+                      type="email"
+                      value={patientNewEmail}
+                      onChange={(e) => setPatientNewEmail(e.target.value)}
+                      className="input w-full text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-600 mb-1">New Portal Password *</label>
+                    <input
+                      type="text"
+                      required
+                      minLength={4}
+                      value={patientNewPassword}
+                      onChange={(e) => setPatientNewPassword(e.target.value)}
+                      placeholder="Minimum 4 characters"
+                      className="input w-full text-xs"
+                    />
+                  </div>
+
+                  {errorMsg && <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-rose-700 font-semibold">{errorMsg}</div>}
+                  {successMsg && <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-emerald-800 font-semibold">{successMsg}</div>}
+
+                  <button
+                    type="submit"
+                    disabled={savingPatientCreds}
+                    className="btn w-full justify-center text-white-force"
+                  >
+                    <KeyRound size={14} /> {savingPatientCreds ? "Saving..." : "Save Patient Credentials"}
+                  </button>
+                </form>
+              )}
+            </Card>
+          </div>
+
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <SectionTitle plain>Registered Patients &amp; Login Status</SectionTitle>
+              <div className="relative w-full sm:w-64">
+                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="search"
+                  value={patientSearch}
+                  onChange={(e) => setPatientSearch(e.target.value)}
+                  placeholder="Search name, MRN, mobile..."
+                  className="input w-full pl-8 text-xs"
+                />
+              </div>
+            </div>
+
+            {successMsg && !editingPatient && (
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-semibold text-emerald-800">
+                {successMsg}
+              </div>
+            )}
+
+            <Card className="overflow-x-auto">
+              {loadingPatients ? (
+                <div className="py-10 text-center text-xs text-slate-400">Loading patients...</div>
+              ) : adminPatientsList.length === 0 ? (
+                <Empty>No registered patients found.</Empty>
+              ) : (
+                <table className="w-full min-w-[540px] text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-slate-200 text-[10.5px] font-extrabold uppercase text-slate-400">
+                      <th className="py-2 pr-3">Patient &amp; MRN</th>
+                      <th className="py-2 pr-3">Mobile</th>
+                      <th className="py-2 pr-3">Portal Access</th>
+                      <th className="py-2 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {adminPatientsList.map((pt: any) => (
+                      <tr key={pt.patient_id} className="hover:bg-slate-50/70">
+                        <td className="py-2.5 pr-3">
+                          <div className="font-bold text-slate-800">{pt.full_name}</div>
+                          <div className="font-mono text-[10.5px] text-slate-500">{pt.mrn}</div>
+                        </td>
+                        <td className="py-2.5 pr-3 font-mono text-slate-700">{pt.mobile || "—"}</td>
+                        <td className="py-2.5 pr-3">
+                          <Tag tone={pt.has_password ? "green" : "amber"}>
+                            {pt.has_password ? "Password Set" : "Needs Password"}
+                          </Tag>
+                        </td>
+                        <td className="py-2.5 text-right">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingPatient(pt);
+                              setPatientNewMobile(pt.mobile || "");
+                              setPatientNewEmail(pt.email || "");
+                              setPatientNewPassword("");
+                              setErrorMsg("");
+                              setSuccessMsg("");
+                            }}
+                            className="btn ghost !py-1 !px-2.5 text-[11px] font-bold"
+                          >
+                            <KeyRound size={12} /> Set Password
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </Card>
+          </div>
+        </div>
+      )}
 
       {/* TAB 2: LAB SLOTS & OPERATING TIMINGS MANAGER */}
       {adminTab === "LAB" && (

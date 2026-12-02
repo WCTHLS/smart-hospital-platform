@@ -99,8 +99,17 @@ export default function RadiologyWorkspace() {
 
     try {
       const BASE = import.meta.env.VITE_API_BASE_URL ?? "";
+      let authHeaders: Record<string, string> = {};
+      try {
+        const raw = localStorage.getItem("cliniq.os.session");
+        const parsed = raw ? JSON.parse(raw) : null;
+        if (parsed?.token) authHeaders = { Authorization: `Bearer ${parsed.token}` };
+      } catch {
+        authHeaders = {};
+      }
       const res = await fetch(`${BASE}/api/v1/lab-orders/${liveSelectedOrder.lab_order_id}/upload`, {
         method: "POST",
+        headers: authHeaders,
         body: formData,
       });
       if (!res.ok) throw new Error("Upload failed");
@@ -200,14 +209,11 @@ export default function RadiologyWorkspace() {
     }
     setBusy(true);
 
-    const mergedNotes = `FINDINGS: ${findings.trim()}\n\nIMPRESSION: ${impression.trim()}`;
-    const mockResults = [
-      { analyte: "Findings Class", value: category === "NORMAL" ? 0.0 : category === "BORDERLINE" ? 1.0 : 2.0, unit: null }
-    ];
+    const mergedNotes = `FINDINGS: ${findings.trim()}\n\nIMPRESSION: ${impression.trim()}\n\nCLASSIFICATION: ${category}`;
 
     try {
       await api.submitLabResults(liveSelectedOrder.lab_order_id, {
-        results: mockResults,
+        results: [],
         notes: mergedNotes,
         attachment_name: attachmentName || null,
         attachment_uri: attachmentUri || null,
@@ -422,11 +428,11 @@ export default function RadiologyWorkspace() {
                   </button>
                 </div>
               ) : (
-                <div className="flex-1 grid grid-cols-[80px_1fr_60px] gap-3 items-stretch min-h-[340px]">
+                <div className="flex-1 grid grid-cols-1 md:grid-cols-[80px_1fr_60px] gap-3 items-stretch min-h-[340px]">
                   
                   {/* Left Column: Series Thumbnails (Axial, Coronal, Sagittal) */}
-                  <div className="flex flex-col gap-2.5 overflow-y-auto pr-1 text-center select-none border-r border-slate-900">
-                    <span className="text-[9px] font-bold text-slate-500 uppercase tracking-wide mb-1">Series</span>
+                  <div className="flex flex-row md:flex-col gap-2 overflow-x-auto md:overflow-y-auto md:pr-1 text-center select-none md:border-r border-slate-900 pb-2 md:pb-0">
+                    <span className="text-[9px] font-bold text-slate-500 uppercase tracking-wide mb-1 hidden md:block">Series</span>
                     {[
                       { id: "axial", label: "Axial", slices: "1-120" },
                       { id: "coronal", label: "Coronal", slices: "1-80" },
@@ -436,14 +442,14 @@ export default function RadiologyWorkspace() {
                       <button 
                         key={ser.id}
                         onClick={() => setActiveSeries(ser.id)}
-                        className={`p-1 rounded-lg border text-left transition ${
+                        className={`p-1 rounded-lg border text-left transition shrink-0 min-w-[68px] md:min-w-0 ${
                           activeSeries === ser.id 
                             ? "border-[#0078d4] bg-slate-900 text-[#0078d4]" 
                             : "border-slate-900 bg-black/40 hover:bg-slate-900/40 text-slate-400"
                         }`}
                       >
                         <div className="h-9 w-full bg-slate-950 rounded flex items-center justify-center overflow-hidden">
-                          <img src={getImagingAsset(liveSelectedOrder.test_name || "")} alt="" className="opacity-40 max-h-full object-cover scale-150" />
+                          <Scan size={14} className={activeSeries === ser.id ? "text-[#0078d4]" : "text-slate-600"} />
                         </div>
                         <div className="text-[9px] font-extrabold mt-1 block truncate leading-tight">{ser.label}</div>
                         <div className="text-[8px] text-slate-500 font-semibold">{ser.slices}</div>
@@ -515,12 +521,6 @@ export default function RadiologyWorkspace() {
                             {uploading ? "Uploading..." : "Upload Patient Scan"}
                           </label>
                         </div>
-                        <button 
-                          onClick={() => setAttachmentUri(getImagingAsset(liveSelectedOrder.test_name || ""))}
-                          className="text-[9.5px] text-[#0078d4] hover:underline font-bold pt-1"
-                        >
-                          Or load simulated default template
-                        </button>
                       </div>
                     )}
 

@@ -63,6 +63,7 @@ export default function ReceptionWorkspace() {
 
   // Modals & Real Data States for Walk-in & Check-in Assistant
   const [showWalkInModal, setShowWalkInModal] = useState(false);
+  const [walkInPatient, setWalkInPatient] = useState<any | null>(null);
   const [searchMobile, setSearchMobile] = useState("");
   const [selectedRealPatient, setSelectedRealPatient] = useState<any | null>(null);
   const [busyCheckinId, setBusyCheckinId] = useState<string | null>(null);
@@ -137,7 +138,11 @@ export default function ReceptionWorkspace() {
       setRegErrorMsg("Please select gender.");
       return;
     }
-    if (regForm.password && regForm.confirm_password && regForm.password !== regForm.confirm_password) {
+    if (!regForm.password.trim() || regForm.password.trim().length < 4) {
+      setRegErrorMsg("Please set a portal password (minimum 4 characters) for patient login.");
+      return;
+    }
+    if (regForm.password !== regForm.confirm_password) {
       setRegErrorMsg("Passwords do not match. Please re-enter.");
       return;
     }
@@ -154,8 +159,8 @@ export default function ReceptionWorkspace() {
         gender: regForm.gender,
         blood_group: regForm.blood_group || undefined,
         address: regForm.address.trim() || undefined,
-        password: regForm.password.trim() || "1234",
-        confirm_password: regForm.confirm_password.trim() || regForm.password.trim() || "1234",
+        password: regForm.password.trim(),
+        confirm_password: regForm.confirm_password.trim(),
         issues: [],
         documents: [],
       });
@@ -296,11 +301,11 @@ export default function ReceptionWorkspace() {
 
         <div className="flex flex-wrap items-center gap-2">
           {/* Main workspace view switchers */}
-          <div className="flex rounded-xl bg-slate-100 p-1 text-xs font-bold">
+          <div className="flex flex-wrap sm:flex-nowrap rounded-xl bg-slate-100 p-1 text-xs font-bold w-full sm:w-auto">
             <button
               type="button"
               onClick={() => setActiveTab("liveQueue")}
-              className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${
+              className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition whitespace-nowrap ${
                 activeTab === "liveQueue"
                   ? "bg-white text-[#0078d4] shadow-sm"
                   : "text-slate-500 hover:text-slate-800"
@@ -311,7 +316,7 @@ export default function ReceptionWorkspace() {
             <button
               type="button"
               onClick={() => setActiveTab("register")}
-              className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${
+              className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition whitespace-nowrap ${
                 activeTab === "register"
                   ? "bg-white text-[#0078d4] shadow-sm"
                   : "text-slate-500 hover:text-slate-800"
@@ -322,7 +327,7 @@ export default function ReceptionWorkspace() {
             <button
               type="button"
               onClick={() => setActiveTab("labCounter")}
-              className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${
+              className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition whitespace-nowrap ${
                 activeTab === "labCounter"
                   ? "bg-white text-[#0078d4] shadow-sm"
                   : "text-slate-500 hover:text-slate-800"
@@ -334,7 +339,10 @@ export default function ReceptionWorkspace() {
 
           <button
             type="button"
-            onClick={() => setShowWalkInModal(true)}
+            onClick={() => {
+              setWalkInPatient(null);
+              setShowWalkInModal(true);
+            }}
             className="flex items-center gap-1.5 rounded-xl bg-[#0078d4] px-3.5 py-1.5 text-xs font-bold text-white-force shadow-sm transition hover:bg-[#106ebe]"
           >
             <UserPlus size={14} /> + Walk-In Check-In
@@ -415,7 +423,7 @@ export default function ReceptionWorkspace() {
                 </div>
               )}
                       <form onSubmit={handleRegisterPatientSubmit} className="space-y-2 text-xs">
-                        <div className="grid grid-cols-2 gap-2">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                           <div>
                             <label className="mb-0.5 block text-[9.5px] font-bold uppercase tracking-wide text-slate-400">
                               First name *
@@ -660,34 +668,36 @@ export default function ReceptionWorkspace() {
                           return (
                             <div
                               key={p.patient_id}
-                              onClick={() => {
-                                setSelectedRealPatient(p);
-                                setRegForm({
-                                  first_name: p.first_name || "",
-                                  last_name: p.last_name || "",
-                                  dob: p.dob || "1980-01-01",
-                                  gender: p.gender || "Male",
-                                  mobile: p.mobile || searchMobile,
-                                  email: p.email || "",
-                                  blood_group: p.blood_group || "B+",
-                                  address: p.address || "",
-                                  password: "1234",
-                                  confirm_password: "1234",
-                                });
-                              }}
-                              className={`p-3 rounded-xl border text-xs cursor-pointer transition ${
+                              onClick={() => setSelectedRealPatient(p)}
+                              className={`p-3 rounded-xl border text-xs cursor-pointer transition space-y-2 ${
                                 isSelected
                                   ? "bg-sky-50 border-[#0078d4] text-slate-900 font-bold shadow-xs"
                                   : "bg-white/80 border-black/[0.08] hover:bg-white text-slate-700"
                               }`}
                             >
-                              <div className="font-bold text-slate-800">
-                                👤 {p.first_name} {p.last_name || ""}
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="font-bold text-slate-800">
+                                  {p.first_name} {p.last_name || ""}
+                                </div>
+                                <span className="font-mono text-[10px] text-slate-500 shrink-0">MRN: {p.mrn || "Pending"}</span>
                               </div>
-                              <div className="text-[10.5px] mt-1 text-slate-500 flex justify-between">
+                              <div className="text-[10.5px] text-slate-500 flex items-center justify-between gap-2">
                                 <span>Gender: {p.gender}</span>
-                                <span className="font-mono">MRN: {p.mrn || "Pending"}</span>
+                                <span>DOB: {p.dob ? String(p.dob).substring(0, 10) : "—"}</span>
                               </div>
+                              {isSelected && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setWalkInPatient(p);
+                                    setShowWalkInModal(true);
+                                  }}
+                                  className="w-full rounded-lg bg-[#0078d4] px-3 py-1.5 text-[11px] font-bold text-white-force shadow-xs hover:bg-[#106ebe] transition flex items-center justify-center gap-1"
+                                >
+                                  Book Walk-In / Check-In <ArrowRight size={12} />
+                                </button>
+                              )}
                             </div>
                           );
                         })}
@@ -1008,7 +1018,11 @@ export default function ReceptionWorkspace() {
       {/* Walk-in Registration Modal Wizard */}
       {showWalkInModal && (
         <WalkInModal
-          onClose={() => setShowWalkInModal(false)}
+          initialPatient={walkInPatient}
+          onClose={() => {
+            setShowWalkInModal(false);
+            setWalkInPatient(null);
+          }}
           onSuccess={handleWalkInSuccess}
         />
       )}

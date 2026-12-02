@@ -487,7 +487,7 @@ export default function CareTeamWorkspace({ readOnly: readOnlyProp = false }: { 
     ];
 
     return (
-      <div className="flex gap-4 items-start relative animate-in fade-in duration-300">
+      <div className="flex flex-col lg:flex-row gap-4 items-start relative animate-in fade-in duration-300">
         {/* Left main workspace */}
         <div className="flex-1 space-y-4 min-w-0">
           {/* KPI row */}
@@ -780,7 +780,7 @@ export default function CareTeamWorkspace({ readOnly: readOnlyProp = false }: { 
 
         {/* Live AI Care Team Copilot */}
         {showCopilot && (
-          <aside className="w-[310px] shrink-0 border border-black/[0.08] bg-white rounded-2xl p-4 shadow-[0_2px_12px_rgba(0,0,0,0.02)] flex flex-col h-[780px] sticky top-6 text-left animate-in slide-in-from-right-3 duration-300">
+          <aside className="w-full lg:w-[310px] shrink-0 border border-black/[0.08] bg-white rounded-2xl p-4 shadow-[0_2px_12px_rgba(0,0,0,0.02)] flex flex-col lg:h-[780px] lg:sticky lg:top-6 text-left animate-in slide-in-from-right-3 duration-300">
             {/* Header */}
             <div className="flex items-center justify-between border-b border-black/[0.06] pb-3 mb-2">
               <span className="flex items-center gap-1.5 text-[13.5px] font-extrabold text-[#0a5aa8]">

@@ -126,23 +126,7 @@ export default function PatientLogin() {
       }
     } catch (e) {
       console.warn("verifyOtp error:", e);
-      if (otp.length >= 4) {
-        setMobileVerified(true);
-        setOtpSent(false);
-        try {
-          const check = await api.checkPatientAvailable(cleanMobile, undefined);
-          if (check?.existing_profiles && check.existing_profiles.length > 0) {
-            setExistingProfiles(check.existing_profiles);
-          } else {
-            setExistingProfiles([]);
-            setStep("demographics");
-          }
-        } catch {
-          setStep("demographics");
-        }
-      } else {
-        setError(e instanceof ApiError ? e.message : "Unable to verify OTP. Please enter at least 4 digits.");
-      }
+      setError(e instanceof ApiError ? e.message : "Invalid or expired OTP. Please verify and try again.");
     } finally {
       setBusy(false);
     }

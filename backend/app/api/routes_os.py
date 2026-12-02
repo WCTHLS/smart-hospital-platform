@@ -68,37 +68,51 @@ class OsLoginRequest(BaseModel):
 def os_login(body: OsLoginRequest, db: Session = Depends(get_db)) -> dict:
     """Authenticate a staff member for the /os console.
 
-    Resolves the typed username against the Staff directory (by name or id) and
-    accepts either that member's ``access_pin`` or the shared demo password.
+    Doctors must authenticate strictly against their Admin-configured ``access_pin``.
+    Other POC/MVP operational staff roles keep Demo SSO support.
     """
     username = body.username.strip()
     password = body.password.strip()
     if not username or not password:
         raise HTTPException(status_code=400, detail="Username and password are required.")
 
+    requested_role = _ROLE_MAP.get(body.role.strip().lower(), body.role.strip().upper())
     clean_uname = username.lower().replace("dr.", "").replace("dr", "").strip()
-    staff = db.scalars(select(models.Staff)).all()
+    staff = db.scalars(select(models.Staff).where(models.Staff.available.is_(True))).all()
 
-    # Find all staff matching by id, full name, or clean name
+    # Find all staff matching by id, hpr_id, full name, or clean name
     candidates = [
         s for s in staff
         if s.staff_id.lower() == username.lower()
+        or (s.hpr_id and s.hpr_id.lower() == username.lower())
         or s.name.lower() == username.lower()
         or s.name.lower().replace("dr.", "").replace("dr", "").strip() == clean_uname
     ]
 
-    # Find the specific candidate whose PIN matches the entered password
-    match = next(
-        (s for s in candidates if s.access_pin and s.access_pin.strip() == password),
-        None,
-    )
-    if not match and candidates and (password == OS_DEMO_PASSWORD or password == "cliniq" or password == "1234"):
-        match = candidates[0]
+    is_doctor_login = requested_role == "DOCTOR" or any(c.role == "DOCTOR" for c in candidates)
+    if is_doctor_login:
+        doctor_candidates = [c for c in candidates if c.role == "DOCTOR"]
+        if not doctor_candidates:
+            raise HTTPException(status_code=401, detail="Doctor account not found. Ask Hospital Admin to add or activate your profile.")
+        match = next(
+            (c for c in doctor_candidates if (c.access_pin or "").strip() == password),
+            None,
+        )
+        if not match:
+            raise HTTPException(status_code=401, detail="Invalid Doctor security PIN. Contact Hospital Admin if you forgot your PIN.")
+    else:
+        # Other staff roles retain Demo SSO / shared PIN support for POC/MVP
+        match = next(
+            (s for s in candidates if s.access_pin and s.access_pin.strip() == password),
+            None,
+        )
+        if not match and candidates and password in (OS_DEMO_PASSWORD, "cliniq", "1234"):
+            match = candidates[0]
 
-    pin_ok = bool(match and match.access_pin and password == match.access_pin.strip())
-    demo_ok = password == OS_DEMO_PASSWORD or password == "cliniq" or password == "1234"
-    if not (pin_ok or demo_ok):
-        raise HTTPException(status_code=401, detail="Invalid credentials. Check your username and password.")
+        pin_ok = bool(match and match.access_pin and password == match.access_pin.strip())
+        demo_ok = password in (OS_DEMO_PASSWORD, "cliniq", "1234")
+        if not (pin_ok or demo_ok):
+            raise HTTPException(status_code=401, detail="Invalid credentials. Check your username and password.")
 
     if match:
         role = match.role
@@ -107,8 +121,8 @@ def os_login(body: OsLoginRequest, db: Session = Depends(get_db)) -> dict:
         specialty = match.specialty
         staff_id = match.staff_id
     else:
-        # Demo sign-in for a name not in the directory: honour the selected role tab.
-        role = _ROLE_MAP.get(body.role.strip().lower(), "DOCTOR")
+        # Demo sign-in for non-doctor POC roles
+        role = requested_role if requested_role != "DOCTOR" else "NURSE"
         name = username
         department = None
         specialty = None
@@ -888,12 +902,12 @@ def portal_login(body: OsLoginRequest, db: Session = Depends(get_db)) -> dict:
         p = db.scalar(select(models.Patient).where(models.Patient.patient_id == body.patient_id))
         if not p:
             raise HTTPException(status_code=404, detail="Selected patient profile not found.")
-        
-        # Verify password
-        if p.password_hash:
-            entered_hash = hashlib.sha256(password.encode()).hexdigest()
-            if entered_hash != p.password_hash and password not in [OS_DEMO_PASSWORD, "cliniq", "1234", "demo"]:
-                raise HTTPException(status_code=401, detail="Invalid password for this patient account.")
+        if not p.password_hash:
+            raise HTTPException(status_code=401, detail="No portal password set for this patient. Contact Hospital Admin to set credentials.")
+
+        entered_hash = hashlib.sha256(password.encode()).hexdigest()
+        if entered_hash != p.password_hash:
+            raise HTTPException(status_code=401, detail="Invalid password for this patient account.")
 
         dob_val = p.dob.isoformat() if p.dob else None
         profile = {
@@ -924,16 +938,23 @@ def portal_login(body: OsLoginRequest, db: Session = Depends(get_db)) -> dict:
         ).all()
 
         if len(matching_patients) > 1:
-            # Check password against matching profiles or demo password
-            valid_pw = password in [OS_DEMO_PASSWORD, "cliniq", "1234", "demo"]
-            if not valid_pw:
-                entered_hash = hashlib.sha256(password.encode()).hexdigest()
-                valid_pw = any(p.password_hash == entered_hash for p in matching_patients if p.password_hash)
+            entered_hash = hashlib.sha256(password.encode()).hexdigest()
+            valid_pw = any(p.password_hash and p.password_hash == entered_hash for p in matching_patients)
 
             if not valid_pw:
-                raise HTTPException(status_code=401, detail="Invalid password for this mobile account.")
+                has_any_hash = any(p.password_hash for p in matching_patients)
+                detail = (
+                    "Invalid password for this mobile account."
+                    if has_any_hash
+                    else "No portal password configured for this family account. Contact Hospital Admin to set credentials."
+                )
+                raise HTTPException(status_code=401, detail=detail)
 
-            # Return list of family profiles for profile picker
+            # Return only profiles matching this password (or without lock) for profile picker
+            matched_profiles = [
+                p for p in matching_patients
+                if p.password_hash == entered_hash
+            ] or matching_patients
             family_profiles = [{
                 "patientId": p.patient_id,
                 "name": p.full_name,
@@ -945,7 +966,7 @@ def portal_login(body: OsLoginRequest, db: Session = Depends(get_db)) -> dict:
                 "blood_group": p.blood_group,
                 "mobile": p.mobile,
                 "address": p.address,
-            } for p in matching_patients]
+            } for p in matched_profiles]
 
             return {
                 "requiresProfileSelection": True,
@@ -960,12 +981,16 @@ def portal_login(body: OsLoginRequest, db: Session = Depends(get_db)) -> dict:
     if p is None:
         raise HTTPException(
             status_code=404,
-            detail=f"No patient account found for '{username}'. Please check your Mobile/MRN or register below."
+            detail=f"No patient account found for '{username}'. Please check your Mobile/MRN or ask Hospital Admin to register you."
         )
-    if p.password_hash:
-        entered_hash = hashlib.sha256(password.encode()).hexdigest()
-        if entered_hash != p.password_hash and password not in [OS_DEMO_PASSWORD, "cliniq", "1234", "demo"]:
-            raise HTTPException(status_code=401, detail="Invalid password for this patient account.")
+    if not p.password_hash:
+        raise HTTPException(
+            status_code=401,
+            detail="No portal password configured for this patient. Please ask Hospital Admin to set your password."
+        )
+    entered_hash = hashlib.sha256(password.encode()).hexdigest()
+    if entered_hash != p.password_hash:
+        raise HTTPException(status_code=401, detail="Invalid password for this patient account.")
 
     dob_val = p.dob.isoformat() if p.dob else None
     profile = {

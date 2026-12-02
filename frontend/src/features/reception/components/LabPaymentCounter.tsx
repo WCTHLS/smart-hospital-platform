@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CreditCard, DollarSign, RefreshCw, CheckCircle2 } from "lucide-react";
+import { RefreshCw, CheckCircle2 } from "lucide-react";
 import { api } from "../../../lib/api";
 import { Card, Empty } from "../../../components/ui";
 
@@ -19,20 +19,6 @@ export default function LabPaymentCounter() {
   // Filter for created orders (pending payment)
   const pendingOrders = orders?.filter((o: any) => o.status === "CREATED") || [];
 
-  const handleConfirmPayment = async (orderId: string) => {
-    try {
-      setBusyId(orderId);
-      await api.confirmLabOrder(orderId);
-      refetch();
-      // Invalidate queries so that lab portal updates as well
-      qc.invalidateQueries({ queryKey: ["lab-orders"] });
-    } catch (err: any) {
-      alert(err.message || "Failed to confirm lab order payment");
-    } finally {
-      setBusyId(null);
-    }
-  };
-
   const getPaymentMethod = (orderId: string) => {
     return paymentMethods[orderId] || "CASH";
   };
@@ -41,17 +27,33 @@ export default function LabPaymentCounter() {
     setPaymentMethods((prev) => ({ ...prev, [orderId]: method }));
   };
 
+  const handleConfirmPayment = async (orderId: string) => {
+    const method = getPaymentMethod(orderId);
+    try {
+      setBusyId(orderId);
+      await api.confirmLabOrder(orderId, method);
+      refetch();
+      // Invalidate queries so that lab portal and billing update as well
+      qc.invalidateQueries({ queryKey: ["lab-orders"] });
+      qc.invalidateQueries({ queryKey: ["reception-lab-orders"] });
+    } catch (err: any) {
+      alert(err.message || "Failed to confirm lab order payment");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   return (
     <Card className="h-full flex flex-col space-y-4">
-      <div className="flex items-center justify-between border-b border-white/5 pb-3">
+      <div className="flex items-center justify-between border-b border-slate-200 pb-3">
         <div>
-          <h3 className="text-sm font-extrabold text-[var(--ink)]">🧪 Lab Payments Counter</h3>
-          <p className="text-[11px] text-[var(--muted)]">Collect cash/UPI for pending doctor-ordered tests.</p>
+          <h3 className="text-sm font-extrabold text-slate-900">Lab Payments Counter</h3>
+          <p className="text-[11px] text-slate-500">Collect Cash, UPI, or Card payment for pending doctor-ordered tests.</p>
         </div>
         <button
           onClick={() => refetch()}
           disabled={isFetching}
-          className="p-1.5 rounded-lg hover:bg-white/5 transition text-[var(--muted)] hover:text-white disabled:opacity-50"
+          className="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 transition text-slate-600 hover:text-slate-900 disabled:opacity-50"
           title="Refresh pending lab list"
         >
           <RefreshCw size={14} className={isFetching ? "animate-spin" : ""} />
@@ -64,44 +66,48 @@ export default function LabPaymentCounter() {
         ) : (
           pendingOrders.map((o: any) => {
             const isProcessing = busyId === o.lab_order_id;
-            const price = o.price ?? 450.00; // default mock price if not set
             const currentMethod = getPaymentMethod(o.lab_order_id);
-            const patientReference = typeof o.patient_id === "string" && o.patient_id
-              ? `${o.patient_id.substring(0, 8)}...`
-              : "Unavailable";
+            const patientLabel = o.patient_name || "OPD Patient";
+            const mrnOrId = o.patient_mrn
+              ? `MRN: ${o.patient_mrn}`
+              : typeof o.patient_id === "string" && o.patient_id
+                ? `ID: ${o.patient_id.substring(0, 8)}`
+                : "OPD Walk-In";
 
             return (
               <div
                 key={o.lab_order_id}
-                className="p-3 bg-white/[0.02] border border-white/5 rounded-xl space-y-3 hover:border-white/10 transition animate-in fade-in duration-150"
+                className="p-3 bg-slate-50/90 border border-slate-200 rounded-xl space-y-3 hover:border-cyan-300 transition animate-in fade-in duration-150"
               >
                 {/* Patient / Test Name */}
-                <div className="flex items-start justify-between">
-                  <div>
-                    <span className="text-[10px] uppercase font-bold tracking-wider text-[var(--cyan)]">
-                      Patient ID: {patientReference}
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <span className="text-[10px] uppercase font-bold tracking-wider text-cyan-700 block truncate">
+                      {patientLabel} · {mrnOrId}
                     </span>
-                    <h4 className="text-xs font-bold text-white mt-0.5">
+                    <h4 className="text-xs font-bold text-slate-900 mt-0.5 break-words">
                       {o.test_name || "Diagnostic Panel"}
                     </h4>
                     {o.priority && (
                       <span className={`inline-block mt-1 px-1.5 py-0.5 text-[9px] font-bold rounded ${
-                        o.priority === "STAT" 
-                          ? "bg-red-500/20 text-red-300" 
-                          : "bg-white/10 text-[var(--muted)]"
+                        o.priority === "STAT"
+                          ? "bg-rose-100 text-rose-700 border border-rose-200"
+                          : "bg-slate-200/80 text-slate-700"
                       }`}>
                         {o.priority} Priority
                       </span>
                     )}
                   </div>
-                  <div className="text-right">
-                    <span className="text-xs font-extrabold text-white">₹{price}</span>
+                  <div className="text-right shrink-0">
+                    <span className="text-xs font-extrabold text-slate-900">
+                      {o.price != null ? `₹${Number(o.price).toFixed(0)}` : "₹—"}
+                    </span>
                   </div>
                 </div>
 
                 {/* Payment Selector */}
-                <div className="flex items-center justify-between gap-2 border-t border-white/5 pt-2">
-                  <div className="flex gap-1.5 bg-black/20 p-0.5 rounded-lg border border-white/5">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-2">
+                  <div className="flex gap-1 bg-slate-200/70 p-0.5 rounded-lg border border-slate-200">
                     {(["CASH", "UPI", "CARD"] as const).map((m) => (
                       <button
                         key={m}
@@ -109,11 +115,11 @@ export default function LabPaymentCounter() {
                         onClick={() => setPaymentMethod(o.lab_order_id, m)}
                         className={`px-2 py-0.5 rounded text-[10px] font-extrabold transition ${
                           currentMethod === m
-                            ? "bg-white/10 text-white"
-                            : "text-[var(--muted)] hover:text-white"
+                            ? "bg-white text-slate-900 shadow-sm"
+                            : "text-slate-600 hover:text-slate-900"
                         }`}
                       >
-                        {m === "CASH" ? "💵 Cash" : m === "UPI" ? "📱 UPI" : "💳 Card"}
+                        {m === "CASH" ? "Cash" : m === "UPI" ? "UPI" : "Card"}
                       </button>
                     ))}
                   </div>
@@ -121,14 +127,14 @@ export default function LabPaymentCounter() {
                   <button
                     disabled={isProcessing}
                     onClick={() => handleConfirmPayment(o.lab_order_id)}
-                    className="btn text-[10.5px] py-1 px-2.5 flex items-center gap-1 shrink-0 font-bold"
-                    style={{ background: "linear-gradient(to right, var(--cyan), var(--violet))" }}
+                    className="btn text-[10.5px] py-1 px-2.5 flex items-center gap-1 shrink-0 font-bold text-white"
+                    style={{ background: "linear-gradient(135deg, var(--cyan), #14213d)", border: "none" }}
                   >
                     {isProcessing ? (
                       "Confirming..."
                     ) : (
                       <>
-                        Collect <CheckCircle2 size={12} />
+                        Collect {currentMethod} <CheckCircle2 size={12} />
                       </>
                     )}
                   </button>

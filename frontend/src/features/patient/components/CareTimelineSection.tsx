@@ -74,7 +74,7 @@ export default function CareTimelineSection({
       date: e.arrival_ts ? new Date(e.arrival_ts).toLocaleDateString([], { day: "2-digit", month: "short", year: "numeric" }) : "Recent Visit",
       doctor_name: e.doctor_name || "Consultant Doctor",
       department: e.department || "General Medicine",
-      reason: e.notes && !e.notes.startswith?.("parent:") ? e.notes : "Clinical Consultation",
+      reason: e.notes && !e.notes.startsWith?.("parent:") ? e.notes : "Clinical Consultation",
       status: e.status || "COMPLETED",
     }));
 

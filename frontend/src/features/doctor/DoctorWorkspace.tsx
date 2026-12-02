@@ -6,7 +6,7 @@ import {
   Stethoscope, User, ShieldAlert, Phone, ChevronDown, ChevronUp, CheckCircle2,
   Plus, AlertTriangle, ExternalLink, ScanLine, MoreHorizontal, UserCheck,
   Activity, Clock, BookOpen, HeartPulse, ShieldCheck, Download, Filter, Eye,
-  PlusCircle, RefreshCw, ClipboardList, Send, PhoneCall, CheckSquare, Building2, HardDrive, MapPin, Settings
+  PlusCircle, RefreshCw, ClipboardList, Send, PhoneCall, CheckSquare, Building2, HardDrive, MapPin, Settings, Printer
 } from "lucide-react";
 import { api, ApiError } from "../../lib/api";
 import { useJourney } from "../../lib/store";
@@ -41,30 +41,6 @@ const NEW_TABS = [
 // White and black themed card class
 const cardClass = "rounded-2xl border border-black/[0.08] bg-white p-4 text-slate-800 shadow-[0_2px_12px_rgba(0,0,0,0.02)]";
 
-function Spark({ color = "#0078d4", seed = "vital" }: { color?: string; seed?: string }) {
-  // Generate a deterministic unique-looking sparkline path based on the value/seed
-  let hash = 0;
-  for (let i = 0; i < seed.length; i++) {
-    hash = seed.charCodeAt(i) + ((hash << 5) - hash);
-  }
-  const points = [];
-  const step = 8.25;
-  for (let i = 0; i <= 8; i++) {
-    const x = i * step;
-    // Generate a smooth-looking Y value between 4 and 16 using sinusoids
-    const y = Math.abs(Math.sin(hash + i) * 11) + 4.5;
-    points.push(`${x.toFixed(1)},${y.toFixed(1)}`);
-  }
-  return (
-    <svg width="66" height="20" viewBox="0 0 66 20" fill="none" className="shrink-0 mx-auto mt-1">
-      <polyline
-        points={points.join(" ")}
-        stroke={color} strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round" opacity="0.85"
-      />
-    </svg>
-  );
-}
-
 /* --------------------------------------------------------- Helper sub-components --- */
 function LocalPill({ tone, children }: { tone: string; children: React.ReactNode }) {
   return (
@@ -78,26 +54,6 @@ function LocalPill({ tone, children }: { tone: string; children: React.ReactNode
     >
       {children}
     </span>
-  );
-}
-
-function Bar({ pct, tone = "#0078d4" }: { pct: number; tone?: string }) {
-  return (
-    <div className="w-full bg-black/[0.04] h-1.5 rounded-full overflow-hidden">
-      <div className="h-full rounded-full transition-all duration-300" style={{ width: `${pct}%`, backgroundColor: tone }} />
-    </div>
-  );
-}
-
-function FilterChip({ icon: Icon, label }: { icon?: any; label: string }) {
-  return (
-    <button
-      type="button"
-      className="flex items-center gap-1 rounded-lg border border-black/[0.08] bg-white/70 px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-50 transition"
-    >
-      {Icon && <Icon size={12} />}
-      {label}
-    </button>
   );
 }
 
@@ -230,23 +186,13 @@ export default function DoctorWorkspace() {
 
   // Active consultation notes & advice state
   const [adviceNotes, setAdviceNotes] = useState("");
+  const [notesDirty, setNotesDirty] = useState(false);
   const [savingNotes, setSavingNotes] = useState(false);
   const [notesSuccess, setNotesSuccess] = useState(false);
-
-  // Add chronic problem state
-  const [newIssueName, setNewIssueName] = useState("");
-  const [newIssueOnset, setNewIssueOnset] = useState("");
-  const [addingIssue, setAddingIssue] = useState(false);
 
   // AI summary trigger state
   const [generatingSummary, setGeneratingSummary] = useState(false);
   const [busy, setBusy] = useState(false);
-
-  // Checklist tasks status
-  const [task1Checked, setTask1Checked] = useState(false);
-  const [task2Checked, setTask2Checked] = useState(false);
-  const [task3Checked, setTask3Checked] = useState(false);
-  const [task4Checked, setTask4Checked] = useState(false);
 
   const [searchParams, setSearchParams] = useSearchParams();
   const view = searchParams.get("view");
@@ -261,24 +207,6 @@ export default function DoctorWorkspace() {
     enabled: !!selectedDoctorId,
     refetchInterval: 5000,
   });
-
-  // Fetch global lab orders for feeds
-  const { data: globalLabOrders } = useQuery({
-    queryKey: ["global-lab-orders"],
-    queryFn: () => api.labOrders(),
-    enabled: !journey.encounterId && (view === "labs" || view === "radiology"),
-    refetchInterval: 5000,
-  });
-
-  // Fetch global prescriptions for feed
-  const { data: globalPrescriptions } = useQuery({
-    queryKey: ["global-prescriptions"],
-    queryFn: () => api.prescriptions(),
-    enabled: !journey.encounterId && view === "prescriptions",
-    refetchInterval: 5000,
-  });
-
-  // Removed EMR view parameters redirection to allow global workspace rendering
 
   const { data: encDetails } = useQuery({
     queryKey: ["encounter-details", journey.encounterId],
@@ -297,26 +225,18 @@ export default function DoctorWorkspace() {
 
   const isConsentRequired = p360Error instanceof ApiError && p360Error.status === 403;
 
-  // Fetch Active Encounter consultation notes
-  useQuery({
-    queryKey: ["active-encounter", journey.encounterId],
-    queryFn: async () => {
-      if (!journey.encounterId) return null;
-      const res = await api.encounter(journey.encounterId);
-      if (res && res.notes) {
-        setAdviceNotes(res.notes);
-      }
-      return res;
-    },
-    enabled: !!journey.encounterId,
-  });
+  // Initialize consultation notes only when encounter changes or notes are unmodified
+  useEffect(() => {
+    setNotesDirty(false);
+    setNotesSuccess(false);
+    setAdviceNotes("");
+  }, [journey.encounterId]);
 
-  const parentEncounterId = encDetails?.parent_encounter_id;
-  const { data: parentEncounter } = useQuery({
-    queryKey: ["parent-encounter-notes", parentEncounterId],
-    queryFn: () => api.encounter(parentEncounterId!),
-    enabled: !!parentEncounterId,
-  });
+  useEffect(() => {
+    if (!notesDirty && encDetails?.notes !== undefined && encDetails?.notes !== null) {
+      setAdviceNotes(encDetails.notes);
+    }
+  }, [encDetails?.encounter_id, encDetails?.notes, notesDirty]);
 
   const autoSuggestedEncRef = useRef<string | null>(null);
 
@@ -448,6 +368,10 @@ export default function DoctorWorkspace() {
 
   const handleDirectDischarge = async () => {
     if (!journey.encounterId) return;
+    const confirmed = window.confirm(
+      "Complete consultation and discharge this patient now? Confirm all prescriptions and diagnostic orders are finalized."
+    );
+    if (!confirmed) return;
     setDirectDischarging(true);
     try {
       await api.discharge(journey.encounterId);
@@ -461,8 +385,19 @@ export default function DoctorWorkspace() {
     }
   };
 
-  const handleHoldForLabs = () => {
-    handleResetJourney();
+  const handleHoldForLabs = async () => {
+    if (!journey.encounterId) return;
+    setBusy(true);
+    try {
+      await api.holdForLabs(journey.encounterId);
+      await qc.invalidateQueries({ queryKey: ["doctor-queue"] });
+      await qc.invalidateQueries({ queryKey: ["encounter-details", journey.encounterId] });
+      handleResetJourney();
+    } catch (err: any) {
+      alert(err?.message || "Failed to hold encounter for lab results.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   const handleBackToQueue = () => {
@@ -475,35 +410,17 @@ export default function DoctorWorkspace() {
     setNotesSuccess(false);
     try {
       const res = await api.updateEncounterNotes(journey.encounterId, adviceNotes);
-      if (res && res.notes) {
-        setAdviceNotes(res.notes);
+      if (res && res.notes !== undefined) {
+        setAdviceNotes(res.notes || "");
       }
+      setNotesDirty(false);
       setNotesSuccess(true);
+      await qc.invalidateQueries({ queryKey: ["encounter-details", journey.encounterId] });
     } catch (err) {
       console.error(err);
       alert("Failed to save consultation notes.");
     } finally {
       setSavingNotes(false);
-    }
-  };
-
-  const handleAddIssue = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newIssueName.trim()) return;
-    setAddingIssue(true);
-    try {
-      await api.addPatientIssue(journey.patientId!, {
-        issue_name: newIssueName.trim(),
-        onset_info: newIssueOnset.trim() || undefined,
-      });
-      setNewIssueName("");
-      setNewIssueOnset("");
-      qc.invalidateQueries({ queryKey: ["p360", journey.patientId] });
-    } catch (err) {
-      console.error(err);
-      alert("Failed to add medical issue.");
-    } finally {
-      setAddingIssue(false);
     }
   };
 
@@ -521,260 +438,100 @@ export default function DoctorWorkspace() {
     }
   };
 
-  // Helper to open patient and direct to correct EMR tab
-  const handleSelectPatientWithTab = (enc: any, targetTab: string) => {
-    handleSelectPatient(enc);
-    setTab(targetTab);
-    setSearchParams({}, { replace: true });
-  };
+  const handlePrintOpdCaseSheet = () => {
+    const win = window.open("", "_blank", "width=840,height=920");
+    if (!win) {
+      alert("Please allow pop-ups in your browser to print the OPD Rx & Case Sheet.");
+      return;
+    }
+    const esc = (v: unknown) =>
+      String(v ?? "—")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    const vitals = p360Data?.latest_vitals || encDetails?.triage;
+    const weight = Number(vitals?.weight_kg);
+    const heightM = Number(vitals?.height_cm) / 100;
+    const bmiVal = weight > 0 && heightM > 0 ? (weight / (heightM * heightM)).toFixed(1) : null;
+    const medsList = rxItems.length > 0
+      ? rxItems.map((m) => `<tr><td>${esc(m.drug)}</td><td>${esc(m.dose)}</td><td>${esc(m.freq)}</td><td>${esc(m.days)} days</td></tr>`).join("")
+      : activeMedications.length > 0
+        ? activeMedications.map((m: any) => `<tr><td>${esc(m.drug_name)}</td><td>${esc(m.dosage || m.dose || "As directed")}</td><td>—</td><td>—</td></tr>`).join("")
+        : `<tr><td colspan="4" style="color:#64748b;">No medications prescribed in this session.</td></tr>`;
+    const labsList = sel.length > 0 ? sel.map((t) => `<li>${esc(t)}</li>`).join("") : `<li>None ordered during this session</li>`;
+    win.document.write(`<!DOCTYPE html>
+<html>
+<head>
+  <title>OPD Case Sheet & Rx - ${esc(journey.patientName)}</title>
+  <style>
+    body { font-family: "Segoe UI", Arial, sans-serif; color: #0f172a; margin: 28px; line-height: 1.45; }
+    .hdr { border-bottom: 2px solid #0c3b63; padding-bottom: 12px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: flex-end; }
+    .title { font-size: 20px; font-weight: 800; color: #0c3b63; }
+    .sub { font-size: 12px; color: #475569; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; font-size: 12.5px; margin-bottom: 16px; }
+    h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; color: #0c3b63; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; margin: 16px 0 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; }
+    th { background: #f1f5f9; font-weight: 700; }
+    .box { border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; font-size: 12.5px; white-space: pre-wrap; }
+    .sign { margin-top: 38px; display: flex; justify-content: space-between; font-size: 12px; color: #334155; }
+    @media print { body { margin: 14px; } }
+  </style>
+</head>
+<body>
+  <div class="hdr">
+    <div>
+      <div class="title">CLINIQ SMART HOSPITAL — OPD CASE SHEET &amp; Rx</div>
+      <div class="sub">Consulting Physician: ${esc(journey.doctorName || osSession?.name || "Attending Doctor")}</div>
+    </div>
+    <div class="sub" style="text-align:right;">
+      <div><b>Date:</b> ${esc(new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }))}</div>
+      <div><b>MRN:</b> ${esc(encDetails?.patient?.mrn || "—")}</div>
+    </div>
+  </div>
 
-  const renderGlobalLabsFeed = () => {
-    const patientIds = queue?.map((enc: any) => enc.patient.patient_id) || [];
-    const filteredOrders = globalLabOrders?.filter((o: any) =>
-      o.category !== "RADIOLOGY" && patientIds.includes(o.patient_id)
-    ) || [];
+  <div class="grid">
+    <div><b>Patient Name:</b> ${esc(journey.patientName)}</div>
+    <div><b>Age / Gender:</b> ${esc(encDetails?.patient?.age != null ? `${encDetails.patient.age} Y` : "—")} / ${esc(encDetails?.patient?.gender || "—")}</div>
+    <div><b>Mobile:</b> ${esc(p360Data?.patient?.mobile || "—")}</div>
+    <div><b>Allergies:</b> ${esc(allergyText.length > 0 ? allergyText.join(", ") : "None recorded")}</div>
+    <div style="grid-column: span 2;"><b>Chief Complaint:</b> ${esc(activeChiefComplaint)}</div>
+  </div>
 
-    return (
-      <div className="space-y-4 text-left animate-in fade-in duration-300">
-        <div className="flex items-center justify-between pb-1 border-b border-black/[0.05]">
-          <div>
-            <h2 className="grad-text-page text-lg font-extrabold flex items-center gap-2">
-              <FlaskConical className="text-[#107C10]" size={20} /> Laboratory Pathology Feed
-            </h2>
-            <p className="text-xs text-slate-400">Track all pathology tests ordered and resulted for your patients today.</p>
-          </div>
-        </div>
+  <h3>Triage Vitals</h3>
+  <div class="grid">
+    <div><b>BP:</b> ${esc(vitals?.bp || "—")}</div>
+    <div><b>Pulse / HR:</b> ${esc(vitals?.heart_rate ? `${vitals.heart_rate} bpm` : "—")}</div>
+    <div><b>SpO₂:</b> ${esc(vitals?.spo2 ? `${vitals.spo2}%` : "—")}</div>
+    <div><b>Temp:</b> ${esc(vitals?.temperature ? `${vitals.temperature} °F` : "—")}</div>
+    <div><b>Weight / Height:</b> ${esc(vitals?.weight_kg ? `${vitals.weight_kg} kg` : "—")} / ${esc(vitals?.height_cm ? `${vitals.height_cm} cm` : "—")}</div>
+    <div><b>BMI:</b> ${esc(bmiVal ? `${bmiVal} kg/m²` : "—")}</div>
+  </div>
 
-        <div className="rounded-2xl border border-black/[0.08] bg-white p-4 shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
-          {filteredOrders.length === 0 ? (
-            <div className="text-center py-10 text-slate-400 font-semibold">No active lab orders found for today.</div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-slate-800 text-[12.5px]">
-                <thead>
-                  <tr className="border-b border-black/[0.08] pb-2 text-[10.5px] font-extrabold uppercase tracking-wider text-slate-400">
-                    <th className="text-left pb-2 pr-3">Token</th>
-                    <th className="text-left pb-2 pr-3">Patient Name</th>
-                    <th className="text-left pb-2 pr-3">Test Name</th>
-                    <th className="text-left pb-2 pr-3">Date</th>
-                    <th className="text-left pb-2 pr-3">Status</th>
-                    <th className="text-right pb-2">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-black/[0.03]">
-                  {filteredOrders.map((o: any) => {
-                    const enc = queue?.find((e: any) => e.patient.patient_id === o.patient_id);
-                    return (
-                      <tr key={o.lab_order_id} className="hover:bg-slate-50/50 transition">
-                        <td className="py-3 pr-3 font-extrabold text-slate-700">
-                          {o.token_number ? `A-${o.token_number}` : "—"}
-                        </td>
-                        <td className="py-3 pr-3 font-bold text-[#0c3b63]">
-                          {o.patient_name}
-                        </td>
-                        <td className="py-3 pr-3 font-semibold text-slate-650">
-                          {o.test_name}
-                        </td>
-                        <td className="py-3 pr-3 text-slate-500">
-                          {o.ordered_ts ? new Date(o.ordered_ts).toLocaleDateString([], { day: '2-digit', month: 'short' }) : "—"}
-                        </td>
-                        <td className="py-3 pr-3">
-                          <span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-extrabold border ${o.status === "RESULTED"
-                            ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20"
-                            : "bg-amber-500/10 text-amber-600 border-amber-500/20"
-                            }`}>
-                            {o.status === "RESULTED" ? "Resulted" : "Pending"}
-                          </span>
-                        </td>
-                        <td className="py-3 text-right">
-                          <button
-                            type="button"
-                            onClick={() => enc && handleSelectPatientWithTab(enc, "labs")}
-                            className="bg-[#107C10] hover:bg-[#107C10]/90 text-white font-extrabold text-[11px] py-1 px-3 rounded-lg transition"
-                          >
-                            View Result →
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      </div>
-    );
-  };
+  <h3>Rx — Prescribed Medications</h3>
+  <table>
+    <thead><tr><th>Medicine</th><th>Dosage</th><th>Frequency</th><th>Duration</th></tr></thead>
+    <tbody>${medsList}</tbody>
+  </table>
 
-  const renderGlobalRadiologyFeed = () => {
-    const patientIds = queue?.map((enc: any) => enc.patient.patient_id) || [];
-    const filteredOrders = globalLabOrders?.filter((o: any) =>
-      o.category === "RADIOLOGY" && patientIds.includes(o.patient_id)
-    ) || [];
+  <h3>Investigations Ordered</h3>
+  <ul style="font-size:12.5px; margin: 4px 0 12px 18px;">${labsList}</ul>
 
-    return (
-      <div className="space-y-4 text-left animate-in fade-in duration-300">
-        <div className="flex items-center justify-between pb-1 border-b border-black/[0.05]">
-          <div>
-            <h2 className="grad-text-page text-lg font-extrabold flex items-center gap-2">
-              <ScanLine className="text-[#038387]" size={20} /> Radiology Imaging Feed
-            </h2>
-            <p className="text-xs text-slate-400">Review CT, MRI, and X-ray imaging reports and active PACS scans.</p>
-          </div>
-        </div>
+  <h3>Clinical Advice &amp; Follow-Up</h3>
+  <div class="box">${esc(adviceNotes?.trim() || "Follow prescribed regimen and report if symptoms worsen.")}</div>
 
-        <div className="rounded-2xl border border-black/[0.08] bg-white p-4 shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
-          {filteredOrders.length === 0 ? (
-            <div className="text-center py-10 text-slate-400 font-semibold">No active imaging orders found.</div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-slate-800 text-[12.5px]">
-                <thead>
-                  <tr className="border-b border-black/[0.08] pb-2 text-[10.5px] font-extrabold uppercase tracking-wider text-slate-400">
-                    <th className="text-left pb-2 pr-3">Token</th>
-                    <th className="text-left pb-2 pr-3">Patient Name</th>
-                    <th className="text-left pb-2 pr-3">Scan Type</th>
-                    <th className="text-left pb-2 pr-3">Date</th>
-                    <th className="text-left pb-2 pr-3">Severity</th>
-                    <th className="text-left pb-2 pr-3">Status</th>
-                    <th className="text-right pb-2">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-black/[0.03]">
-                  {filteredOrders.map((o: any) => {
-                    const enc = queue?.find((e: any) => e.patient.patient_id === o.patient_id);
-                    const aiFlag = o.ai_analysis_summary?.includes("HIGH") ? "HIGH" : o.ai_analysis_summary?.includes("MODERATE") ? "MODERATE" : "NORMAL";
-                    return (
-                      <tr key={o.lab_order_id} className="hover:bg-slate-50/50 transition">
-                        <td className="py-3 pr-3 font-extrabold text-slate-700">
-                          {o.token_number ? `A-${o.token_number}` : "—"}
-                        </td>
-                        <td className="py-3 pr-3 font-bold text-[#0c3b63]">
-                          {o.patient_name}
-                        </td>
-                        <td className="py-3 pr-3 font-semibold text-slate-650">
-                          {o.test_name}
-                        </td>
-                        <td className="py-3 pr-3 text-slate-500">
-                          {o.ordered_ts ? new Date(o.ordered_ts).toLocaleDateString([], { day: '2-digit', month: 'short' }) : "—"}
-                        </td>
-                        <td className="py-3 pr-3">
-                          {o.status === "RESULTED" && (
-                            <span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-extrabold border ${aiFlag === "HIGH"
-                              ? "bg-rose-500/10 text-rose-600 border-rose-500/20"
-                              : aiFlag === "MODERATE"
-                                ? "bg-amber-500/10 text-amber-600 border-amber-500/20"
-                                : "bg-emerald-500/10 text-emerald-600 border-emerald-500/20"
-                              }`}>
-                              {aiFlag}
-                            </span>
-                          )}
-                          {o.status !== "RESULTED" && <span className="text-slate-400">—</span>}
-                        </td>
-                        <td className="py-3 pr-3">
-                          <span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-extrabold border ${o.status === "RESULTED"
-                            ? "bg-sky-500/10 text-sky-600 border-sky-500/20"
-                            : "bg-amber-500/10 text-amber-600 border-amber-500/20"
-                            }`}>
-                            {o.status === "RESULTED" ? "Resulted" : "Pending"}
-                          </span>
-                        </td>
-                        <td className="py-3 text-right">
-                          <button
-                            type="button"
-                            onClick={() => enc && handleSelectPatientWithTab(enc, "imaging")}
-                            className="bg-[#038387] hover:bg-[#038387]/90 text-white font-extrabold text-[11px] py-1 px-3 rounded-lg transition"
-                          >
-                            View PACS Scan →
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      </div>
-    );
-  };
-
-  const renderGlobalPrescriptionsFeed = () => {
-    const patientIds = queue?.map((enc: any) => enc.patient.patient_id) || [];
-    const filteredPrescriptions = globalPrescriptions?.filter((rx: any) =>
-      patientIds.includes(rx.patient_id)
-    ) || [];
-
-    return (
-      <div className="space-y-4 text-left animate-in fade-in duration-300">
-        <div className="flex items-center justify-between pb-1 border-b border-black/[0.05]">
-          <div>
-            <h2 className="grad-text-page text-lg font-extrabold flex items-center gap-2">
-              <Pill className="text-[#CA5010]" size={20} /> Clinical Prescriptions Feed
-            </h2>
-            <p className="text-xs text-slate-400">Review, modify, or authorize active patient prescriptions and pharmacotherapy orders.</p>
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-black/[0.08] bg-white p-4 shadow-[0_2px_12px_rgba(0,0,0,0.02)]">
-          {filteredPrescriptions.length === 0 ? (
-            <div className="text-center py-10 text-slate-400 font-semibold">No active prescriptions found.</div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-slate-800 text-[12.5px]">
-                <thead>
-                  <tr className="border-b border-black/[0.08] pb-2 text-[10.5px] font-extrabold uppercase tracking-wider text-slate-400">
-                    <th className="text-left pb-2 pr-3">Patient Name</th>
-                    <th className="text-left pb-2 pr-3">Meds Summary</th>
-                    <th className="text-left pb-2 pr-3">Date</th>
-                    <th className="text-left pb-2 pr-3">Status</th>
-                    <th className="text-right pb-2">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-black/[0.03]">
-                  {filteredPrescriptions.map((rx: any) => {
-                    const enc = queue?.find((e: any) => e.patient.patient_id === rx.patient_id);
-                    const medsSummary = rx.items?.map((it: any) => it.drug_name).join(", ") || "No items";
-                    return (
-                      <tr key={rx.rx_id} className="hover:bg-slate-50/50 transition">
-                        <td className="py-3 pr-3 font-bold text-[#0c3b63]">
-                          {rx.patient_name}
-                        </td>
-                        <td className="py-3 pr-3 font-semibold text-slate-650 max-w-[280px] truncate" title={medsSummary}>
-                          {medsSummary}
-                        </td>
-                        <td className="py-3 pr-3 text-slate-500">
-                          {rx.created_ts ? new Date(rx.created_ts).toLocaleDateString([], { day: '2-digit', month: 'short' }) : "—"}
-                        </td>
-                        <td className="py-3 pr-3">
-                          <span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-extrabold border ${rx.status === "APPROVED" || rx.status === "PREPAID" || rx.status === "DISPENSED"
-                            ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20"
-                            : "bg-amber-500/10 text-amber-600 border-amber-500/20"
-                            }`}>
-                            {rx.status}
-                          </span>
-                        </td>
-                        <td className="py-3 text-right">
-                          <button
-                            type="button"
-                            onClick={() => enc && handleSelectPatientWithTab(enc, "medications")}
-                            className="bg-[#CA5010] hover:bg-[#CA5010]/90 text-white font-extrabold text-[11px] py-1 px-3 rounded-lg transition"
-                          >
-                            Review Rx →
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      </div>
-    );
+  <div class="sign">
+    <div>Generated via CliniQ Smart Hospital OPD</div>
+    <div style="text-align:right; border-top: 1px solid #64748b; padding-top: 4px; min-width: 210px;">
+      <b>${esc(journey.doctorName || osSession?.name || "Consulting Physician")}</b><br/>
+      Signature &amp; Medical Reg. No.
+    </div>
+  </div>
+</body>
+</html>`);
+    win.document.close();
+    win.focus();
+    setTimeout(() => win.print(), 250);
   };
 
   // Moved patient selection check below global view routing to allow direct global workspace rendering
@@ -966,14 +723,14 @@ export default function DoctorWorkspace() {
                 <div className="mb-3 rounded-xl border border-sky-200 bg-sky-50/70 px-3.5 py-2 text-xs font-bold text-[#0c3b63] flex items-center justify-between gap-2">
                   <span className="flex items-center gap-2">
                     <Eye size={14} className="text-[#0078d4] shrink-0" />
-                    Read-Only Chart View ({osSession?.name || "Clinical Staff"} · {osSession?.roleLabel || osSession?.role || "Nurse"}) — Editing is restricted to Triage.
+                    Read-Only Chart View ({osSession?.name || "Clinical Staff"} · {osSession?.roleLabel || osSession?.role || "Nurse"}) — Editing is restricted to Triage Workspace.
                   </span>
                 </div>
               )}
 
               {/* Title Header Row with Actions */}
-              <div className="mb-4 flex items-center justify-between pb-3 border-b border-black/[0.05]">
-                <div className="flex items-center gap-2">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-black/[0.05]">
+                <div className="flex flex-wrap items-center gap-2">
                   <h2 className="text-[15.5px] font-extrabold text-[#0c3b63]">Patient 360 – Clinical Workspace</h2>
                   <span
                     className="flex items-center gap-1 rounded-full px-2 py-0.5 text-[9.5px] font-extrabold border"
@@ -987,6 +744,14 @@ export default function DoctorWorkspace() {
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={handlePrintOpdCaseSheet}
+                    className="flex items-center gap-1 rounded-lg border border-black/[0.08] bg-white hover:bg-slate-50 px-2.5 py-1.5 text-[11.5px] font-extrabold text-[#0c3b63] transition shadow-[0_1px_2px_rgba(0,0,0,0.02)]"
+                    title="Print Indian OPD Case Sheet & Prescription"
+                  >
+                    <Printer size={13} className="text-[#0078d4]" /> Print OPD Rx
+                  </button>
                   <button
                     type="button"
                     onClick={() => setTab("overview")}
@@ -1068,8 +833,8 @@ export default function DoctorWorkspace() {
                   <div className="grid gap-4 lg:grid-cols-[1.15fr_1fr] border-b border-black/[0.05] pb-4">
 
                     {/* Left Column: Demographics Details Box */}
-                    <div className="flex gap-4 text-left items-start">
-                      <div className="grid h-[92px] w-[92px] shrink-0 place-items-center rounded-2xl border border-black/[0.06] bg-slate-50 text-[30px] font-extrabold text-[#0078d4] shadow-inner">
+                    <div className="flex flex-col sm:flex-row gap-4 text-left items-start">
+                      <div className="grid h-[76px] w-[76px] sm:h-[92px] sm:w-[92px] shrink-0 place-items-center rounded-2xl border border-black/[0.06] bg-slate-50 text-[26px] sm:text-[30px] font-extrabold text-[#0078d4] shadow-inner">
                         {initials}
                       </div>
                       <div className="min-w-0 flex-1">
@@ -1100,7 +865,7 @@ export default function DoctorWorkspace() {
                         <div className="mt-0.5 text-[14px] font-bold text-slate-500 leading-tight">
                           {[
                             encDetails?.patient?.age != null ? `${encDetails.patient.age} Y` : null,
-                            encDetails?.patient?.gender === "Female" ? "Female" : "Male",
+                            encDetails?.patient?.gender || null,
                             encDetails?.patient?.mrn ? `MRN: ${encDetails.patient.mrn}` : null,
                           ].filter(Boolean).join(" · ")}
                         </div>
@@ -1242,7 +1007,7 @@ export default function DoctorWorkspace() {
 
                           {/* Current Problems */}
                           <div className={`${cardClass}`}>
-                            <PanelHead title="Current Problems" action="View All" onAction={() => setTab("overview")} />
+                            <PanelHead title="Current Problems" action="View All" onAction={() => setTab("care_plan")} />
                             <div className="mb-2.5 rounded-lg border border-sky-200 bg-sky-50/70 p-2.5">
                               <div className="text-[10px] font-black uppercase tracking-wider text-[#0078d4]">Presenting Acute Complaint</div>
                               <div className="text-[13.5px] font-extrabold text-slate-850 mt-0.5">
@@ -1265,21 +1030,25 @@ export default function DoctorWorkspace() {
                           <div className={`${cardClass}`}>
                             <PanelHead title="Recent Vitals" action="View Trends" onAction={() => setTab("vitals")} />
                             <div className="space-y-2">
-                              {[
-                                { label: "BP", value: p360Data?.latest_vitals?.bp || "—", color: "#0078d4" },
-                                { label: "HR", value: p360Data?.latest_vitals?.heart_rate ? `${p360Data.latest_vitals.heart_rate} bpm` : "—", color: "#D13438" },
-                                { label: "SpO₂", value: p360Data?.latest_vitals?.spo2 ? `${p360Data.latest_vitals.spo2}%` : "—", color: "#16a34a" },
-                                { label: "Temp", value: p360Data?.latest_vitals?.temperature ? `${p360Data.latest_vitals.temperature}°F` : "—", color: "#CA5010" },
-                                { label: "RR", value: p360Data?.latest_vitals?.respiratory_rate ? `${p360Data.latest_vitals.respiratory_rate} /min` : "—", color: "#8764B8" },
-                                { label: "Weight", value: p360Data?.latest_vitals?.weight_kg ? `${p360Data.latest_vitals.weight_kg} kg` : "—", color: "#038387" },
-                                { label: "Height", value: p360Data?.latest_vitals?.height_cm ? `${p360Data.latest_vitals.height_cm} cm` : "—", color: "#0078d4" },
-                              ].map((v) => (
-                                <div key={v.label} className="flex items-center justify-between text-[11.5px] font-semibold text-slate-600">
-                                  <span className="text-slate-400 font-bold w-10">{v.label}</span>
-                                  <span className="text-slate-700 flex-1">{v.value}</span>
-                                  <Spark color={v.color} seed={`${v.label}-${v.value}`} />
-                                </div>
-                              ))}
+                              {(() => {
+                                const w = Number(p360Data?.latest_vitals?.weight_kg);
+                                const hm = Number(p360Data?.latest_vitals?.height_cm) / 100;
+                                const bmi = w > 0 && hm > 0 ? (w / (hm * hm)).toFixed(1) : null;
+                                return [
+                                  { label: "BP", value: p360Data?.latest_vitals?.bp || "—" },
+                                  { label: "HR", value: p360Data?.latest_vitals?.heart_rate ? `${p360Data.latest_vitals.heart_rate} bpm` : "—" },
+                                  { label: "SpO₂", value: p360Data?.latest_vitals?.spo2 ? `${p360Data.latest_vitals.spo2}%` : "—" },
+                                  { label: "Temp", value: p360Data?.latest_vitals?.temperature ? `${p360Data.latest_vitals.temperature}°F` : "—" },
+                                  { label: "RR", value: p360Data?.latest_vitals?.respiratory_rate ? `${p360Data.latest_vitals.respiratory_rate} /min` : "—" },
+                                  { label: "Wt/Ht", value: w > 0 || hm > 0 ? `${w > 0 ? `${w} kg` : "—"} / ${hm > 0 ? `${p360Data?.latest_vitals?.height_cm} cm` : "—"}` : "—" },
+                                  { label: "BMI", value: bmi ? `${bmi} kg/m²` : "—" },
+                                ].map((v) => (
+                                  <div key={v.label} className="flex items-center justify-between text-[11.5px] font-semibold text-slate-600 border-b border-black/[0.03] last:border-b-0 pb-1 last:pb-0">
+                                    <span className="text-slate-400 font-bold w-14 shrink-0">{v.label}</span>
+                                    <span className="text-slate-800 font-bold text-right">{v.value}</span>
+                                  </div>
+                                ));
+                              })()}
                             </div>
                           </div>
 
@@ -1322,24 +1091,43 @@ export default function DoctorWorkspace() {
 
                           {/* Care Team */}
                           <div className={`${cardClass}`}>
-                            <PanelHead title="Care Team" action="View All" onAction={() => setTab("care_plan")} />
-                            <div className="space-y-2 h-[120px] overflow-y-auto pr-1">
-                              <div className="flex items-center gap-2">
-                                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[#0078d4]/10 text-[10px] font-bold text-[#0078d4]">{journey.doctorName ? journey.doctorName.split(" ").slice(-1)[0][0] : "D"}</span>
-                                <div className="min-w-0 flex-1">
-                                  <div className="truncate text-[12px] font-extrabold text-slate-700">{journey.doctorName || encDetails?._doctorName || "Attending Physician"}</div>
-                                  <div className="text-[10px] text-slate-400 font-bold">Attending Physician</div>
-                                </div>
-                                <span className="text-[9px] bg-emerald-500/10 text-emerald-600 font-extrabold px-1.5 py-0.5 rounded">Active</span>
-                              </div>
-                              <div className="flex items-center gap-2">
-                                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-emerald-500/10 text-[10px] font-bold text-emerald-600">{encDetails?.triage?.edited_by_user ? encDetails.triage.edited_by_user.split(" ").slice(-1)[0][0] : "T"}</span>
-                                <div className="min-w-0 flex-1">
-                                  <div className="truncate text-[12px] font-extrabold text-slate-700">{encDetails?.triage?.edited_by_user || "Triage Team"}</div>
-                                  <div className="text-[10px] text-slate-400 font-bold">Triage Clinician</div>
-                                </div>
-                                <span className="text-[9px] bg-slate-500/10 text-slate-500 font-extrabold px-1.5 py-0.5 rounded">Intake</span>
-                              </div>
+                            <PanelHead title="Care Team" action="View All" onAction={() => setTab("timeline")} />
+                            <div className="space-y-2 max-h-[140px] overflow-y-auto pr-1">
+                              {p360Data?.care_team && p360Data.care_team.length > 0 ? (
+                                p360Data.care_team.map((member: any, idx: number) => (
+                                  <div key={member.staff_id || idx} className="flex items-center gap-2">
+                                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[#0078d4]/10 text-[10px] font-bold text-[#0078d4]">
+                                      {member.name ? member.name.split(" ").slice(-1)[0][0] : "C"}
+                                    </span>
+                                    <div className="min-w-0 flex-1">
+                                      <div className="truncate text-[12px] font-extrabold text-slate-700">{member.name}</div>
+                                      <div className="text-[10px] text-slate-400 font-bold truncate">{member.role_title || member.department || member.role}</div>
+                                    </div>
+                                    <span className="text-[9px] bg-emerald-500/10 text-emerald-600 font-extrabold px-1.5 py-0.5 rounded shrink-0">
+                                      {member.badge || "Active"}
+                                    </span>
+                                  </div>
+                                ))
+                              ) : (
+                                <>
+                                  <div className="flex items-center gap-2">
+                                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[#0078d4]/10 text-[10px] font-bold text-[#0078d4]">{journey.doctorName ? journey.doctorName.split(" ").slice(-1)[0][0] : "D"}</span>
+                                    <div className="min-w-0 flex-1">
+                                      <div className="truncate text-[12px] font-extrabold text-slate-700">{journey.doctorName || encDetails?._doctorName || "Attending Physician"}</div>
+                                      <div className="text-[10px] text-slate-400 font-bold">Attending Physician</div>
+                                    </div>
+                                    <span className="text-[9px] bg-emerald-500/10 text-emerald-600 font-extrabold px-1.5 py-0.5 rounded">Active</span>
+                                  </div>
+                                  <div className="flex items-center gap-2">
+                                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-emerald-500/10 text-[10px] font-bold text-emerald-600">{encDetails?.triage?.edited_by_user ? encDetails.triage.edited_by_user.split(" ").slice(-1)[0][0] : "T"}</span>
+                                    <div className="min-w-0 flex-1">
+                                      <div className="truncate text-[12px] font-extrabold text-slate-700">{encDetails?.triage?.edited_by_user || "Triage Team"}</div>
+                                      <div className="text-[10px] text-slate-400 font-bold">Triage Clinician</div>
+                                    </div>
+                                    <span className="text-[9px] bg-slate-500/10 text-slate-500 font-extrabold px-1.5 py-0.5 rounded">Intake</span>
+                                  </div>
+                                </>
+                              )}
                             </div>
                           </div>
 
@@ -1352,25 +1140,30 @@ export default function DoctorWorkspace() {
                     {tab === "vitals" && (
                       <div className="space-y-4 animate-in fade-in duration-200">
                         {p360Data?.latest_vitals ? (
-                          <div className="grid gap-2.5 grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
-                            {[
-                              { label: "Blood Pressure", value: p360Data.latest_vitals.bp || "—", unit: "mmHg", color: "#0078d4" },
-                              { label: "Heart Rate", value: p360Data.latest_vitals.heart_rate != null ? String(p360Data.latest_vitals.heart_rate) : "—", unit: "bpm", color: "#D13438" },
-                              { label: "SpO₂", value: p360Data.latest_vitals.spo2 != null ? `${p360Data.latest_vitals.spo2}%` : "—", unit: "%", color: "#16a34a" },
-                              { label: "Temperature", value: p360Data.latest_vitals.temperature != null ? `${p360Data.latest_vitals.temperature}°F` : "—", unit: "°F", color: "#CA5010" },
-                              { label: "Resp Rate", value: p360Data.latest_vitals.respiratory_rate != null ? String(p360Data.latest_vitals.respiratory_rate) : "—", unit: "/min", color: "#8764B8" },
-                              { label: "Weight", value: p360Data.latest_vitals.weight_kg != null ? String(p360Data.latest_vitals.weight_kg) : "—", unit: "kg", color: "#038387" },
-                              { label: "Height", value: p360Data.latest_vitals.height_cm != null ? String(p360Data.latest_vitals.height_cm) : "—", unit: "cm", color: "#0078d4" },
-                            ].map((v) => (
-                              <div key={v.label} className={`${cardClass} p-3 flex flex-col justify-between h-[100px]`}>
-                                <div className="flex items-center justify-between text-slate-500 font-bold text-[11px]">{v.label}</div>
-                                <div className="mt-1 flex items-baseline gap-1">
-                                  <span className="text-[20px] font-extrabold text-slate-800" style={{ fontVariantNumeric: "tabular-nums" }}>{v.value}</span>
-                                  <span className="text-[11px] text-slate-400 font-semibold">{v.unit}</span>
+                          <div className="grid gap-2.5 grid-cols-2 sm:grid-cols-4">
+                            {(() => {
+                              const w = Number(p360Data.latest_vitals.weight_kg);
+                              const hm = Number(p360Data.latest_vitals.height_cm) / 100;
+                              const bmi = w > 0 && hm > 0 ? (w / (hm * hm)).toFixed(1) : null;
+                              return [
+                                { label: "Blood Pressure", value: p360Data.latest_vitals.bp || "—", unit: "mmHg", color: "#0078d4" },
+                                { label: "Heart Rate", value: p360Data.latest_vitals.heart_rate != null ? String(p360Data.latest_vitals.heart_rate) : "—", unit: "bpm", color: "#D13438" },
+                                { label: "SpO₂", value: p360Data.latest_vitals.spo2 != null ? `${p360Data.latest_vitals.spo2}%` : "—", unit: "%", color: "#16a34a" },
+                                { label: "Temperature", value: p360Data.latest_vitals.temperature != null ? `${p360Data.latest_vitals.temperature}°F` : "—", unit: "°F", color: "#CA5010" },
+                                { label: "Resp Rate", value: p360Data.latest_vitals.respiratory_rate != null ? String(p360Data.latest_vitals.respiratory_rate) : "—", unit: "/min", color: "#8764B8" },
+                                { label: "Weight", value: p360Data.latest_vitals.weight_kg != null ? String(p360Data.latest_vitals.weight_kg) : "—", unit: "kg", color: "#038387" },
+                                { label: "Height", value: p360Data.latest_vitals.height_cm != null ? String(p360Data.latest_vitals.height_cm) : "—", unit: "cm", color: "#0078d4" },
+                                { label: "BMI", value: bmi || "—", unit: "kg/m²", color: "#0f766e" },
+                              ].map((v) => (
+                                <div key={v.label} className={`${cardClass} p-3 flex flex-col justify-between min-h-[86px]`}>
+                                  <div className="flex items-center justify-between text-slate-500 font-bold text-[11px]">{v.label}</div>
+                                  <div className="mt-1 flex items-baseline gap-1">
+                                    <span className="text-[20px] font-extrabold text-slate-800" style={{ fontVariantNumeric: "tabular-nums" }}>{v.value}</span>
+                                    <span className="text-[11px] text-slate-400 font-semibold">{v.unit}</span>
+                                  </div>
                                 </div>
-                                <Spark color={v.color} seed={`${v.label}-${v.value}`} />
-                              </div>
-                            ))}
+                              ));
+                            })()}
                           </div>
                         ) : (
                           <div className={`${cardClass} text-center py-6 text-slate-400 font-semibold`}>No vitals recorded for this visit.</div>
@@ -1448,7 +1241,6 @@ export default function DoctorWorkspace() {
                                   <th className={cellHead}>Unit</th>
                                   <th className={cellHead}>Reference Range</th>
                                   <th className={cellHead}>Status</th>
-                                  <th className={cellHead}>Trend</th>
                                   <th className="pb-1.5 font-bold">Collected On</th>
                                 </tr>
                               </thead>
@@ -1477,14 +1269,13 @@ export default function DoctorWorkspace() {
                                           <Tag tone={isAbnormal ? "amber" : "green"}>{l.flag === "N" ? "Normal" : l.flag}</Tag>
                                         )}
                                       </td>
-                                      <td className="py-2.5 pr-3"><Spark color={tone} /></td>
                                       <td className="py-2.5 text-slate-400">{l.date}</td>
                                     </tr>
                                   );
                                 })}
                                 {recentLabs.length === 0 && (
                                   <tr>
-                                    <td colSpan={7} className="py-6 text-center text-slate-400 font-medium italic">No lab results found.</td>
+                                    <td colSpan={6} className="py-6 text-center text-slate-400 font-medium italic">No lab results found.</td>
                                   </tr>
                                 )}
                               </tbody>
@@ -1575,7 +1366,7 @@ export default function DoctorWorkspace() {
                                   </button>
                                 );
                               })}
-                              {recentImaging.length === 0 && <div className="text-slate-400 font-medium italic py-6 col-span-3 text-center">No imaging records.</div>}
+                              {recentImaging.length === 0 && <div className="text-slate-400 font-medium italic py-6 col-span-full text-center">No imaging records.</div>}
                             </div>
                           </div>
 
@@ -1776,10 +1567,15 @@ export default function DoctorWorkspace() {
                                 className="input w-full p-3 border border-black/[0.08] bg-white rounded-xl text-xs outline-none focus:border-[#0078d4]"
                                 rows={4}
                                 value={adviceNotes}
-                                onChange={(e) => { setAdviceNotes(e.target.value); setNotesSuccess(false); }}
+                                onChange={(e) => { setAdviceNotes(e.target.value); setNotesDirty(true); setNotesSuccess(false); }}
                                 placeholder="Enter active clinical advice..."
                               />
-                              <div className="flex justify-end gap-1.5">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                {notesSuccess ? (
+                                  <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700">
+                                    <CheckCircle2 size={14} className="text-emerald-600" /> Consultation notes saved to encounter record.
+                                  </span>
+                                ) : <span />}
                                 <button type="button" onClick={handleSaveNotes} disabled={savingNotes} className="bg-[#0078d4] hover:bg-[#0078d4]/90 text-white-force font-extrabold px-4 py-2 rounded-xl text-xs">
                                   {savingNotes ? "Saving..." : "Save Notes"}
                                 </button>
@@ -1833,7 +1629,7 @@ export default function DoctorWorkspace() {
                 </div>
               </div>
               <p className="text-[11px] text-slate-500 leading-relaxed">
-                Lab ordering, e-prescribing, clinical notes, and discharge controls are restricted to consulting physicians. Use the <b>Triage</b> tab to update triage vitals &amp; ESI acuity.
+                Lab ordering, e-prescribing, clinical notes, and discharge controls are restricted to consulting physicians. Use the <b>Triage</b> workspace in navigation to update triage vitals &amp; ESI acuity.
               </p>
             </div>
           ) : (
@@ -1979,16 +1775,16 @@ export default function DoctorWorkspace() {
             </div>
 
             {/* Modal Body */}
-            <div className="flex-1 p-4 bg-slate-100 overflow-y-auto max-h-[70vh] min-h-[500px]">
+            <div className="flex-1 p-3 sm:p-4 bg-slate-100 overflow-y-auto max-h-[70vh] min-h-[280px] sm:min-h-[420px]">
               <iframe
                 src={selectedDoc.uri}
                 title={selectedDoc.title}
-                className="w-full h-[550px] rounded-xl bg-white border border-black/[0.08]"
+                className="w-full h-[55vh] min-h-[260px] sm:h-[550px] rounded-xl bg-white border border-black/[0.08]"
               />
             </div>
 
             {/* Modal Footer */}
-            <div className="flex items-center justify-between border-t border-black/10 px-5 py-3.5 bg-slate-50">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-black/10 px-4 sm:px-5 py-3.5 bg-slate-50">
               <span className="text-[10.5px] text-slate-400 font-semibold truncate">
                 💡 Document URL: <a href={selectedDoc.uri} target="_blank" rel="noopener noreferrer" className="text-[#0078d4] hover:underline font-bold">{selectedDoc.uri}</a>
               </span>

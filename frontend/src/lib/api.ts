@@ -161,8 +161,10 @@ export const api = {
     post<any>("/api/v1/lab-orders", { encounter_id, tests, ordered_by: ordered_by || undefined }),
   publishResult: (lab_order_id: string) =>
     post<any>(`/api/v1/lab-orders/${lab_order_id}/publish-result`),
-  confirmLabOrder: (lab_order_id: string) =>
-    post<any>(`/api/v1/lab-orders/${lab_order_id}/confirm`),
+  confirmLabOrder: (lab_order_id: string, method?: "CASH" | "UPI" | "CARD") =>
+    post<any>(`/api/v1/lab-orders/${lab_order_id}/confirm`, method ? { method } : undefined),
+  holdForLabs: (encounter_id: string) =>
+    post<any>(`/api/v1/encounters/${encounter_id}/hold-for-labs`),
   collectLabSample: (lab_order_id: string) =>
     post<any>(`/api/v1/lab-orders/${lab_order_id}/collect-sample`),
   clearLabAttachment: (lab_order_id: string) =>
@@ -257,6 +259,9 @@ export const api = {
 
   // admin & auth
   adminDoctors: () => get<any[]>("/api/v1/admin/doctors"),
+  adminPatients: (q = "") => get<any[]>(`/api/v1/admin/patients${q ? `?q=${encodeURIComponent(q)}` : ""}`),
+  updatePatientCredentials: (patient_id: string, body: { password: string; mobile?: string; email?: string }) =>
+    put<any>(`/api/v1/admin/patients/${patient_id}/credentials`, body),
   activeEncounters: () => get<any[]>("/api/v1/admin/encounters/active"),
   registerDoctor: (body: any) => post<any>("/api/v1/admin/doctors", body),
   updateDoctor: (doctor_id: string, body: any) => put<any>(`/api/v1/admin/doctors/${doctor_id}`, body),

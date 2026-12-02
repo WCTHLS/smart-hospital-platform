@@ -1,8 +1,7 @@
 import { useState, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
-  HeartPulse, Search, Plus, Sparkles, Bell, ChevronDown,
+  HeartPulse, Search, Plus, Sparkles, ChevronDown,
   LayoutDashboard, Boxes, FileText, Receipt, ArrowLeftRight, RefreshCw,
   Users, Folder, CalendarX, QrCode, FileSpreadsheet, TrendingUp,
   AlertTriangle, CheckSquare, MessageSquare, Settings, Building2,
@@ -11,9 +10,7 @@ import {
   ChevronLeft, ChevronRight, CheckCircle2, RotateCcw, Truck, CornerDownLeft
 } from "lucide-react";
 import { api } from "../../lib/api";
-import { getOsSession, clearOsSession, osInitials } from "../os/osSession";
 export default function InventoryWorkspace() {
-  const navigate = useNavigate();
 
   // Top nav & filters state
   const [searchQuery, setSearchQuery] = useState("");
@@ -25,28 +22,6 @@ export default function InventoryWorkspace() {
   const [copilotExpanded, setCopilotExpanded] = useState(false);
   const [copilotInput, setCopilotInput] = useState("");
   const [copilotChat, setCopilotChat] = useState<Array<{ role: "user" | "ai"; text: string }>>([]);
-  const [userDropdownOpen, setUserDropdownOpen] = useState(false);
-  const [notificationsOpen, setNotificationsOpen] = useState(false);
-
-
-  // Dynamic user profile from logged-in session
-  const currentUser = useMemo(() => {
-    const osSession = getOsSession();
-    if (osSession?.name) {
-      return {
-        name: osSession.name,
-        role: osSession.roleLabel || osSession.role || "Inventory Manager",
-        initials: osInitials(osSession.name),
-        email: `${osSession.name.toLowerCase().replace(/[^a-z0-9]/g, "")}@cliniq.hospital`,
-      };
-    }
-    return {
-      name: "Inventory Desk",
-      role: "Inventory Manager",
-      initials: "IN",
-      email: "inventory@cliniq.hospital",
-    };
-  }, []);
 
   // Live tasks derived when user checks them off
   const [tasks, setTasks] = useState([
@@ -156,136 +131,38 @@ export default function InventoryWorkspace() {
   };
 
   return (
-    <div className="flex h-screen w-full flex-col overflow-hidden bg-[#f4f6f9] text-[#1e293b] font-sans">
-      {/* ========================================================================= TOP NAVIGATION BAR */}
-      <header className="flex h-14 w-full shrink-0 items-center justify-between border-b border-[#e2e8f0] bg-white px-4">
-        {/* Brand & Logo */}
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => navigate("/os")}
-            className="flex items-center gap-2 text-left"
-            title="ClinIQ Smart Hospital OS"
-          >
-            <div className="grid h-8 w-8 place-items-center rounded-lg border border-[#cbd5e1] bg-white text-[#0284c7] shadow-sm">
-              <Boxes size={18} className="text-[#0284c7]" />
-            </div>
-            <div className="leading-tight">
-              <div className="flex items-center gap-1 text-[15px] font-bold tracking-tight text-[#0f172a]">
-                ClinIQ
-              </div>
-              <div className="text-[10px] font-medium text-[#64748b]">Smart Hospital OS</div>
-            </div>
-          </button>
-        </div>
-
-        {/* Global Search Bar */}
-        <div className="relative mx-3 flex max-w-sm flex-1 items-center">
+    <div className="flex w-full flex-col gap-3 text-[#1e293b] font-sans">
+      {/* Compact Workspace Toolbar */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-2xl border border-[#e2e8f0] bg-white px-4 py-2.5 shadow-2xs">
+        <div className="relative flex flex-1 max-w-md items-center">
           <Search size={14} className="absolute left-3 text-[#94a3b8]" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search items, categories, suppliers, orders..."
-            className="h-8 w-full rounded-lg border border-[#e2e8f0] bg-[#f8fafc] pl-8 pr-12 text-xs text-[#334155] placeholder-[#94a3b8] outline-none transition focus:border-[#0284c7] focus:bg-white focus:ring-1 focus:ring-[#0284c7]"
+            className="h-8 w-full rounded-lg border border-[#e2e8f0] bg-[#f8fafc] pl-8 pr-3 text-xs text-[#334155] placeholder-[#94a3b8] outline-none transition focus:border-[#0284c7] focus:bg-white focus:ring-1 focus:ring-[#0284c7]"
           />
-          <span className="absolute right-2.5 rounded border border-[#cbd5e1] bg-white px-1.5 py-0.5 text-[9.5px] font-semibold text-[#94a3b8]">
-            ⌘ K
-          </span>
         </div>
-
-        {/* Quick Top Metric Badges */}
-        <div className="hidden items-center gap-3 xl:flex">
-          {/* Total Items */}
-          <div className="border-r border-[#e2e8f0] pr-3 text-left">
-            <div className="text-[9.5px] font-medium text-[#64748b]">Total Items</div>
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-[12.5px] font-bold text-[#0f172a]">{Number(kpis.totalItems).toLocaleString()}</span>
-              <button
-                type="button"
-                onClick={() => setWorklistTab("ALL")}
-                className="text-[9.5px] font-medium text-[#0284c7] hover:underline"
-              >
-                View All
-              </button>
-            </div>
-          </div>
-
-          {/* Low Stock */}
-          <div className="border-r border-[#e2e8f0] pr-3 text-left">
-            <div className="text-[9.5px] font-medium text-[#64748b]">Low Stock</div>
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-[12.5px] font-bold text-[#e11d48]">{tabCounts.low}</span>
-              <button
-                type="button"
-                onClick={() => setWorklistTab("LOW_STOCK")}
-                className="text-[9.5px] font-medium text-[#0284c7] hover:underline"
-              >
-                View List
-              </button>
-            </div>
-          </div>
-
-          {/* Out of Stock */}
-          <div className="border-r border-[#e2e8f0] pr-3 text-left">
-            <div className="text-[9.5px] font-medium text-[#64748b]">Out of Stock</div>
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-[12.5px] font-bold text-[#e11d48]">{tabCounts.out}</span>
-              <button
-                type="button"
-                onClick={() => setWorklistTab("OUT_OF_STOCK")}
-                className="text-[9.5px] font-medium text-[#0284c7] hover:underline"
-              >
-                View List
-              </button>
-            </div>
-          </div>
-
-          {/* Expiring Soon */}
-          <div className="border-r border-[#e2e8f0] pr-3 text-left">
-            <div className="text-[9.5px] font-medium text-[#64748b]">Expiring Soon</div>
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-[12.5px] font-bold text-[#f59e0b]">{tabCounts.expiring}</span>
-              <button
-                type="button"
-                onClick={() => setWorklistTab("EXPIRING")}
-                className="text-[9.5px] font-medium text-[#0284c7] hover:underline"
-              >
-                View List
-              </button>
-            </div>
-          </div>
-
-          {/* Total Value */}
-          <div className="flex items-center gap-2 pl-1 text-left">
-            <div>
-              <div className="text-[9.5px] font-medium text-[#64748b]">Total Value</div>
-              <div className="flex items-baseline gap-1.5">
-                <span className="text-[12.5px] font-bold text-[#0f172a]">{kpis.stockValue}</span>
-                <span className="text-[9.5px] font-medium text-[#0284c7]">View Valuation</span>
-              </div>
-            </div>
-            {/* Mini sparkline curve */}
-            <svg width="42" height="18" className="stroke-[#0284c7] fill-none">
-              <path d="M 2 14 Q 10 4, 18 10 T 32 6 T 40 2" strokeWidth="1.8" strokeLinecap="round" />
-            </svg>
-          </div>
-        </div>
-
-
-        {/* Right Actions */}
-        <div className="flex items-center gap-2 pl-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#cbd5e1] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#334155] shadow-sm hover:bg-[#f8fafc]"
+            onClick={() => setWorklistTab("LOW_STOCK")}
+            className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-700 hover:bg-rose-100"
           >
-            <Plus size={13} className="text-[#0284c7]" /> Quick Action
+            Low Stock: {tabCounts.low}
           </button>
-
+          <button
+            type="button"
+            onClick={() => setWorklistTab("EXPIRING")}
+            className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800 hover:bg-amber-100"
+          >
+            Expiring: {tabCounts.expiring}
+          </button>
           <button
             type="button"
             onClick={() => setRightRailOpen((open) => !open)}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold shadow-sm transition ${
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold shadow-2xs transition ${
               rightRailOpen
                 ? "border-[#0284c7] bg-[#e0f2fe] text-[#0284c7]"
                 : "border-[#cbd5e1] bg-white text-[#334155] hover:bg-[#f8fafc]"
@@ -294,113 +171,13 @@ export default function InventoryWorkspace() {
           >
             <Sparkles size={13} className="text-[#0284c7]" /> AI Copilot
           </button>
-
-
-          {/* Notification Bell */}
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setNotificationsOpen((o) => !o)}
-              className="relative flex h-8 w-8 items-center justify-center rounded-lg border border-[#e2e8f0] bg-white text-[#475569] shadow-xs hover:bg-[#f8fafc] hover:text-[#0f172a]"
-              title="Notifications"
-            >
-              <Bell size={16} />
-              {(tabCounts.low + tabCounts.out + tabCounts.expiring) > 0 && (
-                <span
-                  className="absolute -top-1.5 -right-1.5 z-20 flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] font-extrabold leading-none shadow-sm ring-2 ring-white"
-                  style={{ backgroundColor: "#0f172a", color: "#ffffff" }}
-                >
-                  {tabCounts.low + tabCounts.out + tabCounts.expiring}
-                </span>
-              )}
-            </button>
-
-            {notificationsOpen && (
-              <div className="absolute right-0 top-11 z-50 w-80 rounded-xl border border-[#e2e8f0] bg-white p-3 shadow-xl animate-in fade-in">
-                <div className="flex items-center justify-between border-b border-[#f1f5f9] pb-2">
-                  <div className="text-xs font-bold text-[#0f172a]">Inventory Alerts</div>
-                  <span className="rounded-full bg-rose-100 px-1.5 py-0.5 text-[9.5px] font-bold text-rose-600">
-                    {tabCounts.low + tabCounts.out + tabCounts.expiring} Alerts
-                  </span>
-                </div>
-                <div className="mt-2 max-h-64 space-y-2 overflow-y-auto text-xs">
-                  <div className="flex items-start gap-2 rounded-lg bg-rose-50/60 p-2">
-                    <AlertTriangle size={13} className="mt-0.5 text-red-500 shrink-0" />
-                    <div className="flex-1 text-[11px]">
-                      <div className="font-bold text-[#0f172a]">{tabCounts.low} items are low in stock</div>
-                      <div className="text-[10px] text-[#64748b]">Reorder recommended</div>
-                    </div>
-                  </div>
-                  <div className="flex items-start gap-2 rounded-lg bg-red-50/60 p-2">
-                    <ShieldAlert size={13} className="mt-0.5 text-red-600 shrink-0" />
-                    <div className="flex-1 text-[11px]">
-                      <div className="font-bold text-[#0f172a]">{tabCounts.out} items are out of stock</div>
-                      <div className="text-[10px] text-[#64748b]">Immediate restock review</div>
-                    </div>
-                  </div>
-                  <div className="flex items-start gap-2 rounded-lg bg-amber-50/60 p-2">
-                    <Clock size={13} className="mt-0.5 text-amber-500 shrink-0" />
-                    <div className="flex-1 text-[11px]">
-                      <div className="font-bold text-[#0f172a]">{tabCounts.expiring} items expiring within 30 days</div>
-                      <div className="text-[10px] text-[#64748b]">Inspect batch expiry dates</div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* User Profile */}
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setUserDropdownOpen((o) => !o)}
-              className="flex items-center gap-2 rounded-lg border border-transparent p-1 hover:bg-[#f1f5f9]"
-            >
-              <div className="grid h-7 w-7 place-items-center rounded-full bg-[#e2e8f0] text-[11px] font-bold text-[#334155]">
-                {currentUser.initials}
-              </div>
-              <div className="hidden text-left sm:block">
-                <div className="text-xs font-bold leading-none text-[#0f172a]">{currentUser.name}</div>
-                <div className="text-[10px] text-[#64748b]">{currentUser.role}</div>
-              </div>
-              <ChevronDown size={13} className="text-[#94a3b8]" />
-            </button>
-
-            {userDropdownOpen && (
-              <div className="absolute right-0 top-11 z-50 w-44 rounded-xl border border-[#e2e8f0] bg-white p-1 shadow-lg animate-in fade-in">
-                <div className="border-b border-[#f1f5f9] px-3 py-2">
-                  <div className="text-xs font-bold text-[#0f172a]">{currentUser.name}</div>
-                  <div className="text-[10px] text-[#64748b]">{currentUser.email}</div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => navigate("/admin")}
-                  className="flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-xs text-[#334155] hover:bg-[#f8fafc]"
-                >
-                  <Settings size={13} /> Admin Portal
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    clearOsSession();
-                    navigate("/login");
-                  }}
-                  className="flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold text-[#e11d48] hover:bg-rose-50"
-                >
-                  <RotateCcw size={13} /> Sign Out
-                </button>
-              </div>
-            )}
-          </div>
-
         </div>
-      </header>
+      </div>
 
       {/* ========================================================================= MAIN LAYOUT CONTAINER */}
-      <div className="flex flex-1 min-h-0 min-w-0 overflow-hidden">
+      <div className="flex flex-col lg:flex-row flex-1 min-w-0 gap-4 items-start">
         {/* --------------------------------------------------------------------- LEFT SIDEBAR */}
-        <aside className="flex w-52 shrink-0 flex-col justify-between overflow-y-auto border-r border-[#e2e8f0] bg-white py-3">
+        <aside className="flex w-full lg:w-52 shrink-0 flex-col justify-between rounded-2xl border border-[#e2e8f0] bg-white py-3">
           <div className="space-y-4 px-3">
             {/* WORKSPACE SECTION */}
             <div>
@@ -541,7 +318,7 @@ export default function InventoryWorkspace() {
         </aside>
 
         {/* --------------------------------------------------------------------- CENTER MAIN CONTENT */}
-        <main className="flex-1 min-w-0 overflow-y-auto p-4 space-y-4">
+        <main className="flex-1 min-w-0 w-full space-y-4">
           {/* Header Title */}
           <div className="flex items-baseline gap-2">
             <h1 className="text-[17px] font-bold text-[#0f172a] tracking-tight">Inventory Command Center</h1>
@@ -1137,7 +914,7 @@ export default function InventoryWorkspace() {
 
         {/* --------------------------------------------------------------------- RIGHT RAIL (AI COPILOT, ALERTS, TASKS) */}
         {rightRailOpen ? (
-          <aside className="w-72 shrink-0 flex-col overflow-y-auto border-l border-[#e2e8f0] bg-white p-3 space-y-3.5 flex animate-in slide-in-from-right duration-200">
+          <aside className="w-full xl:w-72 shrink-0 flex-col rounded-2xl border border-[#e2e8f0] bg-white p-3 space-y-3.5 flex animate-in slide-in-from-right duration-200">
             {/* Header with Hide/Close Action */}
             <div className="flex items-center justify-between border-b border-[#f1f5f9] pb-2">
               <div className="flex items-center gap-1.5 text-xs font-bold text-[#0f172a]">

@@ -351,16 +351,7 @@ export default function LoginOS() {
       }
     } catch (err) {
       console.warn("verifyOtp error:", err);
-      if (patientOtp.length >= 4) {
-        if (familyProfiles.length > 1 || pendingSessionResult?.requiresProfileSelection) {
-          setPatientStep("profile_select");
-        } else if (pendingSessionResult) {
-          setPortalSession(pendingSessionResult);
-          await handleRoleRedirect("Patient", username.trim(), pendingSessionResult);
-        }
-      } else {
-        setError("Invalid OTP. Please enter code 1234 or your 6-digit SMS code.");
-      }
+      setError(err instanceof Error ? err.message : "Invalid or expired OTP. Please enter a valid verification code.");
     } finally {
       setLoading(false);
     }
@@ -396,12 +387,12 @@ export default function LoginOS() {
   };
 
   const handleSsoDemo = () => {
-    if (role === "Patient") {
-      void signIn({ username: "demo", password: "demo-password", role: "Patient" });
+    if (role === "Doctor" || role === "Patient") {
+      setError(`${role} accounts require credentials configured in Hospital Admin.`);
       return;
     }
 
-    let demoUser = "Dr. Ananya Mehta";
+    let demoUser = "Priya Sharma";
     let demoPass = "1234";
 
     if (role === "Nurse") {
@@ -420,7 +411,7 @@ export default function LoginOS() {
       demoUser = "Reception Desk";
       demoPass = "1234";
     } else if (role === "Care Team") {
-      demoUser = "Dr. Ahmed Ali";
+      demoUser = "Care Team Coordinator";
       demoPass = "1234";
     } else if (role === "Inventory") {
       demoUser = "Inventory Manager";
@@ -433,23 +424,23 @@ export default function LoginOS() {
   const getDemoHint = () => {
     switch (role) {
       case "Doctor":
-        return "Demo: Dr. Ananya Mehta / Dr. Rohan Verma with PIN 1234 or password cliniq";
+        return "Sign in with your Doctor ID / Name and Admin-configured Security PIN.";
       case "Admin":
-        return "Demo: Administrator with password cliniq";
+        return "Demo POC: Administrator with password cliniq";
       case "Patient":
-        return "Demo: Enter registered Mobile Number + Password (e.g. 1234)";
+        return "Sign in with your registered Mobile / MRN and Admin-configured password.";
       case "Nurse":
-        return "Demo: Priya Sharma / Amit Patel with PIN 1234 or password cliniq";
+        return "Demo POC: Priya Sharma / Amit Patel (Demo SSO enabled)";
       case "Pharmacy":
-        return "Demo: Enter Pharmacist Name / ID with PIN 1234";
+        return "Demo POC: Pharmacy Desk (Demo SSO enabled)";
       case "Lab Technician":
-        return "Demo: Enter Lab Technician Name / ID with PIN 1234";
+        return "Demo POC: Lab Technician (Demo SSO enabled)";
       case "Reception Desk":
-        return "Demo: Enter Receptionist Name / ID with PIN 1234";
+        return "Demo POC: Reception Desk (Demo SSO enabled)";
       case "Care Team":
-        return "Demo: Enter Care Team Member Name / ID with PIN 1234";
+        return "Demo POC: Care Team Coordinator (Demo SSO enabled)";
       case "Inventory":
-        return "Demo: Enter Inventory Manager / Staff ID with PIN 1234 or password cliniq";
+        return "Demo POC: Inventory Manager (Demo SSO enabled)";
     }
   };
 
@@ -867,23 +858,34 @@ export default function LoginOS() {
                 </form>
               )}
 
-              {/* SSO and Register Profile shortcuts */}
+              {/* Demo SSO (only non-Doctor, non-Patient POC roles) & Register Profile shortcuts */}
               {role !== "Patient" || patientStep === "credentials" ? (
                 <>
-                  <div className="my-5 flex items-center gap-3 text-[11px] font-medium text-slate-400">
-                    <span className="h-px flex-1 bg-black/[0.08]" /> or <span className="h-px flex-1 bg-black/[0.08]" />
-                  </div>
+                  {role !== "Doctor" && role !== "Patient" ? (
+                    <>
+                      <div className="my-5 flex items-center gap-3 text-[11px] font-medium text-slate-400">
+                        <span className="h-px flex-1 bg-black/[0.08]" /> or <span className="h-px flex-1 bg-black/[0.08]" />
+                      </div>
 
-                  <button
-                    type="button"
-                    disabled={loading}
-                    onClick={handleSsoDemo}
-                    className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-black/[0.1] bg-white text-[13.5px] font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-70"
-                  >
-                    <KeyRound size={16} className="text-slate-500" /> Sign in as {role} (Demo SSO)
-                  </button>
+                      <button
+                        type="button"
+                        disabled={loading}
+                        onClick={handleSsoDemo}
+                        className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-black/[0.1] bg-white text-[13.5px] font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-70"
+                      >
+                        <KeyRound size={16} className="text-slate-500" /> Sign in as {role} (Demo SSO)
+                      </button>
+                    </>
+                  ) : (
+                    <div className="mt-4 rounded-xl border border-sky-100 bg-sky-50/70 px-3 py-2 text-center text-[11.5px] text-slate-600">
+                      <b>Admin-Managed Access:</b>{" "}
+                      {role === "Doctor"
+                        ? "Doctors must authenticate with their PIN configured in Hospital Admin."
+                        : "Patients sign in using credentials registered or configured in Hospital Admin."}
+                    </div>
+                  )}
 
-                  <p className="mt-6 text-center text-[12.5px] text-slate-500">
+                  <p className="mt-5 text-center text-[12.5px] text-slate-500">
                     {role === "Patient" ? (
                       <>
                         New patient or family member?{" "}
@@ -897,17 +899,15 @@ export default function LoginOS() {
                       </>
                     ) : (
                       <>
-                        Don't have an account?{" "}
+                        Need a Doctor PIN or account?{" "}
                         <button
                           type="button"
                           onClick={() => {
-                            setRole("Admin");
-                            setUsername("Administrator");
-                            setPassword("cliniq");
+                            switchRole("Admin");
                           }}
                           className="font-semibold text-[#0a5aa8] hover:underline"
                         >
-                          Contact IT Admin
+                          Open Hospital Admin Login
                         </button>
                       </>
                     )}

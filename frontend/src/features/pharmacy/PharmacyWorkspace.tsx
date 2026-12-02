@@ -10,34 +10,6 @@ import { api } from "../../lib/api";
 import { useJourney } from "../../lib/store";
 import { Card, Tag, Empty } from "../../components/ui";
 
-const WORKSPACE_NAV = [
-  { id: "dashboard", label: "Dashboard", icon: Layers },
-  { id: "prescriptions", label: "Prescriptions", icon: Pill },
-  { id: "inpatient", label: "Inpatient Orders", icon: ShoppingCart },
-  { id: "outpatient", label: "Outpatient Orders", icon: ShoppingBag },
-  { id: "therapeutic", label: "IV to PO / Therapeutic", icon: Heart },
-  { id: "medication", label: "Medication Profile", icon: User },
-  { id: "interactions", label: "Drug Interactions", icon: AlertTriangle },
-  { id: "returns", label: "Returns / Reversals", icon: RefreshCw },
-  { id: "reports", label: "Reports", icon: FileText },
-  { id: "analytics", label: "Analytics", icon: LineChart },
-];
-
-const INVENTORY_NAV = [
-  { id: "stock", label: "Stock Management", icon: HardDrive },
-  { id: "purchase", label: "Purchase Orders", icon: ShoppingCart },
-  { id: "suppliers", label: "Suppliers", icon: Truck },
-  { id: "expiry", label: "Expiry Management", icon: Clock },
-  { id: "recall", label: "Recall Management", icon: Ban },
-];
-
-const SYSTEM_NAV = [
-  { id: "alerts", label: "Alerts", icon: Bell, badge: 5 },
-  { id: "tasks", label: "Tasks", icon: CheckSquare, badge: 12 },
-  { id: "messages", label: "Messages", icon: MessageSquare, badge: 8 },
-  { id: "settings", label: "Settings", icon: Settings },
-];
-
 export default function PharmacyWorkspace() {
   const qc = useQueryClient();
   const { activeRole } = useJourney();
@@ -280,10 +252,10 @@ export default function PharmacyWorkspace() {
   };
 
   return (
-    <div className="flex gap-4 items-start relative text-left animate-in fade-in duration-300">
+    <div className="flex flex-col lg:flex-row gap-4 items-start relative text-left animate-in fade-in duration-300">
 
       {/* Sub Sidebar Navigation (Working Tab Switchers) */}
-      <aside className="w-[200px] shrink-0 border border-black/[0.08] bg-white rounded-2xl p-3 shadow-sm space-y-4">
+      <aside className="w-full lg:w-[200px] shrink-0 border border-black/[0.08] bg-white rounded-2xl p-3 shadow-sm space-y-4">
         <div>
           <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block px-2 mb-2">Pharmacy Views</span>
           <nav className="space-y-1">
@@ -746,7 +718,7 @@ export default function PharmacyWorkspace() {
 
       {/* Live AI Pharmacy Copilot */}
       {showCopilot && (
-        <aside className="w-[310px] shrink-0 border border-black/[0.08] bg-white rounded-2xl p-4 shadow-[0_2px_12px_rgba(0,0,0,0.02)] flex flex-col h-[780px] sticky top-6 text-left animate-in slide-in-from-right-3 duration-300">
+        <aside className="w-full lg:w-[310px] shrink-0 border border-black/[0.08] bg-white rounded-2xl p-4 shadow-[0_2px_12px_rgba(0,0,0,0.02)] flex flex-col lg:h-[780px] lg:sticky lg:top-6 text-left animate-in slide-in-from-right-3 duration-300">
           {/* Header */}
           <div className="flex items-center justify-between border-b border-black/[0.06] pb-3 mb-2">
             <span className="flex items-center gap-1.5 text-[13.5px] font-extrabold text-[#0a5aa8]">

@@ -1,5 +1,5 @@
 import { useRef, useState, useEffect } from "react";
-import { User, Calendar, CreditCard, Shield, X, Scan, Mic, Square, Loader2 } from "lucide-react";
+import { User, Calendar, CreditCard, Shield, X, Mic, Square, Loader2 } from "lucide-react";
 import { api } from "../../../lib/api";
 import { Card, Field } from "../../../components/ui";
 
@@ -14,27 +14,28 @@ function pickMimeType(): string {
 interface WalkInModalProps {
   onClose: () => void;
   onSuccess: (tokenNumber: string, patientName: string) => void;
+  initialPatient?: any | null;
 }
 
-export default function WalkInModal({ onClose, onSuccess }: WalkInModalProps) {
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+export default function WalkInModal({ onClose, onSuccess, initialPatient }: WalkInModalProps) {
+  const [step, setStep] = useState<1 | 2 | 3>(initialPatient ? 2 : 1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   // Step 1: Patient details
-  const [mobile, setMobile] = useState("");
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
-  const [dob, setDob] = useState("");
-  const [email, setEmail] = useState("");
-  const [gender, setGender] = useState("MALE");
-  const [bloodGroup, setBloodGroup] = useState("O+");
-  const [address, setAddress] = useState("");
+  const [mobile, setMobile] = useState(initialPatient?.mobile || "");
+  const [firstName, setFirstName] = useState(initialPatient?.first_name || "");
+  const [lastName, setLastName] = useState(initialPatient?.last_name || "");
+  const [dob, setDob] = useState(initialPatient?.dob ? String(initialPatient.dob).substring(0, 10) : "");
+  const [email, setEmail] = useState(initialPatient?.email || "");
+  const [gender, setGender] = useState(initialPatient?.gender || "MALE");
+  const [bloodGroup, setBloodGroup] = useState(initialPatient?.blood_group || "O+");
+  const [address, setAddress] = useState(initialPatient?.address || "");
   const [allergies, setAllergies] = useState<string>("");
 
   // Existing profiles lookup
-  const [existingProfiles, setExistingProfiles] = useState<any[]>([]);
-  const [selectedPatientId, setSelectedPatientId] = useState<string | null>(null);
+  const [existingProfiles, setExistingProfiles] = useState<any[]>(initialPatient ? [initialPatient] : []);
+  const [selectedPatientId, setSelectedPatientId] = useState<string | null>(initialPatient?.patient_id || null);
 
   // Voice-fill (speak the patient's details instead of typing them)
   const [voiceRecording, setVoiceRecording] = useState(false);
@@ -115,22 +116,6 @@ export default function WalkInModal({ onClose, onSuccess }: WalkInModalProps) {
     setBloodGroup(p.blood_group || "O+");
     setAddress(p.address || "");
     setStep(2);
-  };
-
-  // Simulate ABHA Card Scan
-  const handleAbhaScan = () => {
-    const randomSuffix = Math.floor(Math.random() * 9000) + 1000;
-    setMobile(`98765${randomSuffix}`);
-    setFirstName("Amit");
-    setLastName("Sharma");
-    setDob("1988-05-15");
-    setEmail("amit.sharma@example.com");
-    setGender("MALE");
-    setBloodGroup("O+");
-    setAddress("123 Green Glen Layout, HSR Sector 2, Bengaluru, Karnataka");
-    setAllergies("Penicillin");
-    setReason("Fever and cough for 3 days");
-    setError("");
   };
 
   // Voice-fill: receptionist speaks the patient's details naturally (e.g. "Ravi Kumar, male,
@@ -371,11 +356,11 @@ export default function WalkInModal({ onClose, onSuccess }: WalkInModalProps) {
 
           {step === 1 && (
             <div className="space-y-4">
-              <div className="flex items-center justify-between gap-3">
-                <p className="text-xs text-[var(--muted)]">
-                  Enter mobile to lookup returning patients or click simulate to mock ABHA scan details.
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <p className="text-xs text-slate-500">
+                  Enter a 10-digit mobile number to look up returning patients, or use voice intake to auto-fill.
                 </p>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 shrink-0">
                   {!voiceRecording ? (
                     <button
                       type="button"
@@ -397,30 +382,22 @@ export default function WalkInModal({ onClose, onSuccess }: WalkInModalProps) {
                       <Square size={12} /> Stop &amp; fill
                     </button>
                   )}
-                  <button
-                    type="button"
-                    onClick={handleAbhaScan}
-                    className="btn ghost text-xs flex items-center gap-1.5 py-1 px-2.5"
-                    style={{ borderColor: "var(--cyan)", color: "var(--cyan)" }}
-                  >
-                    <Scan size={14} /> Scan ABHA Card
-                  </button>
                 </div>
               </div>
 
               {voiceRecording && (
-                <div className="p-2.5 rounded-xl border border-emerald-500/20 bg-emerald-500/5 text-emerald-300 text-xs font-semibold flex items-center gap-2">
-                  <Mic size={14} className="animate-pulse" /> Listening — speak the patient's name, age/DOB, gender, mobile, address and reason for visit, then click "Stop &amp; fill".
+                <div className="p-2.5 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 text-xs font-semibold flex items-center gap-2">
+                  <Mic size={14} className="animate-pulse text-emerald-600" /> Listening — speak the patient's name, age/DOB, gender, mobile, address and reason for visit, then click "Stop &amp; fill".
                 </div>
               )}
               {voiceError && (
-                <div className="p-2.5 rounded-xl border border-red-500/20 bg-red-950/30 text-red-300 text-xs font-semibold">
-                  ⚠️ {voiceError}
+                <div className="p-2.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-semibold">
+                  {voiceError}
                 </div>
               )}
               {voiceTranscript && !voiceRecording && (
-                <div className="p-2.5 rounded-xl border border-white/5 bg-white/[0.02] text-[11px] text-[var(--muted)]">
-                  <span className="font-bold text-[var(--dim)]">Heard:</span> "{voiceTranscript}" — please double-check the fields below before continuing.
+                <div className="p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-[11px] text-slate-600">
+                  <span className="font-bold text-slate-800">Heard:</span> "{voiceTranscript}" — please double-check the fields below before continuing.
                 </div>
               )}
 
@@ -448,8 +425,8 @@ export default function WalkInModal({ onClose, onSuccess }: WalkInModalProps) {
               </div>
 
               {existingProfiles.length > 0 && (
-                <div className="p-3 bg-blue-950/20 border border-sky-600/10 rounded-xl space-y-2">
-                  <div className="text-xs font-extrabold text-[var(--cyan)]">
+                <div className="p-3 bg-sky-50 border border-sky-200 rounded-xl space-y-2">
+                  <div className="text-xs font-extrabold text-[#0078d4]">
                     Existing Profiles found:
                   </div>
                   <div className="space-y-1">
@@ -457,12 +434,12 @@ export default function WalkInModal({ onClose, onSuccess }: WalkInModalProps) {
                       <div
                         key={p.patient_id}
                         onClick={() => handleSelectPatient(p)}
-                        className="flex items-center justify-between p-2 rounded-lg bg-white/[0.02] hover:bg-white/5 border border-white/5 cursor-pointer text-xs font-semibold text-[var(--ink)]"
+                        className="flex flex-wrap items-center justify-between gap-2 p-2 rounded-lg bg-white hover:bg-sky-50/50 border border-slate-200 cursor-pointer text-xs font-semibold text-slate-800"
                       >
                         <span>
-                          👤 {p.first_name} {p.last_name || ""} ({p.gender}, Dob: {p.dob ? p.dob.substring(0, 10) : "—"})
+                          {p.first_name} {p.last_name || ""} ({p.gender}, DOB: {p.dob ? String(p.dob).substring(0, 10) : "—"})
                         </span>
-                        <span className="text-[10px] bg-white/10 px-1.5 py-0.5 rounded text-[var(--muted)]">
+                        <span className="text-[10px] bg-sky-100 text-[#0078d4] px-2 py-0.5 rounded font-bold">
                           Use profile →
                         </span>
                       </div>

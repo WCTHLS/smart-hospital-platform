@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 from datetime import date
+import hashlib
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -195,8 +197,8 @@ def verify_triage_pin(body: schemas.TriageStaffVerifyPinRequest, db: Session = D
 @router.put("/admin/doctors/{doctor_id}")
 def update_doctor(doctor_id: str, body: schemas.DoctorUpdateRequest, db: Session = Depends(get_db)) -> dict:
     doc = db.get(models.Staff, doctor_id)
-    if not doc or doc.role not in ["DOCTOR", "NURSE"]:
-        raise HTTPException(404, "Practitioner not found")
+    if not doc:
+        raise HTTPException(404, "Staff member not found")
         
     if body.name is not None:
         doc.name = body.name
@@ -235,8 +237,8 @@ def update_doctor(doctor_id: str, body: schemas.DoctorUpdateRequest, db: Session
 @router.delete("/admin/doctors/{doctor_id}")
 def remove_doctor(doctor_id: str, db: Session = Depends(get_db)) -> dict:
     practitioner = db.get(models.Staff, doctor_id)
-    if not practitioner or practitioner.role not in ["DOCTOR", "NURSE"] or not practitioner.available:
-        raise HTTPException(404, "Practitioner not found")
+    if not practitioner or not practitioner.available:
+        raise HTTPException(404, "Staff member not found")
 
     # Preserve historical appointments, billing, and clinical records while
     # removing the practitioner from active directories and login workflows.
@@ -356,3 +358,67 @@ def update_lab_schedule(
         
     db.commit()
     return {"status": "success", "message": f"Lab schedule for {target_category} updated successfully"}
+
+
+class AdminPatientCredentialsRequest(BaseModel):
+    password: str
+    mobile: str | None = None
+    email: str | None = None
+
+
+@router.get("/admin/patients")
+def list_admin_patients(q: str = "", db: Session = Depends(get_db)) -> list[dict]:
+    patients = db.scalars(
+        select(models.Patient).order_by(models.Patient.created_at.desc()).limit(250)
+    ).all()
+    query = q.strip().lower()
+    out = []
+    for p in patients:
+        full = f"{p.first_name or ''} {p.last_name or ''}".strip()
+        if query and not any(
+            query in str(val or "").lower()
+            for val in (full, p.mrn, p.mobile, p.email, p.patient_id)
+        ):
+            continue
+        out.append({
+            "patient_id": p.patient_id,
+            "mrn": p.mrn,
+            "first_name": p.first_name,
+            "last_name": p.last_name,
+            "full_name": full,
+            "mobile": p.mobile,
+            "email": p.email,
+            "dob": p.dob.isoformat() if p.dob else None,
+            "gender": p.gender,
+            "blood_group": p.blood_group,
+            "has_password": bool(p.password_hash),
+        })
+    return out
+
+
+@router.put("/admin/patients/{patient_id}/credentials")
+def update_patient_credentials(
+    patient_id: str,
+    body: AdminPatientCredentialsRequest,
+    db: Session = Depends(get_db),
+) -> dict:
+    p = db.get(models.Patient, patient_id)
+    if not p:
+        raise HTTPException(404, "Patient not found")
+    pw = (body.password or "").strip()
+    if len(pw) < 4:
+        raise HTTPException(400, "Password must be at least 4 characters")
+    p.password_hash = hashlib.sha256(pw.encode()).hexdigest()
+    if body.mobile is not None and body.mobile.strip():
+        p.mobile = body.mobile.strip()
+    if body.email is not None:
+        p.email = body.email.strip() or None
+    db.commit()
+    return {
+        "status": "success",
+        "patient_id": p.patient_id,
+        "full_name": p.full_name,
+        "mrn": p.mrn,
+        "mobile": p.mobile,
+        "has_password": True,
+    }

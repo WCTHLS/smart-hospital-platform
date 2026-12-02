@@ -31,10 +31,6 @@ function todayIso() {
   return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
 }
 
-const isSlotBooked = (timeStr: string) => {
-  return ["01:00 PM", "03:00 PM"].includes(timeStr);
-};
-
 export default function LabOrdersAlert({ 
   orders = [], 
   refetchLab, 
@@ -506,22 +502,18 @@ export default function LabOrdersAlert({
                 </div>
               ) : (
                 availableSlots.map((timeStr) => {
-                  const booked = isSlotBooked(timeStr);
                   const active = selectedSlot === timeStr;
                   return (
                     <button
                       key={timeStr}
-                      disabled={booked}
                       onClick={() => setSelectedSlot(timeStr)}
                       className={`shrink-0 py-1.5 px-3 rounded-lg text-[11.5px] font-bold border transition whitespace-nowrap ${
                         active 
                           ? "bg-[#0078d4] border-[#0078d4] text-white-force shadow-sm"
-                          : booked
-                            ? "border-slate-200 text-slate-300 line-through cursor-not-allowed bg-slate-50"
-                            : "border-slate-200 text-slate-700 bg-slate-50 hover:bg-white hover:border-[#0078d4]"
+                          : "border-slate-200 text-slate-700 bg-slate-50 hover:bg-white hover:border-[#0078d4]"
                       }`}
                     >
-                      {timeStr} {booked && <span className="text-[9px] opacity-70 ml-1">(Full)</span>}
+                      {timeStr}
                     </button>
                   );
                 })

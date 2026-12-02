@@ -59,9 +59,8 @@ function CriticalToast() {
     <AnimatePresence>
       {shown && (
         <motion.div initial={{ opacity: 0, y: 20, x: 20 }} animate={{ opacity: 1, y: 0, x: 0 }}
-          exit={{ opacity: 0, y: 20 }} className="alertbox fixed bottom-6 right-6 z-50 flex items-center gap-2"
-          style={{ minWidth: 260 }}>
-          <BellRing size={16} /> <b>Live alert:</b> {criticalText(shown)}
+          exit={{ opacity: 0, y: 20 }} className="alertbox fixed bottom-4 left-4 right-4 sm:bottom-6 sm:left-auto sm:right-6 z-50 flex items-center gap-2 sm:min-w-[260px]">
+          <BellRing size={16} className="shrink-0" /> <span className="truncate"><b>Live alert:</b> {criticalText(shown)}</span>
         </motion.div>
       )}
     </AnimatePresence>
@@ -74,11 +73,30 @@ export default function Layout({ children }: { children: ReactNode }) {
   const loc = useLocation();
   const nav = useNavigate();
   const nurseReadOnlyRef = useRef<HTMLDivElement | null>(null);
+  const userDropdownRef = useRef<HTMLDivElement | null>(null);
   const [nurseGuardMsg, setNurseGuardMsg] = useState<string | null>(null);
   const connected = useRealtime((s) => s.connected);
   const [sidebarOpen, setSidebarOpen] = useState(() => window.matchMedia("(min-width: 1024px)").matches);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const [familyMembers, setFamilyMembers] = useState<any[]>([]);
+
+  useEffect(() => {
+    if (!userDropdownOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (userDropdownRef.current && !userDropdownRef.current.contains(e.target as Node)) {
+        setUserDropdownOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setUserDropdownOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [userDropdownOpen]);
 
   const activeRole = journey.activeRole;
   const osSession = getOsSession();
@@ -95,18 +113,21 @@ export default function Layout({ children }: { children: ReactNode }) {
   const isPatientRoute = loc.pathname.startsWith("/patient") || loc.pathname === "/portal";
   const isPatient = Boolean(portalPatient || isPatientRoute);
   const sessionRole = osSession?.role;
-  const isDoctor = Boolean(!isPatientRoute && (sessionRole ? sessionRole === "DOCTOR" : (loc.pathname === "/copilot" || loc.pathname === "/oncology")));
-  const isNurse = Boolean(!isPatientRoute && (sessionRole ? sessionRole === "NURSE" : loc.pathname === "/triage"));
+  const isDoctor = Boolean(!isPatientRoute && sessionRole === "DOCTOR");
+  const isNurse = Boolean(!isPatientRoute && sessionRole === "NURSE");
   const isStrictNurse = Boolean(!isPatientRoute && sessionRole === "NURSE");
   const isNurseExternalReadOnly = Boolean(
-    isStrictNurse && ["/reception", "/lab", "/radiology", "/pharmacy", "/inventory", "/oncology"].includes(loc.pathname)
+    isStrictNurse && [
+      "/copilot", "/reception", "/lab", "/radiology", "/pharmacy",
+      "/inventory", "/oncology", "/care-team", "/admin", "/command",
+    ].includes(loc.pathname)
   );
-  const isLab = Boolean(!isPatientRoute && (sessionRole ? sessionRole === "LAB" : (loc.pathname === "/lab" || loc.pathname === "/radiology")));
-  const isPharmacy = Boolean(!isPatientRoute && (sessionRole ? sessionRole === "PHARMACIST" : loc.pathname === "/pharmacy"));
-  const isReception = Boolean(!isPatientRoute && (sessionRole ? sessionRole === "RECEPTIONIST" : loc.pathname === "/reception"));
-  const isCareTeam = Boolean(!isPatientRoute && (sessionRole ? sessionRole === "CARE_TEAM" : loc.pathname === "/care-team"));
-  const isInventory = Boolean(!isPatientRoute && (sessionRole ? sessionRole === "INVENTORY" : loc.pathname === "/inventory"));
-  const isAdmin = Boolean(!isPatientRoute && (sessionRole ? sessionRole === "ADMIN" : (loc.pathname === "/admin" || loc.pathname === "/command")));
+  const isLab = Boolean(!isPatientRoute && sessionRole === "LAB");
+  const isPharmacy = Boolean(!isPatientRoute && sessionRole === "PHARMACIST");
+  const isReception = Boolean(!isPatientRoute && sessionRole === "RECEPTIONIST");
+  const isCareTeam = Boolean(!isPatientRoute && sessionRole === "CARE_TEAM");
+  const isInventory = Boolean(!isPatientRoute && sessionRole === "INVENTORY");
+  const isAdmin = Boolean(!isPatientRoute && (sessionRole === "ADMIN" || sessionRole === "OPS"));
 
   useEffect(() => {
     setNurseGuardMsg(null);
@@ -114,7 +135,16 @@ export default function Layout({ children }: { children: ReactNode }) {
     const applyReadOnly = () => {
       const root = nurseReadOnlyRef.current;
       if (!root) return;
-      root.querySelectorAll("input, textarea").forEach((el) => {
+      root.querySelectorAll("input, textarea, select").forEach((el) => {
+        if (el.tagName === "SELECT") {
+          const sel = el as HTMLSelectElement;
+          const label = `${sel.getAttribute("aria-label") || ""} ${sel.closest("div")?.textContent || ""}`.toLowerCase();
+          if (!label.includes("filter") && !label.includes("sort") && !sel.disabled) {
+            sel.disabled = true;
+            sel.classList.add("bg-slate-100", "cursor-not-allowed");
+          }
+          return;
+        }
         const input = el as HTMLInputElement | HTMLTextAreaElement;
         const placeholder = (input.getAttribute("placeholder") || "").toLowerCase();
         const isSearch = input.type === "search" || placeholder.includes("search") || placeholder.includes("filter");
@@ -131,7 +161,7 @@ export default function Layout({ children }: { children: ReactNode }) {
 
   const hasSidebar = !loc.pathname.startsWith("/patient") &&
     !loc.pathname.startsWith("/login") &&
-    !loc.pathname.startsWith("/signup") &&
+    Boolean(osSession) &&
     (
       (isAdmin && (loc.pathname === "/admin" || loc.pathname === "/command")) ||
       (isCareTeam && loc.pathname === "/care-team") ||
@@ -190,7 +220,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       clearPortalPatient();
       journey.reset();
       setUserDropdownOpen(false);
-      nav("/patient/login", { replace: true });
+      nav("/login?role=patient", { replace: true });
     } else {
       clearOsSession();
       clearPortalPatient();
@@ -209,6 +239,14 @@ export default function Layout({ children }: { children: ReactNode }) {
       nav("/copilot");
     } else if (isNurse) {
       nav("/triage");
+    } else if (isLab) {
+      nav("/lab");
+    } else if (isPharmacy) {
+      nav("/pharmacy");
+    } else if (isReception) {
+      nav("/reception");
+    } else if (isCareTeam) {
+      nav("/care-team");
     } else if (isInventory) {
       nav("/inventory");
     } else if (isAdmin) {
@@ -228,6 +266,7 @@ export default function Layout({ children }: { children: ReactNode }) {
     if (loc.pathname === "/radiology") return "Radiology Command Center";
     if (loc.pathname === "/pharmacy") return "Pharmacy Desk";
     if (loc.pathname === "/reception") return "Admissions & Reception Desk";
+    if (loc.pathname === "/inventory") return "Inventory Command Center";
     if (loc.pathname === "/admin") return "Admin Workspace";
     if (loc.pathname === "/command") return "Command Center";
     if (isPatient) return "Patient Dashboard";
@@ -282,7 +321,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           </span>
 
           {currentUser ? (
-            <div className="relative">
+            <div className="relative" ref={userDropdownRef}>
               <button
                 type="button"
                 onClick={() => setUserDropdownOpen((o) => !o)}
@@ -454,19 +493,9 @@ export default function Layout({ children }: { children: ReactNode }) {
                       <NavLink
                         to={n.to}
                         key={n.to}
-                        onClick={(e) => {
+                        onClick={() => {
                           if (n.to === "/copilot") {
                             journey.reset();
-                            closeSidebarOnMobile();
-                            return;
-                          }
-                          if (n.to.includes("view=patient360")) {
-                            if (!journey.encounterId || !journey.patientId) {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              alert("Please select a patient from the Live Patient Queue first to open their Command Center.");
-                              return;
-                            }
                           }
                           closeSidebarOnMobile();
                         }}
@@ -527,16 +556,18 @@ export default function Layout({ children }: { children: ReactNode }) {
             ))
           )}
 
-          <div className="mt-auto space-y-2">
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-[12.5px] font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition"
-            >
-              <LogOut size={15} />
-              <span>Sign Out</span>
-            </button>
-          </div>
+          {currentUser && (
+            <div className="mt-auto space-y-2">
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-[12.5px] font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition"
+              >
+                <LogOut size={15} />
+                <span>Sign Out</span>
+              </button>
+            </div>
+          )}
         </aside>
       )}
 

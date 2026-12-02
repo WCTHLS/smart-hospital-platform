@@ -318,13 +318,13 @@ def _lab_category(test_name: str | None) -> str:
 def list_lab_orders(db: Session = Depends(get_db)) -> list[dict]:
     # Select lab orders sorted by time
     stmt = (
-        select(models.LabOrder, models.Patient.first_name, models.Patient.last_name)
+        select(models.LabOrder, models.Patient.first_name, models.Patient.last_name, models.Patient.mrn)
         .join(models.Patient, models.LabOrder.patient_id == models.Patient.patient_id)
         .order_by(models.LabOrder.ordered_ts.desc())
     )
     results = db.execute(stmt).all()
     out = []
-    for order, fn, ln in results:
+    for order, fn, ln, pt_mrn in results:
         token_number = None
         slot_time = None
         lab_enc = db.scalar(
@@ -356,7 +356,9 @@ def list_lab_orders(db: Session = Depends(get_db)) -> list[dict]:
             "sample_collected_ts": order.sample_collected_ts.isoformat() if order.sample_collected_ts else None,
             "slot_time": slot_time,
             "ordered_by": order.ordered_by,
-            "patient_name": f"{fn} {ln}",
+            "patient_name": f"{fn} {ln}".strip(),
+            "patient_mrn": pt_mrn,
+            "price": order.price if order.price is not None else services.catalog_for(order.test_name or "").get("price", 400.0),
             "encounter_id": order.encounter_id,
             "notes": order.notes,
             "ai_analysis_summary": order.ai_analysis_summary,
@@ -1028,6 +1030,17 @@ def update_encounter_notes_advice(
     return {"status": "success", "notes": clean_notes}
 
 
+@router.post("/encounters/{encounter_id}/hold-for-labs")
+def hold_encounter_for_labs(encounter_id: str, db: Session = Depends(get_db)) -> dict:
+    enc = db.get(models.Encounter, encounter_id)
+    if not enc:
+        raise HTTPException(404, "Encounter not found")
+    if enc.status not in ("DISCHARGED", "CANCELLED", "EXPIRED", "MISSED"):
+        enc.status = "ON_HOLD"
+        db.commit()
+    return {"status": "success", "encounter_id": encounter_id, "encounter_status": enc.status}
+
+
 @router.put("/doctors/{doctor_id}/availability")
 def update_doctor_availability(
     doctor_id: str,
@@ -1043,13 +1056,26 @@ def update_doctor_availability(
 
 
 @router.post("/lab-orders/{lab_order_id}/confirm")
-def confirm_lab_order(lab_order_id: str, db: Session = Depends(get_db)) -> dict:
+def confirm_lab_order(
+    lab_order_id: str,
+    body: dict | None = Body(default=None),
+    db: Session = Depends(get_db),
+) -> dict:
     order = db.get(models.LabOrder, lab_order_id)
     if not order:
         raise HTTPException(404, "Lab order not found")
     order.status = "CONFIRMED"
+    method = str((body or {}).get("method") or "CASH").upper()
+    if method not in {"CASH", "UPI", "CARD"}:
+        method = "CASH"
+    price = float(order.price if order.price is not None else services.catalog_for(order.test_name or "").get("price", 400.0))
+    if order.encounter_id:
+        inv = db.scalar(select(models.Invoice).where(models.Invoice.encounter_id == order.encounter_id))
+        if inv and price > 0:
+            db.add(models.Payment(invoice_id=inv.invoice_id, amount=price, method=method, status="COMPLETED"))
+            services.recalc_invoice(db, inv)
     db.commit()
-    return {"status": "success", "lab_order_id": lab_order_id}
+    return {"status": "success", "lab_order_id": lab_order_id, "method": method, "amount": price}
 
 
 @router.post("/lab-orders/{lab_order_id}/collect-sample")
